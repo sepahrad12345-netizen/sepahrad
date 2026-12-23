@@ -1,6 +1,7 @@
 // بافت‌های شهر: نماهای رندرشده و زمینِ اسکن‌شده؛ فایل‌ها با tools/pack_tex.py ساخته می‌شوند
 import * as T from 'three';
 import { texture } from './props.js';
+import { get } from './load.js';
 import { rng, clamp, noise2, pause } from './util.js';
 
 const cv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true }); };
@@ -35,8 +36,8 @@ export async function makeMaterials(q, an, progress) {
   all.push(Promise.all(['rock', 'dry', 'sand', 'dirt'].map(k => texture(`tex/g_${k}.webp`, { max: q.c, aniso }).then(t => { m['t_' + k] = t; progress(); }))));
   all.push(Promise.all([texture('tex/t_leaf.webp', { max: q.c, aniso: 4, flip: false }), texture('tex/t_bark.webp', { max: q.c, aniso: 4, flip: false }), texture('tex/t_bark_nor.webp', { srgb: false, max: q.m, flip: false })]).then(([l, b, n]) => { m.leafT = l; m.bark = new T.MeshStandardMaterial({ map: b, normalMap: n, roughness: .95, vertexColors: true }); progress(); }));
   all.push(Promise.all([texture('tex/g_road_macro.webp', { srgb: false, max: Math.max(q.c, 1536), aniso }), texture('tex/road_decal.webp', { max: 2048, aniso, flip: false }), texture('tex/road_decal_nor.webp', { srgb: false, max: q.c, aniso: 4, flip: false })]).then(([a, d, n]) => { m.roadMacro = a; m.decal = new T.MeshStandardMaterial({ map: d, normalMap: n, normalScale: new T.Vector2(1.6, 1.6), roughness: .88, transparent: true, depthWrite: false, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); progress(); }));
-  all.push(texture('tex/t_palm.webp', { max: q.c, aniso: 4, flip: false }).then(t => { t.wrapS = t.wrapT = T.ClampToEdgeWrapping; m.palm = t; progress(); }));
-  await Promise.all([...all, document.fonts.load('900 40px Vazirmatn', 'سلام')]);
+  all.push(texture('tex/t_palm.webp', { max: q.c, aniso: 4, flip: false, clamp: true }).then(t => { m.palm = t; progress(); }));
+  await Promise.all([...all, document.fonts.load('900 40px Vazirmatn', 'سلام').catch(() => {})]);
   const S = 512;
   { const h = perPixel(S, (x, y) => { const v = 255 * (tn(x, y, 6) * .45 + tn(x, y, 14) * .33 + tn(x, y, 34) * .22); return [v, v, v]; }), n = tx(normalFrom(h, 5), false); m.water = new T.MeshStandardMaterial({ color: 0x1a4a55, roughness: .1, metalness: .35, normalMap: n, normalScale: new T.Vector2(.55, .55) }); } await pause();
   const R = rng(77); m.groundDetail = tx(perPixel(S, (x, y) => { const v = 150 + (tn(x, y, 8) - .5) * 90 + (tn(x, y, 40) - .5) * 70 + (R() - .5) * 50; return [v, v, v]; }), false);
@@ -54,7 +55,7 @@ export function signTexture(text, bg, fg, w = 512, h = 128, border) {
 }
 // درخت‌های اسکن‌شده: { A_wood, A_leaf, … }
 export async function loadTrees() {
-  const b = await (await fetch(new URL('../assets/models/trees.bin', import.meta.url))).arrayBuffer(), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = {};
+  const b = await get(new URL('../assets/models/trees.bin', import.meta.url).href), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = {};
   for (const [k, { v, i, o: at }] of Object.entries(h)) { const f = new Float32Array(b.slice(4 + n + at, 4 + n + at + v * 36)), g = new T.BufferGeometry(), a = (s, c) => { const r = new Float32Array(v * c); for (let q = 0; q < v; q++) for (let e = 0; e < c; e++) r[q * c + e] = f[q * 9 + s + e]; return new T.BufferAttribute(r, c); }, col = new Float32Array(v * 3); for (let q = 0; q < v; q++) col.fill(f[q * 9 + 8], q * 3, q * 3 + 3);
     g.setAttribute('position', a(0, 3)); g.setAttribute('normal', a(3, 3)); g.setAttribute('uv', a(6, 2)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setIndex(new T.BufferAttribute(new Uint16Array(b.slice(4 + n + at + v * 36, 4 + n + at + v * 36 + i * 2)), 1)); g.computeBoundingSphere(); o[k] = g; }
   return o;

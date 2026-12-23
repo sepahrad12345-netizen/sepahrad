@@ -1,10 +1,8 @@
 // بارگذاری ماشین + رنگ بدنه + پلاک ایران؛ هم نمایشگاه و هم بازی از همین استفاده می‌کنند
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-const ld = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+import { glb } from './load.js';
 export async function loadCar(c, base = './assets/models/cars/', lod = false) {
-  const g = await ld.loadAsync(base + c.id + (lod ? '.lod' : '') + '.glb'), m = g.scene, wheels = []; let paint;
+  const g = await glb(base + c.id + (lod ? '.lod' : '') + '.glb'), m = g.scene, wheels = []; let paint;
   const phys = new Map();
   m.traverse(o => {
     if (/^wheel_..$/.test(o.name)) wheels.push(o);
