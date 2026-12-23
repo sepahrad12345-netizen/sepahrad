@@ -12,7 +12,7 @@ export class Car {
   }
   setColor(x) { if (this.c.color) this.paint?.color.set(x); }
   place(x, z, h, W) { this.x = x; this.z = z; this.h = h; this.y = W.ground(x, z); this.vx = this.vz = 0; this.sync(W, 1); }
-  detail(on) { if (this.lod) { this.model.visible = on; this.lod.visible = !on; } }
+  detail(on) { if (!this.lod || on === this.near) return; this.near = on; const a = on ? this.model : this.lod, b = on ? this.lod : this.model, h = this.model.parent || this.lod.parent; h.add(a); h.remove(b); a.visible = true; a.updateMatrixWorld(true); }
   // دایره‌های برخورد در طول ماشین
   circles() { const r = this.W / 2, d = this.L / 2 - r, s = Math.sin(this.h), c = Math.cos(this.h); const n = Math.max(3, Math.ceil(this.L / this.W)), o = []; for (let i = 0; i < n; i++) { const q = d - 2 * d * i / (n - 1); o.push([this.x + s * q, this.z + c * q, r, q]); } return o; }
   bump(px, pz, off, e = .25) { // جابه‌جایی + حذف سرعتِ رو به مانع
