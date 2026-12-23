@@ -1,0 +1,43 @@
+// سازنده‌ی هندسه: چهارضلعی، جعبه، استوانه و سطح دوار با رنگ رأس
+import * as T from 'three';
+const tmp = new T.Color();
+export class Geo {
+  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; }
+  v(x, y, z, nx, ny, nz, u, v, c, k = 1) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.u.push(u, v); this.c.push(c.r * k, c.g * k, c.b * k); return this.p.length / 3 - 1; }
+  quad(a, b, c, d, uv = [0, 0, 1, 1], col = 0xffffff, k0 = 1, k1 = 1) {
+    const q = tmp.set(col), ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    const s = this.v(...a, nx, ny, nz, uv[0], uv[1], q, k0); this.v(...b, nx, ny, nz, uv[2], uv[1], q, k0); this.v(...c, nx, ny, nz, uv[2], uv[3], q, k1); this.v(...d, nx, ny, nz, uv[0], uv[3], q, k1);
+    this.i.push(s, s + 1, s + 2, s, s + 2, s + 3); return this;
+  }
+  wall(ax, az, bx, bz, y0, y1, uv, col, k0 = 1, k1 = 1) { return this.quad([ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], uv, col, k0, k1); }
+  flat(x0, z0, x1, z1, y, s = 1, col, k = 1) { return this.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], [x0 / s, -z1 / s, x1 / s, -z0 / s], col, k, k); }
+  box(x0, y0, z0, x1, y1, z1, col = 0xffffff, s = 1, bottom = false) {
+    const w = (x1 - x0) / s, d = (z1 - z0) / s, h = (y1 - y0) / s;
+    this.wall(x0, z1, x1, z1, y0, y1, [0, 0, w, h], col); this.wall(x1, z1, x1, z0, y0, y1, [0, 0, d, h], col); this.wall(x1, z0, x0, z0, y0, y1, [0, 0, w, h], col); this.wall(x0, z0, x0, z1, y0, y1, [0, 0, d, h], col);
+    this.flat(x0, z0, x1, z1, y1, s, col); if (bottom) this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, 0, w, d], col); return this;
+  }
+  // جعبه‌ی چرخیده حول محور y
+  rbox(cx, y0, cz, w, h, d, a, col) { const g = new Geo().box(-w / 2, 0, -d / 2, w / 2, h, d / 2, col, 1, true); return this.add(g, new T.Matrix4().makeRotationY(a).setPosition(cx, y0, cz)); }
+  tube(ax, ay, az, bx, by, bz, r0, r1, seg = 6, col = 0xffffff) {
+    const a = new T.Vector3(ax, ay, az), b = new T.Vector3(bx, by, bz), d = b.clone().sub(a), l = d.length(); const g = new Geo().lathe([[r0, 0], [r1, l]], seg, col, true);
+    return this.add(g, new T.Matrix4().compose(a, new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()), new T.Vector3(1, 1, 1)));
+  }
+  lathe(pr, seg, col, cap = false, mod, us = 1) {
+    const q = tmp.set(col).clone(), s = this.p.length / 3;
+    pr.forEach(([r, y, c], j) => { const e = pr[Math.min(j + 1, pr.length - 1)], f = pr[Math.max(j - 1, 0)], dr = e[0] - f[0], dy = e[1] - f[1], l = Math.hypot(dr, dy) || 1, cc = c !== undefined ? new T.Color(c) : q;
+      for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2, m = mod ? mod(a, y) : 1; this.v(Math.cos(a) * r * m, y, Math.sin(a) * r * m, Math.cos(a) * dy / l, -dr / l, Math.sin(a) * dy / l, i / seg * us, y / 4, cc); } });
+    for (let j = 0; j < pr.length - 1; j++) for (let i = 0; i < seg; i++) { const a = s + j * (seg + 1) + i, b = a + seg + 1; this.i.push(a, b, a + 1, a + 1, b, b + 1); }
+    if (cap) { const [r, y] = pr[pr.length - 1], o = this.v(0, y, 0, 0, 1, 0, 0, 0, q); for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2; this.v(Math.cos(a) * r, y, Math.sin(a) * r, 0, 1, 0, 0, 0, q); } for (let i = 0; i < seg; i++) this.i.push(o, o + 2 + i, o + 1 + i); }
+    return this;
+  }
+  add(g, m) {
+    const s = this.p.length / 3, v = new T.Vector3(), nm = new T.Matrix3().getNormalMatrix(m);
+    for (let i = 0; i < g.p.length; i += 3) { v.set(g.p[i], g.p[i + 1], g.p[i + 2]).applyMatrix4(m); this.p.push(v.x, v.y, v.z); v.set(g.n[i], g.n[i + 1], g.n[i + 2]).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z); }
+    for (const a of g.u) this.u.push(a); for (const a of g.c) this.c.push(a); for (const a of g.i) this.i.push(a + s); return this;
+  }
+  move(x, y, z, a = 0) { const g = new Geo(); return g.add(this, new T.Matrix4().makeRotationY(a).setPosition(x, y, z)); }
+  build() {
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); g.computeBoundingSphere(); return g;
+  }
+}
