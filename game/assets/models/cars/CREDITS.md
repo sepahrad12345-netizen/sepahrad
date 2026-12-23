@@ -41,3 +41,13 @@ Car names and badges belong to their makers. The licence statement comes from ea
 | mustang.glb | Ford Mustang Shelby GT500 | Jiaxing | https://sketchfab.com/3d-models/0eaa7a16796540f29461ddae05ecdeb3 |
 | challenger.glb | ( FREE ) Dodge Challenger SRT | SDC PERFORMANCE™️ | https://sketchfab.com/3d-models/38a1fd572beb433fa2d26d8c1070c8fa |
 | aventador.glb | Lamborghini Aventador | BlackCube | https://sketchfab.com/3d-models/none-2263b49846d840618046538012720c59 |
+| pride.glb | Vehicle_Pride - Los Angeles Crimes | Villanueva-Jonatan (vj32621) | https://sketchfab.com/3d-models/vehicle-pride-los-angeles-crimes-aac345a64be7487a8879f13a8ab78aae |
+
+pride.glb came from the public mirror ali12p8e-star/IranCarSim2. Its title names another game; re-check its origin before release.
+
+## Not in this repository
+
+`peugeot207.glb` and `pars.glb` have no stated licence or author, so they are git-ignored and used only in the private demo. Get permission or replace them before any public release.
+
+- 207: alexr4/Processing-VariousRnD, `EnvironmentMap/data/car/Peugeot_207.3DS` (convert to GLB with assimpjs, then run `tools/fix_207.py`)
+- Pars: 0AlirezaRamezani0/kilometer-2, `assets/vehicle/replacements/pars_tu5/pars_tu5.glb`

@@ -5,6 +5,10 @@ export const CARS = [
   { id: 'samand', group: 'city', name: 'سمند', color: '#aeb2b5', plate: [.44, .80], credit: by('Mpgs.studio3DModels', 'IKCO SAMAND X7', 'ikco-samand-x7-free-iranian-car-ab580f4bc3c9404d8634bed918d40831') },
   { id: 'peugeot206', group: 'city', name: 'پژو ۲۰۶', color: '#7d1420', plate: [.42, .56], credit: by('Mona x Supercars', 'Peugeot 206', '44ac8a85939f4e3089649d4712275886') },
   { id: 'l90', group: 'city', name: 'تندر ۹۰', color: '#e9e9e4', plate: [.36, .80], credit: by('tiunov.se', 'Renault Logan', 'f5ae16799df040d88ad155fb3fc7aacb') },
+  { id: 'pride', group: 'city', name: 'پراید', color: '#e9e9e4', plate: [.40, .72], credit: by('Villanueva-Jonatan', 'Vehicle_Pride - Los Angeles Crimes', 'vehicle-pride-los-angeles-crimes-aac345a64be7487a8879f13a8ab78aae') },
+  // این دو مجوز مشخصی ندارن؛ فایلشون توی مخزن عمومی نیست (assets/models/cars/CREDITS.md)
+  { id: 'peugeot207', group: 'city', name: 'پژو ۲۰۷', color: '#aeb2b5', plate: [.30, .79], credit: { author: 'سازنده نامشخص، بدون مجوز مشخص', title: 'Peugeot 207', url: 'https://github.com/alexr4/Processing-VariousRnD' } },
+  { id: 'pars', group: 'city', name: 'پژو پارس', color: '#e9e9e4', plate: [.40, .72], credit: { author: 'سازنده نامشخص، بدون مجوز مشخص', title: 'Peugeot Pars TU5', url: 'https://github.com/0AlirezaRamezani0/kilometer-2' } },
   { id: 'cielo', group: 'city', name: 'دوو سیلو', color: null, plate: [0.42, 0.5], credit: by('sMoKi', 'Daewoo - Nexia\\Cielo', 'none-90006f59fd594d2b95f1469f651491f1') },
   { id: 'duster', group: 'suv', name: 'رنو داستر', color: '#8a3b12', plate: [0.47, 0.85], credit: by('razor24', '2011 Dacia (Renault) Duster', '30bc2e09de66426bb67be72c95fa2476') },
   { id: 'camry', group: 'city', name: 'تویوتا کمری', color: '#33373b', plate: [.42, .85], credit: by('Ford mondeo', 'Toyota Camry 40', '560c174d073f4a10bb153ded41ada8c9') },

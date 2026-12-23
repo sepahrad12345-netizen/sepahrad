@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+# no stated licence: private demo only, see game/assets/models/cars/CREDITS.md
+game/assets/models/cars/peugeot207.glb
+game/assets/models/cars/pars.glb

@@ -33,5 +33,8 @@
 {"id": "lada", "file": "lada-2107.glb", "len": 4.145, "paint": "BaseColorCuzov", "glass": "steclo", "tail": "stopari", "tris": 60000, "flip": 1},
 {"id": "golf", "file": "vw-golf.glb", "len": 4.28, "paint": "Meshesuntitleduniqueid1500011Mtl", "glass": "Meshesuntitleduniqueid15000(81|21)Mtl", "flip": 1},
 {"id": "supra", "file": "toyota-supra-mk.glb", "len": 4.515, "paint": "TOYOTA_SUPRA_CAR_PAINT", "glass": "TOYOTA_SUPRA_WINDOWS.002", "drop": ".*SHADOW.*", "tris": 70000},
-{"id": "cullinan", "file": "rolls-royce-cullinan.glb", "len": 5.34, "paint": "material", "glass": "material_3"}
+{"id": "cullinan", "file": "rolls-royce-cullinan.glb", "len": 5.34, "paint": "material", "glass": "material_3"},
+{"id": "pride", "src": "ali12p8e-star/irancarsim2/models/pride.glb", "len": 3.935, "paint": "Pride_Body", "glass": "Pride_Windows|Pride_Windows_Double", "tyre": "Pride_Tire", "drop": "LAC_Veh_Plate", "dropNodes": ".*_Broken_.*", "recolor": {"Pride_Black": [0.022, 0.022, 0.024]}, "lensNodes": "Glass_Lights_F._Pride_Windows_0", "tris": 67000},
+{"id": "peugeot207", "src": "carsout/src/peugeot207.glb", "flip": 1, "len": 4.03, "paint": "paint", "glass": "vitr_blend|wind_blend", "drop": "plain", "tyre": "gomm", "lensFront": [0.9, 1.0], "tris": 80000},
+{"id": "pars", "src": "0alirezaramezani0/kilometer-2/assets/vehicle/replacements/pars_tu5/pars_tu5.glb", "flip": 1, "len": 4.498, "paint": "MAT_Body_Paint", "glass": "MAT_Window_Glass", "tyre": "MAT_Tire_Rubber", "tris": 85000, "chrome": "MAT_Chrome_Trim"}
 ]

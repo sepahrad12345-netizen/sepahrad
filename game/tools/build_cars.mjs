@@ -24,9 +24,9 @@ const smooth=(g,deg)=>{{const S=new Set(),k=[];const h=v=>Math.round(g.pos[v*3]*
  for(let i=0;i<T;i++)for(let k=0;k<3;k++){const v=g.ix[i*3+k],o=i*3+k,n=[0,0,0];for(const j of at[o])if(j===i||fn[i*3]*fn[j*3]+fn[i*3+1]*fn[j*3+1]+fn[i*3+2]*fn[j*3+2]>cs)for(let a=0;a<3;a++)n[a]+=fn[j*3+a]*L[j];const l=Math.hypot(...n)||1;for(let a=0;a<3;a++){pos[o*3+a]=g.pos[v*3+a];nor[o*3+a]=Math.round(n[a]/l*800)/800}t[o*2]=g.t[v*2];t[o*2+1]=g.t[v*2+1]}
  Object.assign(g,{pos,nor,t,ix:Uint32Array.from({length:T*3},(_,i)=>i)})};
 for(const c of cars){if(only.length&&!only.includes(c.id))continue;
- const d=await io.read(path.join(root,c.src||P+c.file));const R={};for(const k of ['paint','glass','drop','tyre','chrome','tail','head','fixed','lensNodes','rearTail'])R[k]=rx(c[k]);
+ const d=await io.read(path.join(root,c.src||P+c.file));const R={};for(const k of ['paint','glass','drop','tyre','chrome','tail','head','fixed','lensNodes','rearTail','dropNodes'])R[k]=rx(c[k]);
  const G=[];const v=[0,0,0];
- const visit=n=>{const m=n.getWorldMatrix(),me=n.getMesh();if(me)for(const p of me.listPrimitives()){if(p.getMode()!==4)continue;const mt=p.getMaterial(),nm=mt?.getName()||'-';
+ const visit=n=>{const m=n.getWorldMatrix(),me=n.getMesh();if(me&&!R.dropNodes.test(n.getName()))for(const p of me.listPrimitives()){if(p.getMode()!==4)continue;const mt=p.getMaterial(),nm=mt?.getName()||'-';
    if(R.drop.test(nm)||(mt&&mt.getAlpha()<.02&&!R.glass.test(nm)))continue;
    const A=s=>p.getAttribute(s),po=A('POSITION'),no=A('NORMAL'),uv=A('TEXCOORD_0'),N=po.getCount();const det=m[0]*(m[5]*m[10]-m[6]*m[9])-m[4]*(m[1]*m[10]-m[2]*m[9])+m[8]*(m[1]*m[6]-m[2]*m[5]);
    const pos=new Float32Array(N*3),nor=new Float32Array(N*3),t=new Float32Array(N*2);
@@ -64,7 +64,7 @@ for(const c of cars){if(only.length&&!only.includes(c.id))continue;
  // group into few materials
  const o=new Document();o.createBuffer();const sc=o.createScene(),mats=new Map(),tex=new Map(),car=o.createNode(c.id);sc.addChild(car);
  const cpT=t=>{if(!t)return null;if(!tex.has(t))tex.set(t,o.createTexture(t.getName()).setImage(t.getImage()).setMimeType(t.getMimeType()));return tex.get(t)};
- const kind=q=>{const g=q.g,m=g.mt,n=g.nm;if(g.lens)return'lens';if(R.rearTail.test(n)&&q.b[1][2]<-1&&Math.abs(q.b[0][0]+q.b[1][0])>.9)return'tail';if(c.maps?.[n])return'tail_'+n;if(R.paint.test(n))return'paint';if(R.glass.test(n))return'glass';if(R.tail.test(n))return'tail';if(R.head.test(n))return'head';if(m?.getBaseColorTexture())return'tx_'+n;if(m&&m.getAlphaMode()==='BLEND'&&m.getAlpha()<.95)return'lens';if(R.chrome.test(n)||(m&&m.getMetallicFactor()>.6&&m.getRoughnessFactor()<.45&&!R.tyre.test(n)))return'chrome';return m&&m.getRoughnessFactor()<.35&&!R.tyre.test(n)?'gloss':'matte'};
+ const kind=q=>{const g=q.g,m=g.mt,n=g.nm;if(g.lens)return'lens';if(R.rearTail.test(n)&&q.b[1][2]<-1&&Math.abs(q.b[0][0]+q.b[1][0])>.9)return'tail';if(c.maps?.[n])return'tail_'+n;if(R.paint.test(n))return'paint';if(R.glass.test(n))return c.lensFront&&q.b[0][2]>c.lensFront[0]&&q.b[1][1]<c.lensFront[1]?'lens':'glass';if(R.tail.test(n))return'tail';if(R.head.test(n))return'head';if(m?.getBaseColorTexture())return'tx_'+n;if(m&&m.getAlphaMode()==='BLEND'&&m.getAlpha()<.95)return'lens';if(R.chrome.test(n)||(m&&m.getMetallicFactor()>.6&&m.getRoughnessFactor()<.45&&!R.tyre.test(n)))return'chrome';return m&&m.getRoughnessFactor()<.35&&!R.tyre.test(n)?'gloss':'matte'};
  const mk=(k,g)=>{if(mats.has(k))return mats.get(k);const m=o.createMaterial(k),z=g.mt;m.setDoubleSided(true);const set=(a,b)=>m.setMetallicFactor(a).setRoughnessFactor(b);
    if(k.startsWith('tail_')){m.setBaseColorTexture(o.createTexture(k).setImage(fs.readFileSync(path.join(root,c.maps[z.getName()]))).setMimeType('image/png'));set(0,.12)}else if(k==='paint'){m.setBaseColorTexture(cpT(z.getBaseColorTexture())).setNormalTexture(cpT(z.getNormalTexture()));if(z.getBaseColorTexture())m.setMetallicRoughnessTexture(cpT(z.getMetallicRoughnessTexture()));set(z.getBaseColorTexture()?1:.35,z.getBaseColorTexture()?1:.35)}
    else if(k==='glass'){m.setAlphaMode('BLEND');m.setBaseColorFactor([.02,.025,.03,c.tint??.62]);set(0,.03)}
