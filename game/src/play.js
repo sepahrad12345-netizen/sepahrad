@@ -17,17 +17,19 @@ import { makeNight, NU } from './night.js';
 import { list as uiList, $, icons, SET, saveSet, myName, log, T as LG } from './ui.js';
 import { makeRP, JOBLV } from './rp.js';
 import { makeNet } from './net.js';
+import { lite } from './lite.js';
 const q = new URLSearchParams(location.search), cv = $('c'), stop = t => { $('msg').textContent = t; };
 let r; try { r = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch { stop('این مرورگر بازی سه‌بعدی را پشتیبانی نمی‌کند. صفحه را با کروم باز کن.'); throw new Error('webgl'); }
-useRenderer(r);
-const low = SET.gfx === 'low' || SET.gfx !== 'high' && (navigator.deviceMemory || 8) < 6; let pr = Math.min(devicePixelRatio, low ? 1.25 : 1.75); r.setPixelRatio(pr); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.22;
-const phone = low || matchMedia('(pointer: coarse)').matches; SUN.set(-.68 * Math.cos(cityEl), Math.sin(cityEl), .733 * Math.cos(cityEl)).normalize();
+const low = SET.gfx === 'low' || SET.gfx !== 'high' && (navigator.deviceMemory || 8) < 6; const phone = low || matchMedia('(pointer: coarse)').matches, slim = phone && SET.gfx !== 'high'; useRenderer(r, slim); if (slim) lite();
+// پله‌های کیفیت: اول برد دید و سایه سبک می‌شود؛ وضوح هیچ‌وقت آن‌قدر کم نمی‌شود که تصویر تار شود
+const TIER = [{ pr: 2, k: .85, sh: 1 }, { pr: 1.8, k: .7, sh: 2 }, { pr: 1.55, k: .6, sh: 2 }, { pr: 1.35, k: .45, sh: 3 }], WQ = { drawK: .85 }; let tier = SET.gfx === 'high' ? 0 : phone ? 2 : 0, pr = Math.min(devicePixelRatio, TIER[tier].pr); WQ.drawK = TIER[tier].k; r.setPixelRatio(pr); r.shadowMap.enabled = true; r.shadowMap.type = slim ? T.PCFShadowMap : T.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.22;
+SUN.set(-.68 * Math.cos(cityEl), Math.sin(cityEl), .733 * Math.cos(cityEl)).normalize();
 const sc = new T.Scene(), cam = new T.PerspectiveCamera(58, 1, .15, 5200); sc.fog = new T.FogExp2(0xb7c6d6, .0004);
 const ENV = {}; async function sky() { // گنبد آسمان و دو نور محیط: روز و شب
   const t = await texture('tex/sky.webp', { max: phone ? 2048 : 4096, flip: false, init: t => { t.wrapT = T.ClampToEdgeWrapping; t.generateMipmaps = false; t.minFilter = T.LinearFilter; } }), dome = new T.Mesh(new T.SphereGeometry(4600, 48, 32), citySky(t, 0, NU)); dome.renderOrder = -1; dome.frustumCulled = false; W0.dome = dome; const g = new T.PMREMGenerator(r); for (const [k, n] of [['day', 0], ['night', 1]]) { const s2 = new T.Scene(); s2.add(new T.Mesh(new T.SphereGeometry(300, 48, 32), citySky(t, 1, { n: { value: n }, d: { value: 0 } }))); ENV[k] = g.fromScene(s2, 0, .1, 400).texture; } g.dispose(); sc.environment = ENV.day; sc.add(dome); }
 const W0 = { dome: new T.Object3D() };
 sc.environmentIntensity = 1.15;
-const sun = new T.DirectionalLight(0xfff0da, 3.4), SR = 48; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -SR, right: SR, top: SR, bottom: -SR, near: 1, far: 260 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; sc.add(sun, sun.target);
+const sun = new T.DirectionalLight(0xfff0da, 3.4), SR = slim ? 36 : 48; sun.castShadow = true; sun.shadow.mapSize.setScalar(slim ? 1536 : 2048); Object.assign(sun.shadow.camera, { left: -SR, right: SR, top: SR, bottom: -SR, near: 1, far: 260 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; sc.add(sun, sun.target);
 const size = () => { const w = innerWidth, h = innerHeight; r.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 68 : 56; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 
 // ───── بارگذاری ─────
@@ -40,9 +42,9 @@ const kits = new Map(), kit = id => { if (!kits.has(id)) { const c = ALL.find(c 
 let MT, JB, RP, W, NT, hero, mixer, acts = {}, cur;
 async function boot() {
   await Promise.all(['800 100px Vazirmatn', '40px Lalezar'].map(f => document.fonts.load(f, 'ب۱۲سلام').catch(() => {})));
-  const [M, props, trees] = await Promise.all([makeMaterials(low ? { c: 768, m: 384 } : phone && SET.gfx !== 'high' ? { c: 1024, m: 512 } : phone ? { c: 1536, m: 768 } : { c: 2048, m: 1024 }, 8, () => tick('رنگ و نمای ساختمان‌ها')), loadProps(8, low ? 1536 : phone ? 2048 : 4096), loadTrees(), sky()]); M.props = props; M.trees = trees;
+  const [M, props, trees] = await Promise.all([makeMaterials(low ? { c: 768, m: 384 } : phone && SET.gfx !== 'high' ? { c: 1024, m: 512 } : phone ? { c: 1536, m: 768 } : { c: 2048, m: 1024 }, slim ? 4 : 8, () => tick('رنگ و نمای ساختمان‌ها')), loadProps(slim ? 4 : 8, low ? 1536 : phone ? 2048 : 4096), loadTrees(), sky()]); M.props = props; M.trees = trees;
   MT = M;
-  W = createWorld(sc, M, { drawK: low ? .6 : .85 }, t => tick(t)); await W.build(); NT = makeNight({ sc, W, M, sun, env: ENV, low });
+  W = createWorld(sc, M, WQ, t => tick(t)); await W.build(); NT = makeNight({ sc, W, M, sun, env: ENV, low });
   stop('ماشین‌ها و شخصیت'); hero = new T.Group(); sc.add(hero); await wear(SKINS[0]); tick();
   await Promise.all([...new Set(CITY)].map(id => kit(id).then(() => tick()).catch(e => { if (!OPT.includes(id)) throw e; for (const L of [CARS, ALL]) L.splice(L.findIndex(c => c.id === id), 1); for (let i; (i = CITY.indexOf(id)) >= 0;) CITY.splice(i, 1); })));
 }
@@ -72,7 +74,7 @@ const pick = a => a[Math.random() * a.length | 0], COL = PAINTS.slice(0, 5).map(
 const near = (x, z, d) => cars.some(o => Math.hypot(o.x - x, o.z - z) < d);
 async function start() {
   P.x = W.start.x; P.z = W.start.z; for (const c of W.start.cars) W.parked.push([...c, 0]); for (const [i, id] of ['e90', 'peugeot207', 'supra', 'gclass', 'mustang', 'pars'].filter(id => CARS.some(c => c.id === id)).entries()) if (W.show?.[i]) W.parked.unshift([...W.show[i], 0, CARS.find(c => c.id === id).color, id]); W.taxis.forEach((t, i) => { const s = [t[0], t[1], t[2], 0, '#e8851a']; s.used = i < (low ? 2 : 5); W.parked.unshift(s); if (s.used) kit('samand').then(k => { add(k, CARS.find(c => c.id === 'samand'), s[0], s[1], s[2], s[4]).slot = s; }); });
-  for (let i = 0; i < (low ? 7 : 11); i++) await spawn(30, 170);
+  for (let i = 0; i < (slim ? 7 : 11); i++) await spawn(30, 170);
   NET = makeNet(netAPI); RP = makeRP(API); JB = makeJobs({ rp: () => RP, P, W, sc, M: MT, cars, hero, say, blip, clip: acts.Sit.getClip(), levelUp: l => setTimeout(() => { const n = SKINS.filter(k => k.lv === l); const t = `لول ${fa(l)}` + (n.length ? `؛ ${n.map(k => k.name).join(' و ')} باز شد` : ''); say(t); log(t, 'ad', 'لول جدید:'); }, 2500), removeCar: o => { if (cars.includes(o)) { if (o.ai) free(o.ai); if (o.slot) o.slot.used = null; drop(o); } }, leaveCar: () => out(), spawnCar: async (id, x, z, h, col) => add(await kit(id), ALL.find(c => c.id === id), x, z, h, col) });
   const k = SKINS.find(k => k.id === JB.S.skin); if (k && k.id !== 'hero' && JB.S.lv >= k.lv) await wear(k).catch(() => {});
 }
@@ -84,9 +86,9 @@ async function spawn(min, max) {
 const free = D => { D.car.ai = null; drivers.splice(drivers.indexOf(D), 1); };
 let popT = 0; function populate(dt) {
   popT -= dt; if (popT > 0) return; popT = .7;
-  for (const D of [...drivers]) if (Math.hypot(D.car.x - P.x, D.car.z - P.z) > (D.wait > 14 ? 45 : 230)) { free(D); drop(D.car); } if (drivers.length < (low ? 7 : 11)) spawn(110, 200);
+  for (const D of [...drivers]) if (Math.hypot(D.car.x - P.x, D.car.z - P.z) > (D.wait > 14 ? 45 : 230)) { free(D); drop(D.car); } if (drivers.length < (slim ? 7 : 11)) spawn(110, 200);
   for (const o of [...cars]) if (!o.ai && !o.mine && !o.job && !o.net && o !== P.car && Math.hypot(o.x - P.x, o.z - P.z) > 130) { if (o.slot) o.slot.used = null; drop(o); }
-  let n = cars.filter(o => o.slot).length; for (const s of W.parked) { if (n >= (low ? 6 : 10)) break; const d = Math.hypot(s[0] - P.x, s[1] - P.z); if (s.used || d > 100 || d < (s[5] ? 0 : 25) || near(s[0], s[1], 7)) continue; n++; s.used = 1; const id = s[5] || (s[4] ? 'samand' : pick(CITY)); kit(id).then(k => { const o = add(k, CARS.find(c => c.id === id), s[0], s[1], s[2], s[4] || pick(COL)); o.slot = s; }); }
+  let n = cars.filter(o => o.slot).length; for (const s of W.parked) { if (n >= (slim ? 6 : 10)) break; const d = Math.hypot(s[0] - P.x, s[1] - P.z); if (s.used || d > 100 || d < (s[5] ? 0 : 25) || near(s[0], s[1], 7)) continue; n++; s.used = 1; const id = s[5] || (s[4] ? 'samand' : pick(CITY)); kit(id).then(k => { const o = add(k, CARS.find(c => c.id === id), s[0], s[1], s[2], s[4] || pick(COL)); o.slot = s; }); }
 }
 
 // ───── ورودی ─────
@@ -159,7 +161,7 @@ function drive(dt) {
 function traffic(dt) {
   const you = P.car || { x: P.x, z: P.z }, all = [...cars.filter(o => o !== P.car), you]; for (const D of [...drivers]) D.update(dt, all);
   for (const o of cars) { if (o !== P.car && !o.ai && !o.net && (Math.abs(o.vx) + Math.abs(o.vz) > .05 || Math.abs(o.spin) > .02)) o.step(dt, W, { hand: o.pushed ? 1 : 0 }); if (P.car && o !== P.car) { const v = carsHit(P.car, o); if (v > .6 || v > 0 && !o.ai) { if (o.ai) { free(o.ai); o.pushed = 1; } crash(v); shake = Math.max(shake, Math.min(1, v * .06)); } } }
-  for (const o of cars) if (!o.net) if (o === P.car || Math.hypot(o.x - P.x, o.z - P.z) < 220) { o.detail(o === P.car || Math.hypot(o.x - cam.position.x, o.z - cam.position.z) < (low ? 16 : 24)); o.sync(W, dt); }
+  for (const o of cars) if (!o.net) if (o === P.car || Math.hypot(o.x - P.x, o.z - P.z) < 220) { o.detail(o === P.car || Math.hypot(o.x - cam.position.x, o.z - cam.position.z) < (slim ? 15 : 24)); o.sync(W, dt); }
   if (P.car && time > joltT && P.car.jolt > .22) { joltT = time + .3; const v = Math.abs(P.car.vf); shake = Math.max(shake, Math.min(.7, P.car.jolt * .8)); if (v > 5) crash(Math.min(2.2, v * .11)); if (v > 15) P.car.hp = Math.max(.05, P.car.hp - .006); }
 }
 let joltT = 0;
@@ -226,11 +228,14 @@ function hud(dt) {
 }
 $('runb').onclick = () => { sprint = sprint ? 0 : 1; hudT = 0; }; $('lightb').onclick = lights; $('camb').onclick = camMode; { const b = $('hornb'); b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); sound(); horn(1); }; b.onpointerup = b.onpointercancel = () => horn(0); }
 // اگر گوشی کم آورد وضوح را کم می‌کند
-let fps = 60; function adapt(dt) { fr++; ft += dt; if (ft < 1.5) return; const f = fps = fr / ft; fr = ft = 0; if (q.has('fix') || SET.gfx === 'high') return; const n = f < 27 ? Math.max(.7, pr * .87) : f > 55 ? Math.min(devicePixelRatio, low ? 1.25 : 1.75, pr * 1.08) : pr; if (Math.abs(n - pr) > .02) { pr = n; r.setPixelRatio(pr); size(); } }
+let fps = 60; function adapt(dt) { fr++; ft += dt; if (ft < 1.5) return; const f = fps = fr / ft; fr = ft = 0; if (q.has('fix') || SET.gfx === 'high') return; bad = f < 26 ? bad + 1 : 0; good = f > 52 ? good + 1 : 0; const d = bad > 1 && tier < TIER.length - 1 ? 1 : good > 3 && !fell && !low && tier > 1 ? -1 : 0; if (d) { bad = good = 0; if (d > 0) fell = 1; tier += d; WQ.drawK = TIER[tier].k; W.refill(); pr = Math.min(devicePixelRatio, TIER[tier].pr); r.setPixelRatio(pr); size(); } }
+let bad = -2, good = 0, fell = 0, fc = 0; const paint = () => { if (fc++ % TIER[tier].sh === 0) r.shadowMap.needsUpdate = true; r.render(sc, cam); };
+// همه‌ی شیدرها و بافت‌ها و هندسه‌ی اطراف پیش از ورود آماده می‌شود تا وسط بازی گیر نکند
+async function warm() { stop('آماده کردن شهر…'); view(.05); W.update(1, cam, 0, NU.n.value); try { await Promise.race([r.compileAsync(sc, cam), new Promise(y => setTimeout(y, 20000))]); } catch { } const L = []; for (const o of W.chunks) if (o.visible && o.frustumCulled) { o.frustumCulled = false; L.push(o); } r.setPixelRatio(.25); r.shadowMap.needsUpdate = true; r.render(sc, cam); for (const o of L) o.frustumCulled = true; r.setPixelRatio(pr); size(); }
 
 function step(dt) { time += dt; hour = SET.clock === 'day' ? 11 : SET.clock === 'night' ? 22 : (hour + dt / (NU.n.value > .5 ? 80 : 50)) % 24; if (P.car) drive(dt); else if (!P.ride) walk(dt); traffic(dt); populate(dt); mixer.update(dt); if (JB) { JB.update(dt); JB.pose(); } }
 const view = dt => { camera(dt); NT.update(dt, hour, cam, P, cars, lightsNow()); W.update(dt, cam, time, NU.n.value); labels(dt); NET.labels(dt); };
-let last = 0; const loop = t => { const raw = Math.min(.25, (t - last) / 1000 || .016); last = t; if (!document.querySelector('dialog[open]')) { const n = Math.min(4, Math.max(1, Math.ceil(raw / .025))), dt = Math.min(raw, .1) / n; for (let i = 0; i < n; i++) step(dt); RP.update(raw); } NET.update(raw); follow(); view(Math.min(raw, .1)); hud(raw); engine(raw); adapt(raw); r.render(sc, cam); };
+let last = 0; const loop = t => { const raw = Math.min(.25, (t - last) / 1000 || .016); last = t; if (!document.querySelector('dialog[open]')) { const n = Math.min(4, Math.max(1, Math.ceil(raw / .025))), dt = Math.min(raw, .1) / n; for (let i = 0; i < n; i++) step(dt); RP.update(raw); } NET.update(raw); follow(); view(Math.min(raw, .1)); hud(raw); engine(raw); adapt(raw); paint(); };
 
 // ───── ورود ─────
 icons(); // ───── ورود و ثبت‌نام ─────
@@ -252,5 +257,5 @@ let ok = false, want = false; function enter() {
 function starfield() { const c = $('stars'), x = c.getContext('2d'), S = Array.from({ length: 210 }, () => [Math.random(), Math.random(), Math.random() ** 3 * 1.5 + .4, Math.random() * 7]); const f = t => { if (!c.isConnected) return; const w = c.width = innerWidth, h = c.height = innerHeight; for (const [a, b, s, p] of S) { x.globalAlpha = .35 + .6 * Math.abs(Math.sin(t / 1300 + p)); x.fillStyle = s > 1.4 ? '#ffd9a0' : '#cfe0ff'; x.beginPath(); x.arc(a * w, b * h, s, 0, 7); x.fill(); } requestAnimationFrame(f); }; f(0); }
 $('go').onclick = async () => { if (busy) return; busy = true; sound(); try { if (!await auth()) return; document.activeElement?.blur(); await mine(); want = true; $('launch').hidden = true; if (ok) enter(); else starfield(); } finally { busy = false; } };
 if (q.has('test')) AC.testUser(); boot().then(start).then(async () => {
-  await mine(); NET.start(); marks(); face(); view(.05); r.render(sc, cam); ok = true; if (q.has('test')) { window.G = { NET, follow, wear, SKINS, skins, emote, API, SET, get RP() { return RP; }, get NT() { return NT; }, get MT() { return MT; }, get hour() { return hour; }, set hour(v) { hour = v; }, get emo() { return emo; }, get hero() { return hero; }, get body() { return body; }, P, cars, drivers, W, step, camera, hud, use, into, K, B, IN, CARS, bring, get JB() { return JB; }, bigMap, r, sc, cam, set(o) { if ('cy' in o) cy = o.cy; if ('cp' in o) cp = o.cp; if ('sprint' in o) sprint = o.sprint; idle = o.idle ?? 0; dist = 9; }, draw() { view(.05); W.update(1, cam, time, NU.n.value); labT = 0; labels(0); hudT = 0; hud(1); r.info.reset(); r.render(sc, cam); return [r.info.render.calls, r.info.render.triangles]; } }; enter(); } else if (want) enter(); window.done = 'ready';
+  await mine(); NET.start(); marks(); face(); await warm(); fc = 0; paint(); ok = true; if (q.has('test')) { window.G = { NET, follow, wear, SKINS, skins, emote, API, SET, get RP() { return RP; }, get NT() { return NT; }, get MT() { return MT; }, get hour() { return hour; }, set hour(v) { hour = v; }, get emo() { return emo; }, get hero() { return hero; }, get body() { return body; }, P, cars, drivers, W, step, camera, hud, use, into, K, B, IN, CARS, bring, get JB() { return JB; }, bigMap, r, sc, cam, set(o) { if ('cy' in o) cy = o.cy; if ('cp' in o) cp = o.cp; if ('sprint' in o) sprint = o.sprint; idle = o.idle ?? 0; dist = 9; }, draw() { view(.05); W.update(1, cam, time, NU.n.value); labT = 0; labels(0); hudT = 0; hud(1); r.info.reset(); r.shadowMap.needsUpdate = true; r.render(sc, cam); return [r.info.render.calls, r.info.render.triangles]; } }; enter(); } else if (want) enter(); window.done = 'ready';
 }).catch(broke);

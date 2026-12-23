@@ -1,0 +1,2 @@
+// بافت‌هایی که نسخه‌ی گوشی دارند؛ با tools/pack_mobile.py ساخته شده‌اند
+export const SMALL = new Set("f_brick f_brick_nor f_brick_orm f_bronze f_concrete f_concrete_nor f_concrete_orm f_cream f_doors f_plaster f_plaster_nor f_plaster_orm f_shop0 f_shop1 f_shop2 f_stone f_stucco g_asphalt_nor g_dirt_nor g_dry_nor g_grass_nor g_inwall_nor g_road_macro g_rock_nor g_sand_nor g_walk_nor g_yard_nor props_A props_A_nor props_A_orm props_B props_B_nor props_B_orm road_decal road_decal_nor sky t_bark_nor t_leaf w_brick_nor w_tile_nor w_white_nor".split(' '));

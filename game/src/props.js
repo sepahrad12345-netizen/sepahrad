@@ -1,9 +1,10 @@
 // وسایل واقعی مغازه و خیابان: هندسه‌ی فشرده + دو اطلس بافت مشترک، هر وسیله یک فراخوان رسم
 import * as T from 'three';
 import { bitmap, glb } from './load.js';
+import { SMALL } from './small.js';
 const U = f => new URL('../assets/' + f, import.meta.url).href;
-let R; export const useRenderer = r => { R = r; }; // هر بافت همان لحظه به کارت گرافیک می‌رود و نسخه‌ی حافظه آزاد می‌شود
-export async function texture(f, { srgb = true, max, aniso = 4, flip = true, clamp = false, init } = {}) { const t = new T.Texture(await bitmap(U(f), max)); if (flip) { t.repeat.y = -1; t.offset.y = 1; } t.flipY = false; t.wrapS = t.wrapT = clamp ? T.ClampToEdgeWrapping : T.RepeatWrapping; t.anisotropy = aniso; if (srgb) t.colorSpace = T.SRGBColorSpace; init?.(t); t.needsUpdate = true; if (R) { const b = t.image; R.initTexture(t); if (b.close) b.close(); } return t; }
+let R, dir = 'tex/'; export const useRenderer = (r, small) => { R = r; if (small) dir = 'texm/'; }; // هر بافت همان لحظه به کارت گرافیک می‌رود و نسخه‌ی حافظه آزاد می‌شود
+export async function texture(f, { srgb = true, max, aniso = 4, flip = true, clamp = false, init } = {}) { const t = new T.Texture(await bitmap(U(SMALL.has(f.slice(4, -5)) ? f.replace('tex/', dir) : f), max)); if (flip) { t.repeat.y = -1; t.offset.y = 1; } t.flipY = false; t.wrapS = t.wrapT = clamp ? T.ClampToEdgeWrapping : T.RepeatWrapping; t.anisotropy = aniso; if (srgb) t.colorSpace = T.SRGBColorSpace; init?.(t); t.needsUpdate = true; if (R) { const b = t.image; R.initTexture(t); if (b.close) b.close(); } return t; }
 export async function loadProps(aniso = 4, max = 4096) {
   const o = { max, aniso, flip: false };
   const [g, gl, ...t] = await Promise.all([glb(U('models/props.glb')), glb(U('models/props_lod.glb')), ...['A', 'B'].flatMap(k => [texture(`tex/props_${k}.webp`, o), texture(`tex/props_${k}_orm.webp`, { ...o, srgb: false }), texture(`tex/props_${k}_nor.webp`, { ...o, srgb: false })])]);
