@@ -3,8 +3,8 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 const ld = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-export async function loadCar(c, base = './assets/models/cars/') {
-  const g = await ld.loadAsync(base + c.id + '.glb'), m = g.scene, wheels = []; let paint;
+export async function loadCar(c, base = './assets/models/cars/', lod = false) {
+  const g = await ld.loadAsync(base + c.id + (lod ? '.lod' : '') + '.glb'), m = g.scene, wheels = []; let paint;
   const phys = new Map();
   m.traverse(o => {
     if (/^wheel_..$/.test(o.name)) wheels.push(o);
@@ -16,7 +16,7 @@ export async function loadCar(c, base = './assets/models/cars/') {
     if (k.name === 'glass' || k.name === 'lens') { k.depthWrite = false; k.envMapIntensity = 1.5; o.renderOrder = 2; }
     for (const t of [k.map, k.normalMap]) if (t) t.anisotropy = 8;
   });
-  m.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(m); plates(m, c, bb);
+  if (lod) return m; m.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(m); plates(m, c, bb);
   return { root: m, wheels, bb, setColor: x => c.color && paint?.color.set(x) };
 }
 export function plateTexture(code = ['۱۲', 'ب', '۳۴۵', '۱۱']) {
@@ -29,7 +29,7 @@ export function plateTexture(code = ['۱۲', 'ب', '۳۴۵', '۱۱']) {
   const t = new T.CanvasTexture(k); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 let pm;
-function plates(m, c, bb) {
+export function plates(m, c, bb) {
   pm ||= new T.MeshStandardMaterial({ map: plateTexture(), roughness: .45, metalness: 0 }); const rc = new T.Raycaster(), body = m.getObjectByName('body'), hw = .26, hh = .055;
   c.plate.forEach((y, i) => {
     if (!y) return; const s = i ? -1 : 1, hit = (x, yy) => { rc.set(new T.Vector3(x, yy, s * (Math.abs(i ? bb.min.z : bb.max.z) + 1)), new T.Vector3(0, 0, -s)); return rc.intersectObject(body, true).find(h => h.distance < 1.9)?.point.z; };

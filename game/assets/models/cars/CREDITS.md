@@ -51,3 +51,5 @@ pride.glb came from the public mirror ali12p8e-star/IranCarSim2. Its title names
 
 - 207: alexr4/Processing-VariousRnD, `EnvironmentMap/data/car/Peugeot_207.3DS` (convert to GLB with assimpjs, then run `tools/fix_207.py`)
 - Pars: 0AlirezaRamezani0/kilometer-2, `assets/vehicle/replacements/pars_tu5/pars_tu5.glb`
+
+`*.lod.glb` files are light versions of the same models for distant traffic (`LOD=1` in build_cars.mjs).

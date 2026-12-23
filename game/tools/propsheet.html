@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset=utf-8><style>body{margin:0;background:#888}canvas{display:block}b{position:absolute;font:12px sans-serif;color:#fff;text-shadow:0 0 3px #000}</style>
+<script type=importmap>{"imports":{"three":"../lib/three.module.min.js","three/addons/":"../lib/jsm/"}}</script>
+<script type=module>
+import * as T from 'three';import {loadProps} from '../src/props.js';
+const q=new URLSearchParams(location.search),W=innerWidth,H=innerHeight,r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.setScissorTest(true);
+const s=new T.Scene();s.background=new T.Color(0xb9c0c6);const e=new T.Scene();e.add(new T.Mesh(new T.SphereGeometry(20),new T.MeshBasicMaterial({color:0xbfc8d2,side:T.BackSide})));const l=new T.Mesh(new T.PlaneGeometry(9,9),new T.MeshBasicMaterial({color:0xffffff}));l.material.color.multiplyScalar(7);l.position.y=10;l.rotation.x=Math.PI/2;e.add(l);s.environment=new T.PMREMGenerator(r).fromScene(e).texture;
+const d=new T.DirectionalLight(0xfff1dc,2);d.position.set(3,6,5);s.add(d);const L=await loadProps(8,99);const N=(q.get('n')||'').split(',').filter(Boolean);const K=N.length?N:Object.keys(L);const C=+q.get('c')||7,R=Math.ceil(K.length/C),w=W/C,h=H/R;
+K.forEach((k,i)=>{const o=new T.Mesh(L[k].geo,L[k].mat);s.add(o);o.geometry.computeBoundingBox();const b=o.geometry.boundingBox,c=b.getCenter(new T.Vector3()),z=b.getSize(new T.Vector3()).length();const cm=new T.PerspectiveCamera(28,w/h,.05,60);cm.position.set(c.x+z*.75,c.y+z*.5,c.z+z*1.6).sub(c).multiplyScalar(+q.get('z')||1.05).add(c);cm.lookAt(c);const x=i%C*w,y=H-((i/C|0)+1)*h;r.setViewport(x,y,w,h);r.setScissor(x,y,w,h);r.render(s,cm);s.remove(o);const t=document.createElement('b');t.textContent=k+' '+(o.geometry.index.count/3|0);t.style.cssText=`left:${x+4}px;top:${H-y-h+3}px`;document.body.append(t)});window.done='ok '+K.length;
+</script>

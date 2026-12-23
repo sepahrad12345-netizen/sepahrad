@@ -190,7 +190,7 @@ for o in O:
 # ── انیمیشن ──
 from bpy_extras import anim_utils
 sc=bpy.context.scene; sc.render.fps=30; tr=arm_o.animation_data_create()
-for name,f in (('Idle','_static/m_idle_breathe_01'),('Walk','_xy/m_walk_cool_01'),('Run','_xy/m_run_neutral')):
+for name,f in (('Idle','_static/m_idle_breathe_01'),('Walk','_xy/m_walk_cool_01'),('Run','_xy/m_run_neutral'),('Sit','_static/m_sit_chair_breathe_01')):
     old=set(bpy.data.objects); oa=set(bpy.data.actions); bpy.ops.import_scene.fbx(filepath=R+'Animations/all_animations_max_motextr'+f+'.max.fbx'); new=[o for o in bpy.data.objects if o not in old]; src=[o for o in new if o.type=='ARMATURE' and 'Bip01 Head' in o.data.bones][0]; act=src.animation_data.action; f0,f1=map(int,act.frame_range); f1=min(f1,f0+240) if name=='Idle' else f1
     na=bpy.data.actions.new(name); arm_o.animation_data.action=na; bones=[p for p in arm_o.pose.bones if p.name in src.pose.bones]
     for p in bones: p.rotation_mode='QUATERNION'

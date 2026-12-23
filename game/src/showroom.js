@@ -2,25 +2,11 @@
 import * as T from 'three';
 import { CARS, GROUPS, PAINTS } from './carlist.js';
 import { loadCar } from './carkit.js';
+import { SUN, skyM } from './sky.js';
 const $ = i => document.getElementById(i), cv = $('c'), msg = $('msg'), q = new URLSearchParams(location.search);
 let r; try { r = new T.WebGLRenderer({ canvas: cv, antialias: true }); } catch { msg.textContent = 'این مرورگر نمایش سه‌بعدی را پشتیبانی نمی‌کند. صفحه را با کروم باز کن.'; throw new Error('webgl'); }
 r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
 const sc = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 400);
-// آسمان عصر تهران با خط کوه؛ همین آسمان روی بدنه هم منعکس می‌شود
-const SUN = new T.Vector3(-.62, .36, .55).normalize();
-const skyM = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { s: { value: SUN }, env: { value: 0 } }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 p;uniform vec3 s;uniform float env;
-float h1(float x){return fract(sin(x*127.1)*43758.5);}float n(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}
-float h2(vec2 a){return fract(sin(dot(a,vec2(12.9,78.2)))*43758.5);}float n2(vec2 a){vec2 i=floor(a),f=fract(a);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
-void main(){vec3 d=normalize(p);float h=d.y,a=atan(d.x,d.z)*6.;float sd=max(dot(d,s),0.);
-vec3 c=mix(vec3(.86,.47,.22),vec3(.07,.19,.46),pow(clamp(h*1.9,0.,1.),.6));c+=vec3(1.,.62,.3)*pow(sd,6.)*.5;
-if(h>.02){vec2 u=d.xz/(h+.12)*1.4;float k=n2(u)*.5+n2(u*2.1+3.)*.27+n2(u*4.3)*.15+n2(u*8.7)*.08;c=mix(c,vec3(.95,.66,.47),smoothstep(.48,.78,k)*.65*smoothstep(.02,.2,h));}
-c+=vec3(1.,.85,.6)*(pow(sd,900.)*(env>.5?60.:14.)+pow(sd,60.)*.6);
-float m=.018+.05*n(a*1.1+9.)+.022*n(a*3.7)+.008*n(a*9.)+.003*n(a*31.);vec2 mu=vec2(a*9.+h*22.,h*70.);float rk=n2(mu)*.5+n2(mu*2.3)*.3+n2(mu*5.1)*.2;float snow=smoothstep(.045,.075,h+(rk-.5)*.035);vec3 mc=mix(vec3(.23,.215,.24),vec3(.72,.70,.72),snow*.75);mc*=.6+.8*rk;mc=mix(mc,vec3(.62,.40,.27),.45-.35*smoothstep(0.,.06,h));
-c=mix(mc,c,smoothstep(m-.0012,m+.0012,h));
-c=mix(c,env>.5?vec3(.11,.11,.115):vec3(.26,.20,.16),smoothstep(.004,-.01,h));gl_FragColor=vec4(c,1.);
-#include <tonemapping_fragment>
-#include <colorspace_fragment>
-}` });
 const dome = new T.Mesh(new T.SphereGeometry(300, 48, 32), skyM); { const s2 = new T.Scene(), d2 = dome.clone(); d2.material = skyM.clone(); d2.material.uniforms.s.value = SUN; d2.material.uniforms.env.value = 1; d2.material.toneMapped = false; s2.add(d2); const g = new T.PMREMGenerator(r); sc.environment = g.fromScene(s2, 0, .1, 400).texture; } sc.add(dome); sc.environmentIntensity = 1; sc.fog = new T.Fog(0x7d6250, 30, 130);
 const sun = new T.DirectionalLight(0xffe0b8, 3.2); sun.position.copy(SUN).multiplyScalar(12); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5, near: 1, far: 24 }); sun.shadow.bias = -.0003; sun.shadow.normalBias = .02; sun.shadow.radius = 4; sc.add(sun);
 const tl = new T.TextureLoader(), tex = n => { const t = tl.load(`./assets/tex/${n}.webp`); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(80, 80); if (!n.endsWith('rough')) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };

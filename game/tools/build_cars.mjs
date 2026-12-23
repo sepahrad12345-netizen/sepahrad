@@ -5,7 +5,8 @@
 import {NodeIO,Document} from '@gltf-transform/core';import {ALL_EXTENSIONS,EXTMeshoptCompression} from '@gltf-transform/extensions';
 import {weld,simplify,textureCompress,quantize,reorder,prune,dedup} from '@gltf-transform/functions';
 import {MeshoptDecoder,MeshoptEncoder,MeshoptSimplifier} from 'meshoptimizer';import sharp from 'sharp';import fs from 'node:fs';import path from 'node:path';
-const [root,out,...only]=process.argv.slice(2);const P='pedrosoandre/carros/assets/';
+const [root,out,...only]=process.argv.slice(2);const LOD=!!process.env.LOD; // LOD=1: <id>.lod.glb, few draws, texture colours baked into vertices
+const P='pedrosoandre/carros/assets/';
 const cars=JSON.parse(fs.readFileSync(new URL('./cars.config.json',import.meta.url)));
 await Promise.all([MeshoptDecoder.ready,MeshoptEncoder.ready,MeshoptSimplifier.ready]);
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder,'meshopt.encoder':MeshoptEncoder});
@@ -27,7 +28,7 @@ for(const c of cars){if(only.length&&!only.includes(c.id))continue;
  const d=await io.read(path.join(root,c.src||P+c.file));const R={};for(const k of ['paint','glass','drop','tyre','chrome','tail','head','fixed','lensNodes','rearTail','dropNodes'])R[k]=rx(c[k]);
  const G=[];const v=[0,0,0];
  const visit=n=>{const m=n.getWorldMatrix(),me=n.getMesh();if(me&&!R.dropNodes.test(n.getName()))for(const p of me.listPrimitives()){if(p.getMode()!==4)continue;const mt=p.getMaterial(),nm=mt?.getName()||'-';
-   if(R.drop.test(nm)||(mt&&mt.getAlpha()<.02&&!R.glass.test(nm)))continue;
+   if(R.drop.test(nm)||(LOD&&rx(c.lodDrop).test(nm))||(mt&&mt.getAlpha()<.02&&!R.glass.test(nm)))continue;
    const A=s=>p.getAttribute(s),po=A('POSITION'),no=A('NORMAL'),uv=A('TEXCOORD_0'),N=po.getCount();const det=m[0]*(m[5]*m[10]-m[6]*m[9])-m[4]*(m[1]*m[10]-m[2]*m[9])+m[8]*(m[1]*m[6]-m[2]*m[5]);
    const pos=new Float32Array(N*3),nor=new Float32Array(N*3),t=new Float32Array(N*2);
    // inverse-transpose (cofactors) for normals
@@ -64,8 +65,10 @@ for(const c of cars){if(only.length&&!only.includes(c.id))continue;
  // group into few materials
  const o=new Document();o.createBuffer();const sc=o.createScene(),mats=new Map(),tex=new Map(),car=o.createNode(c.id);sc.addChild(car);
  const cpT=t=>{if(!t)return null;if(!tex.has(t))tex.set(t,o.createTexture(t.getName()).setImage(t.getImage()).setMimeType(t.getMimeType()));return tex.get(t)};
- const kind=q=>{const g=q.g,m=g.mt,n=g.nm;if(g.lens)return'lens';if(R.rearTail.test(n)&&q.b[1][2]<-1&&Math.abs(q.b[0][0]+q.b[1][0])>.9)return'tail';if(c.maps?.[n])return'tail_'+n;if(R.paint.test(n))return'paint';if(R.glass.test(n))return c.lensFront&&q.b[0][2]>c.lensFront[0]&&q.b[1][1]<c.lensFront[1]?'lens':'glass';if(R.tail.test(n))return'tail';if(R.head.test(n))return'head';if(m?.getBaseColorTexture())return'tx_'+n;if(m&&m.getAlphaMode()==='BLEND'&&m.getAlpha()<.95)return'lens';if(R.chrome.test(n)||(m&&m.getMetallicFactor()>.6&&m.getRoughnessFactor()<.45&&!R.tyre.test(n)))return'chrome';return m&&m.getRoughnessFactor()<.35&&!R.tyre.test(n)?'gloss':'matte'};
- const mk=(k,g)=>{if(mats.has(k))return mats.get(k);const m=o.createMaterial(k),z=g.mt;m.setDoubleSided(true);const set=(a,b)=>m.setMetallicFactor(a).setRoughnessFactor(b);
+ const raw=new Map();if(LOD)for(const g of G){const t=g.mt?.getBaseColorTexture();if(t&&!raw.has(t)){const im=await sharp(t.getImage()).resize(256,256,{fit:'fill'}).removeAlpha().raw().toBuffer();raw.set(t,im)}}
+ const lin=v=>Math.pow(v/255,2.2),texel=(g,i)=>{const im=raw.get(g.mt?.getBaseColorTexture());if(!im)return null;const w=v=>Math.min(255,((v%1+1)%1)*256|0),o=(w(g.t[i*2+1])*256+w(g.t[i*2]))*3;return[0,1,2].map(k=>lin(im[o+k]))};
+ const kind=q=>{const k=kind0(q);return !LOD||k==='paint'||k==='glass'?k:k==='lens'?'glass':'matte'};const kind0=q=>{const g=q.g,m=g.mt,n=g.nm;if(g.lens)return'lens';if(R.rearTail.test(n)&&q.b[1][2]<-1&&Math.abs(q.b[0][0]+q.b[1][0])>.9)return'tail';if(c.maps?.[n])return'tail_'+n;if(R.paint.test(n))return'paint';if(R.glass.test(n))return c.lensFront&&q.b[0][2]>c.lensFront[0]&&q.b[1][1]<c.lensFront[1]?'lens':'glass';if(R.tail.test(n))return'tail';if(R.head.test(n))return'head';if(m?.getBaseColorTexture())return'tx_'+n;if(m&&m.getAlphaMode()==='BLEND'&&m.getAlpha()<.95)return'lens';if(R.chrome.test(n)||(m&&m.getMetallicFactor()>.6&&m.getRoughnessFactor()<.45&&!R.tyre.test(n)))return'chrome';return m&&m.getRoughnessFactor()<.35&&!R.tyre.test(n)?'gloss':'matte'};
+ const mk=(k,g)=>{if(mats.has(k))return mats.get(k);const m=o.createMaterial(k),z=g.mt;if(LOD){m.setDoubleSided(true).setMetallicFactor(k==='paint'?.35:0).setRoughnessFactor(k==='glass'?.08:k==='paint'?.35:.6);if(k==='glass')m.setBaseColorFactor([.02,.025,.03,1]);mats.set(k,m);return m}m.setDoubleSided(true);const set=(a,b)=>m.setMetallicFactor(a).setRoughnessFactor(b);
    if(k.startsWith('tail_')){m.setBaseColorTexture(o.createTexture(k).setImage(fs.readFileSync(path.join(root,c.maps[z.getName()]))).setMimeType('image/png'));set(0,.12)}else if(k==='paint'){m.setBaseColorTexture(cpT(z.getBaseColorTexture())).setNormalTexture(cpT(z.getNormalTexture()));if(z.getBaseColorTexture())m.setMetallicRoughnessTexture(cpT(z.getMetallicRoughnessTexture()));set(z.getBaseColorTexture()?1:.35,z.getBaseColorTexture()?1:.35)}
    else if(k==='glass'){m.setAlphaMode('BLEND');m.setBaseColorFactor([.02,.025,.03,c.tint??.62]);set(0,.03)}
    else if(k==='lens'){m.setAlphaMode('BLEND');m.setBaseColorFactor([1,1,1,.3]);set(0,.05)}
@@ -74,13 +77,13 @@ for(const c of cars){if(only.length&&!only.includes(c.id))continue;
    mats.set(k,m);return m};
  let T0=0;const emit=(node,list,org)=>{const by=new Map();for(const q of list){const k=kind(q);(by.get(k)||by.set(k,[]).get(k)).push(q)}const me=o.createMesh(node.getName());node.setMesh(me);
    for(const [k,l]of by){const pos=[],nor=[],uv=[],col=[],ix=[];const m=mk(k,l[0].g),vc=!m.getBaseColorTexture()&&k!=='paint'&&k!=='glass';for(const q of l){const g=q.g,mp=new Map(),bc=g.mt?.getBaseColorFactor()||[.5,.5,.5];let cl=k==='tail'?[.42,.008,.01]:c.recolor?.[g.nm]||bc.slice(0,3);if(R.tyre.test(g.nm)&&q.w)cl=[.018,.018,.019];
-      for(const i of q.ix){let j=mp.get(i);if(j===undefined){mp.set(i,j=pos.length/3);for(let a=0;a<3;a++){pos.push(g.pos[i*3+a]-org[a]);nor.push(g.nor[i*3+a])}uv.push(g.t[i*2],g.t[i*2+1]);col.push(Math.max(cl[0],.008),Math.max(cl[1],.008),Math.max(cl[2],.008))}ix.push(j)}}
+      for(const i of q.ix){let j=mp.get(i);if(j===undefined){mp.set(i,j=pos.length/3);for(let a=0;a<3;a++){pos.push(g.pos[i*3+a]-org[a]);nor.push(g.nor[i*3+a])}uv.push(g.t[i*2],g.t[i*2+1]);{const w=LOD&&!(R.tyre.test(g.nm)&&q.w&&!raw.get(g.mt?.getBaseColorTexture()))&&k!=='tail'&&texel(g,i)||cl;col.push(Math.max(w[0],.008),Math.max(w[1],.008),Math.max(w[2],.008))}}ix.push(j)}}
      T0+=ix.length/3;const ac=(t,a)=>o.createAccessor().setType(t).setArray(a).setBuffer(o.getRoot().listBuffers()[0]);const p=o.createPrimitive().setMaterial(m).setAttribute('POSITION',ac('VEC3',new Float32Array(pos))).setAttribute('NORMAL',ac('VEC3',new Float32Array(nor))).setIndices(ac('SCALAR',new Uint32Array(ix)));
      if(m.getBaseColorTexture()||m.getNormalTexture())p.setAttribute('TEXCOORD_0',ac('VEC2',new Float32Array(uv)));if(vc)p.setAttribute('COLOR_0',ac('VEC3',new Float32Array(col)));me.addPrimitive(p)}};
  const body=o.createNode('body');car.addChild(body);emit(body,comps.filter(q=>!q.w),[0,0,0]);
  for(const w of W){const n=o.createNode('wheel_'+w.n).setTranslation(w.c);car.addChild(n);emit(n,comps.filter(q=>q.w===w),w.c)}
- car.setExtras({len:c.len,r:W[0]?.r});const target=c.tris||45000,ratio=Math.min(1,target/T0);
- const tr=[dedup(),weld()];if(ratio<1)tr.push(simplify({simplifier:MeshoptSimplifier,ratio,error:c.err||.002}));tr.push(prune(),textureCompress({encoder:sharp,targetFormat:'webp',resize:[1024,1024],quality:86}),reorder({encoder:MeshoptEncoder}),quantize({quantizePosition:14,quantizeNormal:10,quantizeTexcoord:12}));
+ car.setExtras({len:c.len,r:W[0]?.r});const target=LOD?9000:c.tris||45000,ratio=Math.min(1,target/T0);
+ const tr=[dedup(),weld()];if(ratio<1)tr.push(simplify({simplifier:MeshoptSimplifier,ratio,error:LOD?(c.lodErr||.03):c.err||.002}));tr.push(prune(),textureCompress({encoder:sharp,targetFormat:'webp',resize:[1024,1024],quality:86}),reorder({encoder:MeshoptEncoder}),quantize({quantizePosition:14,quantizeNormal:10,quantizeTexcoord:12}));
  await o.transform(...tr);o.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({method:EXTMeshoptCompression.EncoderMethod.FILTER});
  let T1=0,D=0;for(const m of o.getRoot().listMeshes())for(const p of m.listPrimitives()){T1+=p.getIndices().getCount()/3;D++}
- const fn=path.join(out,c.id+'.glb');await io.write(fn,o);[lo,hi]=box(comps);console.log(c.id,'size',hi.map((h,k)=>(h-lo[k]).toFixed(2)).join('x'),'wheels',W.map(w=>w.n+' '+w.c.map(q=>q.toFixed(2))+' r'+w.r.toFixed(2)+' w'+w.wd.toFixed(2)+' st'+w.steer).join(' | '),`tris ${T0}->${T1} draws ${D} ${(fs.statSync(fn).size/1e6).toFixed(2)}MB`)}
+ const fn=path.join(out,c.id+(LOD?'.lod':'')+'.glb');await io.write(fn,o);[lo,hi]=box(comps);console.log(c.id,'size',hi.map((h,k)=>(h-lo[k]).toFixed(2)).join('x'),'wheels',W.map(w=>w.n+' '+w.c.map(q=>q.toFixed(2))+' r'+w.r.toFixed(2)+' w'+w.wd.toFixed(2)+' st'+w.steer).join(' | '),`tris ${T0}->${T1} draws ${D} ${(fs.statSync(fn).size/1e6).toFixed(2)}MB`)}

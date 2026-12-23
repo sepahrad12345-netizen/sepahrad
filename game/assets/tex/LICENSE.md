@@ -1,1 +1,6 @@
 asphalt.webp, asphalt_rough.webp: Asphalt 02 by Rob Tuytel, Poly Haven, CC0 (via KhronosGroup/glTF-Sample-Assets TrafficCone).
+
+g_*, t_*, sky, road_decal*, g_road_macro: made from CC0 scans by Poly Haven (polyhaven.com) and ambientCG (ambientcg.com).
+f_* (facades and shopfronts) and props_*: baked for this game from the same CC0 scans plus furniture from henry-luo/polyinterior (MIT). Shop names and packaging labels are original.
+
+items/*.webp: rendered for this game from CC0 scans by Poly Haven (metal_jerrycan, hamburger_buns, croissant, medical_box) and the toolbox from henry-luo/polyinterior (MIT); the water bottle and neon tubes are original.

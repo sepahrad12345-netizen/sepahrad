@@ -41,5 +41,11 @@ export const CARS = [
   { id: 'challenger', group: 'sport', name: "دوج چلنجر", color: "#0b0c0e", plate: [0.36, 0.5], credit: by("SDC PERFORMANCE™️", "( FREE ) Dodge Challenger SRT", "38a1fd572beb433fa2d26d8c1070c8fa") },
   { id: 'aventador', group: 'sport', name: "لامبورگینی اونتادور", color: "#e0a400", plate: [0, 0.42], credit: by("BlackCube", "Lamborghini Aventador", "none-2263b49846d840618046538012720c59") },
 ];
+// ماشین‌های کار؛ seat: جای راننده (x, y, z). اتوبوس مدل خودمان است (bus.js)
+export const WORKS = [
+  { id: 'bus', group: 'work', name: 'اتوبوس شهری', color: '#1d6b57', plate: [.55, .72], seat: [.62, .54, 4.0], base: 5.9, credit: { author: 'نگین‌شهر', title: 'City bus' } },
+  { id: 'titan', group: 'work', name: 'وانت باری', color: '#e9e9e4', plate: [.45, .62], seat: [.38, .42, 1.18], credit: by('kekis69', 'Mazda Titan 92 Lowpoly', 'mazda-titan-92-lowpoly-d1496fb911e749f89f07ec1e9e7e2445') },
+  { id: 'sprinter', group: 'work', name: 'ون', color: '#e9e9e4', plate: [.45, .6], seat: [.45, .42, .98], credit: by('Savelliy 07', 'Mercedes-Benz Sprinter', 'mercedes-benz-sprinter-152f62800be34652af0545487129ca2e') },
+];
 export const GROUPS = [['city', 'خیابونی'], ['germ', 'بی‌ام‌و و بنز'], ['suv', 'شاسی‌بلند'], ['sport', 'اسپرت']];
 export const PAINTS = [['سفید', '#e9e9e4'], ['نقره‌ای', '#aeb2b5'], ['نوک‌مدادی', '#33373b'], ['مشکی', '#0b0c0e'], ['آلبالویی', '#7d1420'], ['سرمه‌ای', '#12244a'], ['سبز یشمی', '#143a2c'], ['زرد تاکسی', '#e0a400']];
