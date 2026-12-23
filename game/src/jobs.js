@@ -1,4 +1,5 @@
 // شغل‌ها، مغازه‌ها، پول و مسیریاب نگین‌شهر. آدم مصنوعی نداریم: سفارش‌ها فعلاً از «مرکز» می‌آید و بعداً از بازیکن‌های آنلاین
+import { saveKey, isVip, RICH } from './account.js';
 import { need } from './skins.js';
 import { list, log, shut as shutD } from './ui.js';
 import { JOBLV } from './rp.js';
@@ -6,13 +7,13 @@ import * as T from 'three';
 import { signTexture } from './tex.js';
 import { WORKS, CARS } from './carlist.js';
 import { fa, clamp } from './util.js';
-const $ = i => document.getElementById(i), toman = n => fa(Math.round(n).toLocaleString('en-US').replace(/,/g, '٬')) + ' تومان', D = (a, b, c, d) => Math.hypot(a - c, b - d), KEY = 'neginshahr2';
+const $ = i => document.getElementById(i), toman = n => fa(Math.round(n).toLocaleString('en-US').replace(/,/g, '٬')) + ' تومان', D = (a, b, c, d) => Math.hypot(a - c, b - d);
 const drive = (text, at, hold = 1.5, o = {}) => ({ by: 'car', text, at, hold, r: 7, ...o }), foot = (text, at, act, hold = 2, o = {}) => ({ by: 'foot', text, at, act, hold, r: 2.2, ...o });
 const pick = a => a[Math.random() * a.length | 0], km = d => 60e3 + d * 260;
 
 export function makeJobs(X) {
-  const { P, W, sc, M, say, spawnCar, removeCar, leaveCar, cars, hero, clip, blip } = X, on = (k, n) => X.rp().on(k, n), S = { money: 500e3, bank: 0, energy: 100, shirt: '#1d2f55', homes: [], done: 0, lv: 1, xp: 0, skin: 'hero' };
-  try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* ذخیره در این مرورگر بسته است */ } const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* بدون ذخیره ادامه می‌دهد */ } };
+  const { P, W, sc, M, say, spawnCar, removeCar, leaveCar, cars, hero, clip, blip } = X, on = (k, n) => X.rp().on(k, n), NEW = () => ({ money: 500e3, bank: 0, energy: 100, shirt: '#1d2f55', homes: [], done: 0, lv: 1, xp: 0, skin: 'hero' }), S = {};
+  const restore = () => { for (const k in S) delete S[k]; Object.assign(S, NEW()); if (saveKey()) try { Object.assign(S, JSON.parse(localStorage.getItem(saveKey()) || '{}')); } catch { /* ذخیره در این مرورگر بسته است */ } if (isVip()) S.money = Math.max(S.money, RICH); }; restore(); const save = () => { if (saveKey()) try { localStorage.setItem(saveKey(), JSON.stringify(S)); } catch { /* بدون ذخیره ادامه می‌دهد */ } };
   const J = W.job, pay = (n, t) => { n = Math.round(n / 1e3) * 1e3; S.money += n; gain(Math.round(Math.min(150, 30 + n / 6000))); save(); say((t ? t + '  ' : '') + '+' + toman(n)); log(`${t || 'درآمد'}: +${toman(n)}`, 'pay', 'کار:'); blip(1); on('earn', n); on('steps'); if (job) on('j_' + job.id); }, reward = (m, x) => { S.money += m; gain(x); save(); log(`جایزه: ${toman(m)} و ${fa(x)} امتیاز`, 'pay'); blip(1); }, gain = x => { S.xp += x; let up = 0; while (S.xp >= need(S.lv)) { S.xp -= need(S.lv); S.lv++; up = 1; } if (up) X.levelUp?.(S.lv); }, spend = n => { if (S.money < n) { say('پولت کافی نیست'); log('پولت کافی نیست. با شغل یا ماموریت پول در بیار.', 'err', 'خطا:'); blip(0); return false; } S.money -= n; save(); blip(1); return true; };
   const spot = (min, max) => W.spot(P.x, P.z, min, max), dish = ['پیتزا مخصوص', 'پیتزا سبزیجات', 'پیتزا پپرونی', 'سیب‌زمینی ویژه'];
 
@@ -102,5 +103,5 @@ export function makeJobs(X) {
     if (job?.car?.bl) { const on = time * 5 % 2 < 1; job.car.bl[0].material.emissiveIntensity = on ? 4 : .1; job.car.bl[1].material.emissiveIntensity = on ? .1 : 4; }
   }
   function pose() { if (P.car || !inHand && !acting) return; const w = acting && !inHand ? .75 + Math.sin(time * 9) * .25 : 1; for (const [b, q] of arms) b.quaternion.slerp(q, w); }
-  const J2 = { S, save, spend, reward, reskin: c => { arms = armsOf(c); dress(); }, JOBS, update, pose, end, begin, open, pois, setGps, toman, goal, col, get job() { return job; }, get step() { return step; }, get act() { return act; }, get prog() { return prog; }, get path() { return path; } }; return J2;
+  const J2 = { S, save, load: () => { restore(); dress(); }, spend, reward, reskin: c => { arms = armsOf(c); dress(); }, JOBS, update, pose, end, begin, open, pois, setGps, toman, goal, col, get job() { return job; }, get step() { return step; }, get act() { return act; }, get prog() { return prog; }, get path() { return path; } }; return J2;
 }
