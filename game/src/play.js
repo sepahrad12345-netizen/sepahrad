@@ -16,6 +16,7 @@ import { clamp, damp, dampAng, angDiff, fa } from './util.js';
 import { makeNight, NU } from './night.js';
 import { list as uiList, $, icons, SET, saveSet, myName, log, T as LG } from './ui.js';
 import { makeRP, JOBLV } from './rp.js';
+import { makeNet } from './net.js';
 const q = new URLSearchParams(location.search), cv = $('c'), stop = t => { $('msg').textContent = t; };
 let r; try { r = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch { stop('این مرورگر بازی سه‌بعدی را پشتیبانی نمی‌کند. صفحه را با کروم باز کن.'); throw new Error('webgl'); }
 const low = SET.gfx === 'low' || SET.gfx !== 'high' && (navigator.deviceMemory || 8) < 6; let pr = Math.min(devicePixelRatio, low ? 1.25 : 1.75); r.setPixelRatio(pr); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.22;
@@ -42,19 +43,25 @@ async function boot() {
   stop('ماشین‌ها و شخصیت'); hero = new T.Group(); sc.add(hero); await wear(SKINS[0]); tick();
   await Promise.all([...new Set(CITY)].map(id => kit(id).then(() => tick()).catch(e => { if (!OPT.includes(id)) throw e; for (const L of [CARS, ALL]) L.splice(L.findIndex(c => c.id === id), 1); for (let i; (i = CITY.indexOf(id)) >= 0;) CITY.splice(i, 1); })));
 }
+const prep = m => m.traverse(o => { if (!o.isMesh) return; const k = o.material; o.receiveShadow = true; o.castShadow = true; o.frustumCulled = false; if (k.name === 'tank' || k.name === 'opacity') { k.transparent = false; k.alphaTest = k.name === 'tank' ? .5 : .4; k.side = T.DoubleSide; k.depthWrite = true; } if (k.name === 'eye') k.normalMap = null; for (const t of [k.map, k.normalMap]) if (t) t.anisotropy = 4; });
 let body, skin, emo = null; const EM = {}; async function wear(k) { // شخصیت را عوض می‌کند؛ حرکت‌ها داخل فایل خودش است
-  const g = await new GLTFLoader().loadAsync(k.src), m = g.scene, old = body; m.traverse(o => { if (!o.isMesh) return; const k = o.material; o.receiveShadow = true; o.castShadow = true; o.frustumCulled = false; if (k.name === 'tank' || k.name === 'opacity') { k.transparent = false; k.alphaTest = k.name === 'tank' ? .5 : .4; k.side = T.DoubleSide; k.depthWrite = true; } if (k.name === 'eye') k.normalMap = null; for (const t of [k.map, k.normalMap]) if (t) t.anisotropy = 4; });
+  const g = await new GLTFLoader().loadAsync(k.src), m = g.scene, old = body; prep(m);
   if (old) { mixer.stopAllAction(); hero.remove(old); old.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const v of Object.values(o.material)) if (v?.isTexture) v.dispose(); o.material.dispose(); } }); }
   body = m; skin = k; hero.add(m); mixer = new T.AnimationMixer(m); acts = {}; cur = null; emo = null; for (const c of g.animations) acts[c.name] = mixer.clipAction(c); play(P.car ? 'Sit' : 'Idle', 0); mixer.update(0); JB?.reskin(acts.Sit.getClip());
 }
 function play(n, f = .22) { const a = acts[n]; if (!a || a === cur) return; a.reset().setEffectiveWeight(1).play(); if (cur) cur.crossFadeTo(a, f, false); cur = a; }
 
 // حرکت‌های نمایشی؛ فایلش فقط بار اول می‌آید
+let emoK = null; const loadEm = s => EM[s] ||= new GLTFLoader().loadAsync(`./assets/models/skins/emotes_${s}.glb`).then(g => Object.fromEntries(g.animations.map(a => [a.name, a]))).catch(e => { EM[s] = null; throw e; });
 async function emote(k) {
-  if (!k) { if (emo) { emo.fadeOut(.2); emo = null; cur = null; play('Idle'); } return; } if (P.car) return log('اول از ماشین پیاده شو.', 'err', 'خطا:'); const s = skin.f ? 'f' : 'm', b = body; EM[s] ||= new GLTFLoader().loadAsync(`./assets/models/skins/emotes_${s}.glb`).then(g => Object.fromEntries(g.animations.map(a => [a.name, a]))).catch(e => { EM[s] = null; throw e; }); if (!body.userData.em) say('یه لحظه…');
-  try { const L = await EM[s]; if (body !== b || P.car) return; body.userData.em = 1; const a = mixer.clipAction(L[k], body); if (emo === a) return; a.reset().setEffectiveWeight(1).fadeIn(.25).play(); if (emo) emo.fadeOut(.25); else cur?.fadeOut(.25); emo = a; cur = null; RP.on('emote'); } catch { say('انیمیشن نرسید؛ اینترنت را بررسی کن'); }
+  if (!k) { if (emo) { emo.fadeOut(.2); emo = null; cur = null; play('Idle'); } return; } if (P.car) return log('اول از ماشین پیاده شو.', 'err', 'خطا:'); const s = skin.f ? 'f' : 'm', b = body; loadEm(s); if (!body.userData.em) say('یه لحظه…');
+  try { const L = await EM[s]; if (body !== b || P.car) return; body.userData.em = 1; const a = mixer.clipAction(L[k], body); if (emo === a) return; a.reset().setEffectiveWeight(1).fadeIn(.25).play(); if (emo) emo.fadeOut(.25); else cur?.fadeOut(.25); emo = a; emoK = k; cur = null; RP.on('emote'); } catch { say('انیمیشن نرسید؛ اینترنت را بررسی کن'); }
 }
 
+// ───── بازیکن‌های آنلاین ─────
+let NET; const emL = { m: {}, f: {} }, netAPI = { get P() { return P; }, get cars() { return cars; }, sc, cam, low, SKINS, get ALL() { return ALL; }, fa, box: $('labs'), log: (...a) => log(...a), prep, kit: id => kit(id), add: (...a) => add(...a), drop: o => cars.includes(o) && drop(o), sit: (g, o) => sit(g, o), W: () => W, S: () => JB.S, name: myName, skin: () => skin, emo: () => emo && emoK, hour: () => hour, setHour: h => { if (SET.clock === 'cycle') hour = h; }, lights: () => lightsNow(),
+  emotes: f => { const e = emL[f]; if (!e.p) { e.p = 1; loadEm(f).then(L => { e.L = L; }).catch(() => setTimeout(() => { e.p = 0; }, 5000)); } return e; },
+  status: n => { const t = n ? `آنلاین: ${fa(n)} نفر` : 'آفلاین'; document.querySelectorAll('.net').forEach(e => { e.textContent = t; e.classList.toggle('off', !n); }); } };
 // ───── وضعیت بازی ─────
 const P = { x: -160, z: 50, y: 0, h: Math.PI, v: 0, car: null }, cars = [], drivers = []; let cy = Math.PI, cp = .16, idle = 9, shake = 0, time = 0, hour = 21.5, lightOn = null, sprint = 1, camM = 0, fly = 0, playing = false; const lightsNow = () => lightOn ?? NU.n.value > .35;
 const add = (k, c, x, z, h, col) => { const o = new Car(k, c); if (col) o.setColor(col); o.place(x, z, h, W); sc.add(o.root); cars.push(o); return o; }, drop = o => { sc.remove(o.root); o.paint?.dispose(); cars.splice(cars.indexOf(o), 1); };
@@ -63,7 +70,7 @@ const near = (x, z, d) => cars.some(o => Math.hypot(o.x - x, o.z - z) < d);
 async function start() {
   P.x = W.start.x; P.z = W.start.z; for (const c of W.start.cars) W.parked.push([...c, 0]); for (const [i, id] of ['e90', 'peugeot207', 'supra', 'gclass', 'mustang', 'pars'].filter(id => CARS.some(c => c.id === id)).entries()) if (W.show?.[i]) W.parked.unshift([...W.show[i], 0, CARS.find(c => c.id === id).color, id]); W.taxis.forEach((t, i) => { const s = [t[0], t[1], t[2], 0, '#e8851a']; s.used = i < (low ? 2 : 5); W.parked.unshift(s); if (s.used) kit('samand').then(k => { add(k, CARS.find(c => c.id === 'samand'), s[0], s[1], s[2], s[4]).slot = s; }); });
   for (let i = 0; i < (low ? 7 : 11); i++) await spawn(30, 170);
-  RP = makeRP(API); JB = makeJobs({ rp: () => RP, P, W, sc, M: MT, cars, hero, say, blip, clip: acts.Sit.getClip(), levelUp: l => setTimeout(() => { const n = SKINS.filter(k => k.lv === l); const t = `لول ${fa(l)}` + (n.length ? `؛ ${n.map(k => k.name).join(' و ')} باز شد` : ''); say(t); log(t, 'ad', 'لول جدید:'); }, 2500), removeCar: o => { if (cars.includes(o)) { if (o.ai) free(o.ai); if (o.slot) o.slot.used = null; drop(o); } }, leaveCar: () => out(), spawnCar: async (id, x, z, h, col) => add(await kit(id), ALL.find(c => c.id === id), x, z, h, col) });
+  NET = makeNet(netAPI); RP = makeRP(API); JB = makeJobs({ rp: () => RP, P, W, sc, M: MT, cars, hero, say, blip, clip: acts.Sit.getClip(), levelUp: l => setTimeout(() => { const n = SKINS.filter(k => k.lv === l); const t = `لول ${fa(l)}` + (n.length ? `؛ ${n.map(k => k.name).join(' و ')} باز شد` : ''); say(t); log(t, 'ad', 'لول جدید:'); }, 2500), removeCar: o => { if (cars.includes(o)) { if (o.ai) free(o.ai); if (o.slot) o.slot.used = null; drop(o); } }, leaveCar: () => out(), spawnCar: async (id, x, z, h, col) => add(await kit(id), ALL.find(c => c.id === id), x, z, h, col) });
   const k = SKINS.find(k => k.id === JB.S.skin); if (k && k.id !== 'hero' && JB.S.lv >= k.lv) await wear(k).catch(() => {});
 }
 async function spawn(min, max) {
@@ -75,7 +82,7 @@ const free = D => { D.car.ai = null; drivers.splice(drivers.indexOf(D), 1); };
 let popT = 0; function populate(dt) {
   popT -= dt; if (popT > 0) return; popT = .7;
   for (const D of [...drivers]) if (Math.hypot(D.car.x - P.x, D.car.z - P.z) > (D.wait > 14 ? 45 : 230)) { free(D); drop(D.car); } if (drivers.length < (low ? 7 : 11)) spawn(110, 200);
-  for (const o of [...cars]) if (!o.ai && !o.mine && !o.job && o !== P.car && Math.hypot(o.x - P.x, o.z - P.z) > 130) { if (o.slot) o.slot.used = null; drop(o); }
+  for (const o of [...cars]) if (!o.ai && !o.mine && !o.job && !o.net && o !== P.car && Math.hypot(o.x - P.x, o.z - P.z) > 130) { if (o.slot) o.slot.used = null; drop(o); }
   let n = cars.filter(o => o.slot).length; for (const s of W.parked) { if (n >= (low ? 6 : 10)) break; const d = Math.hypot(s[0] - P.x, s[1] - P.z); if (s.used || d > 100 || d < (s[5] ? 0 : 25) || near(s[0], s[1], 7)) continue; n++; s.used = 1; const id = s[5] || (s[4] ? 'samand' : pick(CITY)); kit(id).then(k => { const o = add(k, CARS.find(c => c.id === id), s[0], s[1], s[2], s[4] || pick(COL)); o.slot = s; }); }
 }
 
@@ -94,8 +101,8 @@ $('skb').onclick = async () => { const k = pickS, b = $('skb'); if (JB.S.lv < k.
 const face = () => { $('lvi').src = skin.img; };
 ALL.forEach(c => { if (!c.credit.url) return; const l = document.createElement('li'), a = document.createElement('a'); a.href = c.credit.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = c.credit.title; l.append(a, ' by ' + c.credit.author); $('cl').append(l); });
 const lights = () => { lightOn = !lightsNow(); say(lightOn ? 'چراغ‌ها روشن شد' : 'چراغ‌ها خاموش شد'); }, camMode = () => { camM = (camM + 1) % 3; say(['دوربین معمولی', 'دوربین دور', 'دوربین نزدیک'][camM]); };
-const API = { P, CARS, say: t => say(t), blip: o => blip(o), JB: () => JB, W: () => W, skin: () => skin, skins, bring, unbring: id => unbring(id), emote, lights, cam: camMode, use: () => use(), horn: v => horn(v), map: () => bigMap(), setTime: h => { hour = h; if (SET.clock !== 'cycle') { SET.clock = 'cycle'; saveSet(); } }, applySet: k => { if (k === 'fps') $('fps').hidden = !SET.fps; if (k === 'sound' && ac) SET.sound ? ac.resume() : ac.suspend(); if (k === 'gfx') say('با ورود دوباره به بازی کامل اعمال می‌شه'); },
-  spawn: () => { if (P.car) out(); P.x = W.start.x; P.z = W.start.z; P.h = cy = Math.PI; P.v = 0; }, unstuck: () => { const c = P.car; if (c) { const n = W.cityNodes.reduce((a, b) => Math.hypot(a.x - c.x, a.z - c.z) < Math.hypot(b.x - c.x, b.z - c.z) ? a : b), b = W.nodes[n.e[0][0]], l = Math.hypot(b.x - n.x, b.z - n.z), t = 24 / l; c.vx = c.vz = 0; c.place(n.x + (b.x - n.x) * t, n.z + (b.z - n.z) * t, Math.atan2(b.x - n.x, b.z - n.z), W); P.x = c.x; P.z = c.z; } else for (let d = 1; d < 30; d += 1.5) for (let a = 0; a < 6.28; a += .7) if (!W.push(P.x + Math.sin(a) * d, P.z + Math.cos(a) * d, .5, 0)) { P.x += Math.sin(a) * d; P.z += Math.cos(a) * d; return; } }, bubble: t => { bub = [t, time + 6]; } }; let bub = null;
+const API = { P, CARS, say: t => say(t), blip: o => blip(o), JB: () => JB, W: () => W, skin: () => skin, skins, bring, unbring: id => unbring(id), emote, lights, cam: camMode, use: () => use(), horn: v => horn(v), map: () => bigMap(), setTime: h => { hour = h; NET.ownTime(); if (SET.clock !== 'cycle') { SET.clock = 'cycle'; saveSet(); } }, applySet: k => { if (k === 'fps') $('fps').hidden = !SET.fps; if (k === 'sound' && ac) SET.sound ? ac.resume() : ac.suspend(); if (k === 'gfx') say('با ورود دوباره به بازی کامل اعمال می‌شه'); },
+  spawn: () => { if (P.car) out(); P.x = W.start.x; P.z = W.start.z; P.h = cy = Math.PI; P.v = 0; }, unstuck: () => { const c = P.car; if (c) { const n = W.cityNodes.reduce((a, b) => Math.hypot(a.x - c.x, a.z - c.z) < Math.hypot(b.x - c.x, b.z - c.z) ? a : b), b = W.nodes[n.e[0][0]], l = Math.hypot(b.x - n.x, b.z - n.z), t = 24 / l; c.vx = c.vz = 0; c.place(n.x + (b.x - n.x) * t, n.z + (b.z - n.z) * t, Math.atan2(b.x - n.x, b.z - n.z), W); P.x = c.x; P.z = c.z; } else for (let d = 1; d < 30; d += 1.5) for (let a = 0; a < 6.28; a += .7) if (!W.push(P.x + Math.sin(a) * d, P.z + Math.cos(a) * d, .5, 0)) { P.x += Math.sin(a) * d; P.z += Math.cos(a) * d; return; } }, bubble: t => { bub = [t, time + 6]; }, net: () => NET }; let bub = null;
 const keep = o => { const w = o?.own && JB.S.cars[o.own]; if (w) { w.fuel = +o.fuel.toFixed(3); w.hp = +o.hp.toFixed(3); w.neon = o.neon || null; JB.save(); } }, unbring = id => { for (const o of [...cars]) if (o.own === id) { if (P.car === o) out(); else keep(o); drop(o); } }; addEventListener('pagehide', () => P.car && keep(P.car));
 async function bring(c, b) {
   b.disabled = true; let k; try { k = await kit(c.id); } catch { say('ماشین نرسید؛ اینترنت را بررسی کن'); return; } finally { b.disabled = false; if ($('dsh').open) $('dsh').close(); }
@@ -109,7 +116,10 @@ const target = () => { let b = null, d = 3.6; for (const o of cars) { const s = 
 function use() { if (P.car) { if (Math.abs(P.car.vf) < 7) out(); else say('اول سرعتت رو کم کن'); } else { const o = target(); if (o) into(o); else if (cars.some(o => Math.hypot(o.x - P.x, o.z - P.z) < 3)) say('این ماشین مال تو نیست'); } }
 $('use').onclick = use;
 function into(o) {
-  emo = null; mixer.stopAllAction(); cur = null; if (o.ai) free(o.ai); if (o.slot) o.slot = null; o.mine = 1; P.car = o; play('Sit', 0); o.root.add(hero); const f = o.wheels.find(w => w.name === 'wheel_fl'); hero.scale.setScalar(.94); if (o.c.seat) hero.position.set(...o.c.seat); else hero.position.set(.36, (o.c.group === 'suv' ? .72 : o.c.group === 'sport' ? .30 : .44) - .47, (f?.position.z || 1.3) - (o.c.group === 'sport' ? 1.75 : 1.52)); hero.rotation.set(0, 0, 0); ui(); say(o.c.name); idle = 9;
+  emo = null; mixer.stopAllAction(); cur = null; if (o.ai) free(o.ai); if (o.slot) o.slot = null; o.mine = 1; P.car = o; play('Sit', 0); o.root.add(hero); sit(hero, o); ui(); say(o.c.name); idle = 9;
+}
+function sit(g, o) {
+  const f = o.wheels.find(w => w.name === 'wheel_fl'); g.scale.setScalar(.94); if (o.c.seat) g.position.set(...o.c.seat); else g.position.set(.36, (o.c.group === 'suv' ? .72 : o.c.group === 'sport' ? .30 : .44) - .47, (f?.position.z || 1.3) - (o.c.group === 'sport' ? 1.75 : 1.52)); g.rotation.set(0, 0, 0);
 }
 function out() {
   const o = P.car; let done = false; for (const [l, f] of [[1, .2], [-1, .2], [0, -1], [0, 1]]) { const s = Math.sin(o.h), c = Math.cos(o.h), a = l * (o.W / 2 + .55), b = f * (l ? 1 : o.L / 2 + .6), x = o.x + c * a + s * b, z = o.z - s * a + c * b; if (!done && !W.push(x, z, .35, o.y)) { P.x = x; P.z = z; done = true; } } if (!done) { P.x = o.x; P.z = o.z; }
@@ -137,8 +147,8 @@ function drive(dt) {
 }
 function traffic(dt) {
   const you = P.car || { x: P.x, z: P.z }, all = [...cars.filter(o => o !== P.car), you]; for (const D of [...drivers]) D.update(dt, all);
-  for (const o of cars) { if (o !== P.car && !o.ai && (Math.abs(o.vx) + Math.abs(o.vz) > .05 || Math.abs(o.spin) > .02)) o.step(dt, W, { hand: o.pushed ? 1 : 0 }); if (P.car && o !== P.car) { const v = carsHit(P.car, o); if (v > .6 || v > 0 && !o.ai) { if (o.ai) { free(o.ai); o.pushed = 1; } crash(v); shake = Math.max(shake, Math.min(1, v * .06)); } } }
-  for (const o of cars) if (o === P.car || Math.hypot(o.x - P.x, o.z - P.z) < 220) { o.detail(o === P.car || Math.hypot(o.x - cam.position.x, o.z - cam.position.z) < (low ? 16 : 24)); o.sync(W, dt); }
+  for (const o of cars) { if (o !== P.car && !o.ai && !o.net && (Math.abs(o.vx) + Math.abs(o.vz) > .05 || Math.abs(o.spin) > .02)) o.step(dt, W, { hand: o.pushed ? 1 : 0 }); if (P.car && o !== P.car) { const v = carsHit(P.car, o); if (v > .6 || v > 0 && !o.ai) { if (o.ai) { free(o.ai); o.pushed = 1; } crash(v); shake = Math.max(shake, Math.min(1, v * .06)); } } }
+  for (const o of cars) if (!o.net) if (o === P.car || Math.hypot(o.x - P.x, o.z - P.z) < 220) { o.detail(o === P.car || Math.hypot(o.x - cam.position.x, o.z - cam.position.z) < (low ? 16 : 24)); o.sync(W, dt); }
   if (P.car && time > joltT && P.car.jolt > .22) { joltT = time + .3; const v = Math.abs(P.car.vf); shake = Math.max(shake, Math.min(.7, P.car.jolt * .8)); if (v > 5) crash(Math.min(2.2, v * .11)); if (v > 15) P.car.hp = Math.max(.05, P.car.hp - .006); }
 }
 let joltT = 0;
@@ -158,6 +168,7 @@ function radar() {
   mapC ||= base(0); const k = 2048 / W.mapScale, z = P.car ? 1.25 : 1.9, S = 248, h = S / 2; mx.save(); mx.setTransform(1, 0, 0, 1, 0, 0); mx.fillStyle = '#7d9457'; mx.fillRect(0, 0, S, S); mx.translate(h, h); mx.rotate(cy + Math.PI); mx.scale(z, z); mx.drawImage(mapC, -(P.x + W.mapOff[0]) * k, -(P.z + W.mapOff[1]) * k); const X = x => (x - P.x) * k, Z = z => (z - P.z) * k, g = JB.goal();
   if (g) { mx.strokeStyle = '#e02bd0'; mx.lineWidth = 7 / z; mx.lineJoin = 'round'; mx.beginPath(); mx.moveTo(0, 0); for (const [a, b] of JB.path) mx.lineTo(X(a), Z(b)); mx.lineTo(X(g.x), Z(g.z)); mx.stroke(); }
   for (const p of JB.pois) if (Math.hypot(p.x - P.x, p.z - P.z) < 190) pin(mx, X(p.x), Z(p.z), JB.col(p), 6.5 / z); for (const o of cars) if (o.mine && o !== P.car) pin(mx, X(o.x), Z(o.z), '#fff', 4.5 / z);
+  for (const o of NET.all()) { const a = X(o.x), b = Z(o.z), l = Math.hypot(a, b) * z, e = Math.min(1, 104 / (l || 1)); pin(mx, a * e, b * e, '#3fe0ff', 8 / z); }
   if (g) { const a = X(g.x), b = Z(g.z), l = Math.hypot(a, b) * z, e = Math.min(1, 104 / l); pin(mx, a * e, b * e, '#ff3b47', 10 / z); } mx.setTransform(1, 0, 0, 1, h, h); mx.rotate(cy - (P.car ? P.car.h : P.h)); arrow(mx, 15); mx.restore();
   const a = cy + Math.PI, R = 52; $('nn').style.translate = `${(Math.sin(a) * R).toFixed(1)}px ${(-Math.cos(a) * R).toFixed(1)}px`;
 }
@@ -168,6 +179,7 @@ function drawBig() {
   x.textAlign = 'center'; x.direction = 'rtl'; const lab = (t, a, b, c, n) => { x.font = `800 ${n}px Vazirmatn`; x.lineWidth = 4; x.lineJoin = 'round'; x.strokeStyle = '#05070fd0'; x.fillStyle = c; x.strokeText(t, X(a), Z(b)); x.fillText(t, X(a), Z(b)); };
   const g = JB.goal(); if (g) { x.strokeStyle = '#ff43e4'; x.lineWidth = 4; x.lineJoin = 'round'; x.beginPath(); x.moveTo(X(P.x), Z(P.z)); for (const [a, b] of JB.path) x.lineTo(X(a), Z(b)); x.lineTo(X(g.x), Z(g.z)); x.stroke(); } for (const p of JB.pois) pin(x, X(p.x), Z(p.z), JB.col(p), mv.s > .8 ? 8 : 5.5); if (g) pin(x, X(g.x), Z(g.z), '#ff3b47', 9);
   if (mv.s > .85) for (const p of JB.pois) lab(p.name, p.x, p.z - 14 / mv.s, '#fff', 12); else for (const [t, a, b] of [['بالاشهر', 180, -590], ['مرکز شهر', 300, 20], ['شهرآرا', -590, -240], ['پایین‌شهر', -590, 440], ['میدان آزادگان', -95, -180], ['خیابان ولی', -160, 270], ['شهرک صنعتی', 830, 560], ['شهرک شرق', 1190, 0], ['بلوار ساحلی', 160, 690]]) lab(t, a, b, '#ffffffd9', 15);
+  for (const o of NET.all()) { pin(x, X(o.x), Z(o.z), '#3fe0ff', 8); lab(o.n, o.x, o.z - 14 / mv.s, '#8ff0ff', 13); }
   x.save(); x.translate(X(P.x), Z(P.z)); x.rotate(Math.PI - P.h); arrow(x, 12); x.restore();
 }
 function bigMap() { if (!JB) return; mv.x = P.x; mv.z = P.z; mv.s = innerHeight < 500 ? .45 : .5; if (!$('dmap').open) openD($('dmap')); drawBig(); }
@@ -206,14 +218,14 @@ $('runb').onclick = () => { sprint = sprint ? 0 : 1; hudT = 0; }; $('lightb').on
 let fps = 60; function adapt(dt) { fr++; ft += dt; if (ft < 1.5) return; const f = fps = fr / ft; fr = ft = 0; if (q.has('fix') || SET.gfx === 'high') return; const n = f < 27 ? Math.max(.7, pr * .87) : f > 55 ? Math.min(devicePixelRatio, low ? 1.25 : 1.75, pr * 1.08) : pr; if (Math.abs(n - pr) > .02) { pr = n; r.setPixelRatio(pr); size(); } }
 
 function step(dt) { time += dt; hour = SET.clock === 'day' ? 11 : SET.clock === 'night' ? 22 : (hour + dt / (NU.n.value > .5 ? 80 : 50)) % 24; if (P.car) drive(dt); else walk(dt); traffic(dt); populate(dt); mixer.update(dt); if (JB) { JB.update(dt); JB.pose(); } }
-const view = dt => { camera(dt); NT.update(dt, hour, cam, P, cars, lightsNow()); W.update(dt, cam, time, NU.n.value); labels(dt); };
-let last = 0; const loop = t => { const raw = Math.min(.25, (t - last) / 1000 || .016); last = t; if (!document.querySelector('dialog[open]')) { const n = Math.min(4, Math.max(1, Math.ceil(raw / .025))), dt = Math.min(raw, .1) / n; for (let i = 0; i < n; i++) step(dt); RP.update(raw); } view(Math.min(raw, .1)); hud(raw); engine(raw); adapt(raw); r.render(sc, cam); };
+const view = dt => { camera(dt); NT.update(dt, hour, cam, P, cars, lightsNow()); W.update(dt, cam, time, NU.n.value); labels(dt); NET.labels(dt); };
+let last = 0; const loop = t => { const raw = Math.min(.25, (t - last) / 1000 || .016); last = t; if (!document.querySelector('dialog[open]')) { const n = Math.min(4, Math.max(1, Math.ceil(raw / .025))), dt = Math.min(raw, .1) / n; for (let i = 0; i < n; i++) step(dt); RP.update(raw); } NET.update(raw); view(Math.min(raw, .1)); hud(raw); engine(raw); adapt(raw); r.render(sc, cam); };
 
 // ───── ورود ─────
 icons(); // ───── ورود و ثبت‌نام ─────
-let signing = !AC.any(), human = false, busy = false; const bot = on => { human = on; $('rb').setAttribute('aria-checked', on); $('rbt').textContent = on ? 'خب مث که نیستی' : 'ربات مبات که نیستی؟'; };
-const regUI = on => { signing = on; $('reg').classList.toggle('up', on); $('rgt').textContent = on ? 'ثبت‌نام شهروند' : 'ورود به حساب'; $('rs').textContent = on ? 'حساب دارم' : 'حساب ندارم، ثبت‌نام'; $('gt').textContent = on ? 'ثبت‌نام و ورود' : 'ورود به شهر'; $('rp').autocomplete = on ? 'new-password' : 'current-password'; $('rp').value = ''; $('re').textContent = ''; $('ru').value = on ? '' : AC.last(); };
-bot(false); regUI(signing); $('rb').onclick = () => { bot(!human); $('re').textContent = ''; }; $('rs').onclick = () => regUI(!signing); $('rr').onclick = () => RULES(); $('reg').onsubmit = e => { e.preventDefault(); $('go').click(); };
+let signing = false, human = false, busy = false; const bot = on => { human = on; $('rb').setAttribute('aria-checked', on); $('rbt').textContent = on ? 'خب مث که نیستی' : 'ربات مبات که نیستی؟'; };
+const regUI = on => { signing = on; $('reg').classList.toggle('up', on); $('rin').setAttribute('aria-selected', !on); $('rup').setAttribute('aria-selected', on); $('gt').textContent = on ? 'ثبت‌نام و ورود' : 'ورود به شهر'; $('rp').autocomplete = on ? 'new-password' : 'current-password'; $('rp').value = ''; $('re').textContent = ''; $('ru').value = on ? '' : AC.last(); };
+bot(false); regUI(signing); $('rb').onclick = () => { bot(!human); $('re').textContent = ''; }; $('rin').onclick = () => regUI(false); $('rup').onclick = () => regUI(true); $('rr').onclick = () => RULES(); $('reg').onsubmit = e => { e.preventDefault(); $('go').click(); };
 $('rv').onclick = () => { const on = $('rp').type === 'password'; $('rp').type = on ? 'text' : 'password'; $('rv').textContent = on ? 'پنهان' : 'نمایش'; };
 async function auth() {
   const v = i => $(i).value.trim().replace(/\s+/g, ' '), u = AC.norm($('ru').value), p = $('rp').value.trim(), a = v('rf'), b = v('rl'), y = +AC.norm(v('ra')), ok = /^[\p{L}\u200c ]{2,12}$/u;
@@ -224,10 +236,10 @@ async function auth() {
 async function mine() { if (!JB) return; JB.load(); const k = SKINS.find(k => k.id === JB.S.skin && JB.S.lv >= k.lv) || SKINS[0]; if (k !== skin) await wear(k).catch(() => {}); face(); }
 API.applySet('fps');
 let ok = false, want = false; function enter() {
-  if (playing) return; playing = true; $('launch').remove(); $('load').remove(); ui(); $('hud').hidden = false; fr = ft = 0; place('خوش اومدی به نگین‌شهر', myName(), 60000); log(`${myName()}، به نگین‌شهر خوش اومدی. ‎/help همه‌ی دستورها رو نشون می‌ده.`, 'sys', 'نگین‌شهر:'); log('کنار میدون، نشان زرد «از کجا شروع کنم؟» رو ببین.', 'ad', 'شروع:'); if (!q.has('test')) { fly = 1; last = performance.now(); r.setAnimationLoop(loop); } cv.focus();
+  if (playing) return; playing = true; if (!q.has('test')) { P.x += Math.random() * 5 - 2.5; P.z += Math.random() * 3 - 1.5; } NET.enter(); $('launch').remove(); $('load').remove(); ui(); $('hud').hidden = false; fr = ft = 0; place('خوش اومدی به نگین‌شهر', myName(), 60000); log(`${myName()}، به نگین‌شهر خوش اومدی. ‎/help همه‌ی دستورها رو نشون می‌ده.`, 'sys', 'نگین‌شهر:'); log('کنار میدون، نشان زرد «از کجا شروع کنم؟» رو ببین.', 'ad', 'شروع:'); if (!q.has('test')) { fly = 1; last = performance.now(); r.setAnimationLoop(loop); } cv.focus();
 }
 function starfield() { const c = $('stars'), x = c.getContext('2d'), S = Array.from({ length: 210 }, () => [Math.random(), Math.random(), Math.random() ** 3 * 1.5 + .4, Math.random() * 7]); const f = t => { if (!c.isConnected) return; const w = c.width = innerWidth, h = c.height = innerHeight; for (const [a, b, s, p] of S) { x.globalAlpha = .35 + .6 * Math.abs(Math.sin(t / 1300 + p)); x.fillStyle = s > 1.4 ? '#ffd9a0' : '#cfe0ff'; x.beginPath(); x.arc(a * w, b * h, s, 0, 7); x.fill(); } requestAnimationFrame(f); }; f(0); }
 $('go').onclick = async () => { if (busy) return; busy = true; sound(); try { if (!await auth()) return; document.activeElement?.blur(); await mine(); want = true; $('launch').hidden = true; if (ok) enter(); else starfield(); } finally { busy = false; } };
 if (q.has('test')) AC.testUser(); boot().then(start).then(async () => {
-  await mine(); marks(); face(); view(.05); r.render(sc, cam); ok = true; if (q.has('test')) { window.G = { wear, SKINS, skins, emote, API, SET, get RP() { return RP; }, get NT() { return NT; }, get MT() { return MT; }, get hour() { return hour; }, set hour(v) { hour = v; }, get emo() { return emo; }, get hero() { return hero; }, get body() { return body; }, P, cars, drivers, W, step, camera, hud, use, into, K, B, IN, CARS, bring, get JB() { return JB; }, bigMap, r, sc, cam, set(o) { if ('cy' in o) cy = o.cy; if ('cp' in o) cp = o.cp; if ('sprint' in o) sprint = o.sprint; idle = o.idle ?? 0; dist = 9; }, draw() { view(.05); W.update(1, cam, time, NU.n.value); labT = 0; labels(0); hudT = 0; hud(1); r.info.reset(); r.render(sc, cam); return [r.info.render.calls, r.info.render.triangles]; } }; enter(); } else if (want) enter(); window.done = 'ready';
+  await mine(); NET.start(); marks(); face(); view(.05); r.render(sc, cam); ok = true; if (q.has('test')) { window.G = { NET, wear, SKINS, skins, emote, API, SET, get RP() { return RP; }, get NT() { return NT; }, get MT() { return MT; }, get hour() { return hour; }, set hour(v) { hour = v; }, get emo() { return emo; }, get hero() { return hero; }, get body() { return body; }, P, cars, drivers, W, step, camera, hud, use, into, K, B, IN, CARS, bring, get JB() { return JB; }, bigMap, r, sc, cam, set(o) { if ('cy' in o) cy = o.cy; if ('cp' in o) cp = o.cp; if ('sprint' in o) sprint = o.sprint; idle = o.idle ?? 0; dist = 9; }, draw() { view(.05); W.update(1, cam, time, NU.n.value); labT = 0; labels(0); hudT = 0; hud(1); r.info.reset(); r.render(sc, cam); return [r.info.render.calls, r.info.render.triangles]; } }; enter(); } else if (want) enter(); window.done = 'ready';
 }).catch(e => { console.error(e); stop('بازی بارگذاری نشد. اینترنت را بررسی کن و صفحه را دوباره باز کن.'); if ($('launch')) $('launch').hidden = true; });

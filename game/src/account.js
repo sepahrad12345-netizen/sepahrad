@@ -4,7 +4,7 @@ import { SET, saveSet } from './ui.js';
 const AK = 'neginshahr_acc', OLD = 'neginshahr2', SALT = 'f16570bd653b82ef12be607081f19c65', HASH = '5f98cfd5b21a8f8e49068304b1afb24b97ae47397789c5beb0db2708ebc4e96a', FA = '۰۱۲۳۴۵۶۷۸۹';
 let cur = '', all = {}, vip = false; try { all = JSON.parse(localStorage.getItem(AK) || '{}'); } catch { /* ذخیره بسته است */ }
 const put = () => { try { localStorage.setItem(AK, JSON.stringify(all)); return true; } catch { return false; } }, own = u => Object.hasOwn(all, u);
-export const RICH = 999999999, isVip = () => vip, saveKey = () => cur && OLD + '_' + cur, last = () => SET.last || '', any = () => Object.keys(all).length > 0;
+export const RICH = 999999999, isVip = () => vip, saveKey = () => cur && OLD + '_' + cur, last = () => SET.last || '';
 export const norm = u => u.trim().toLowerCase().replace(/[۰-۹]/g, d => FA.indexOf(d)), okUser = u => /^[a-z][a-z0-9._]{2,15}$/.test(u), taken = u => own(u) || /boss|admin|owner/.test(u);
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 async function hash(u, p, salt) {
