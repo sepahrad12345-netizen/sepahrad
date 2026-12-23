@@ -1,0 +1,43 @@
+# Car models
+
+All models below are listed by their authors under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) and were taken from public GitHub mirrors (pedrosoandre/carros, ahmad-talkhabi/samand-3d).
+Changes: rescaled to real length, turned, wheels separated, materials merged and re-tuned, paint normals recomputed, meshes simplified, textures converted to WebP, Iranian plates added (game/tools/build_cars.mjs).
+Car names and badges belong to their makers. The licence statement comes from each upload page; re-check origins before any commercial release.
+
+| File | Model | Author | Source |
+|---|---|---|---|
+| peugeot405.glb | 1994 Peugeot 405 GLX (facelift version) | Mehrdad995 | https://sketchfab.com/3d-models/b9b69099434c45bdb3265417dd720752 |
+| samand.glb | IKCO SAMAND X7 | Mpgs.studio3DModels | https://sketchfab.com/3d-models/ikco-samand-x7-free-iranian-car-ab580f4bc3c9404d8634bed918d40831 |
+| peugeot206.glb | Peugeot 206 | Mona x Supercars | https://sketchfab.com/3d-models/44ac8a85939f4e3089649d4712275886 |
+| l90.glb | Renault Logan | tiunov.se | https://sketchfab.com/3d-models/f5ae16799df040d88ad155fb3fc7aacb |
+| cielo.glb | Daewoo - Nexia\Cielo | sMoKi | https://sketchfab.com/3d-models/none-90006f59fd594d2b95f1469f651491f1 |
+| duster.glb | 2011 Dacia (Renault) Duster | razor24 | https://sketchfab.com/3d-models/30bc2e09de66426bb67be72c95fa2476 |
+| camry.glb | Toyota Camry 40 | Ford mondeo | https://sketchfab.com/3d-models/560c174d073f4a10bb153ded41ada8c9 |
+| e30.glb | [FREE] BMW M3 E30 | Martin Trafas | https://sketchfab.com/3d-models/none-ac3c7013434e403e8faff87948caf422 |
+| e34.glb | BMW E34 [stance style] | Myedsu | https://sketchfab.com/3d-models/ffe1a3a1bcb34e0bb80f1aa41c9edb46 |
+| e90.glb | BMW 320i E90 Low Polly | rifdanzz | https://sketchfab.com/3d-models/28f0bc2f0083417a8e521150529034d6 |
+| x5.glb | 2020 BMW X5 M Competition | David_Holiday | https://sketchfab.com/3d-models/9b211d525797457e988c903f67d0b753 |
+| benz190.glb | Mercedes 190E EVO 1982 3D Model Free | Betier Models | https://sketchfab.com/3d-models/none-15e5576f4b724f2db357165caed3492b |
+| gclass.glb | Mercedes Benz G-class W263 | Lexyc16 | https://sketchfab.com/3d-models/1a2a52b16cad4e618af347461817895c |
+| amggt.glb | Mercedes Benz AMG GT | Yan Carvalho | https://sketchfab.com/3d-models/661dcab94455463784651a3ebc63cfb9 |
+| megane.glb | Renault Megane Sedan | Mona x Supercars | https://sketchfab.com/3d-models/0c0d6c54a2424feb95447400a5c5e50e |
+| golf.glb | Volkswagen Golf 8. GTI (A8) | Mona x Supercars | https://sketchfab.com/3d-models/e87d7c0f8937481db236529beb5ecab7 |
+| lada.glb | LADA 2107 | tiunov.se | https://sketchfab.com/3d-models/none-31201f80892b404a8e49c272490a664c |
+| picanto.glb | Kia Picanto Morning GT-Line | Nieve5677 | https://sketchfab.com/3d-models/b4fd928f3e814ef29900c706bccc344d |
+| prius.glb | Toyota Prius 2012 | Doz3 | https://sketchfab.com/3d-models/04eaf6b288cc466785365b7d985e3b29 |
+| lexus.glb | Lexus ES Hybrid | Mona x Supercars | https://sketchfab.com/3d-models/b4edfa2fd5cc48ada679352215e0105e |
+| a6.glb | Audi A6 55 TFSI Quattro (C8) | Mona x Supercars | https://sketchfab.com/3d-models/04925f2cea0c4090a58d13d88e3f16d9 |
+| eclass.glb | Mersedes-Benz E-class w212 | Black Snow | https://sketchfab.com/3d-models/none-820387a848a8449eb6565ff35e74388a |
+| gullwing.glb | Mercedes-Benz 300 SL Gullwing | Lexyc16 | https://sketchfab.com/3d-models/505241c829c540a4921533000736904e |
+| hilux.glb | Toyota Hilux 2007 | David_Holiday | https://sketchfab.com/3d-models/0234ebed01ee4b87affed0e58673247e |
+| tucson.glb | 2015 Hyundai Tucson | razor24 | https://sketchfab.com/3d-models/7674a3bd168a451daf73fc0a33d39589 |
+| sportage.glb | Carro KIA Sportage Xnova360 | xnova360 | https://sketchfab.com/3d-models/212016fe1b8b47fda3d0c30e1a22af2f |
+| x3.glb | 2020 BMW X3 | tonielpro520 | https://sketchfab.com/3d-models/5142078aebec406688e19401985050ec |
+| q7.glb | 2015 Audi Q7 | razor24 | https://sketchfab.com/3d-models/65917c52e0b24f1289126128600ed7aa |
+| cullinan.glb | Rolls Royce Cullinan | NewViStudios | https://sketchfab.com/3d-models/61f16a1d5be2403abcdd8fa552f730f7 |
+| porsche911.glb | Porsche 911 (930) Turbo 1975 | Lexyc16 | https://sketchfab.com/3d-models/de1ffd344c41481892511f7fd332c136 |
+| r34.glb | Nissan Skyline R34 GT-R | Lexyc16 | https://sketchfab.com/3d-models/ff8fb2251dfa4bb9979e7022c5a6666c |
+| supra.glb | Toyota Supra MK IV (1994) | Martin Trafas | https://sketchfab.com/3d-models/none-eb9bb1eb41db431cb078088ae1ce45f8 |
+| mustang.glb | Ford Mustang Shelby GT500 | Jiaxing | https://sketchfab.com/3d-models/0eaa7a16796540f29461ddae05ecdeb3 |
+| challenger.glb | ( FREE ) Dodge Challenger SRT | SDC PERFORMANCE™️ | https://sketchfab.com/3d-models/38a1fd572beb433fa2d26d8c1070c8fa |
+| aventador.glb | Lamborghini Aventador | BlackCube | https://sketchfab.com/3d-models/none-2263b49846d840618046538012720c59 |
