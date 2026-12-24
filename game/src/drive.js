@@ -26,14 +26,14 @@ export class Car {
     this.vx -= nx * vn * (1 + e); this.vz -= nz * vn * (1 + e); this.spin += clamp(off * (Math.cos(this.h) * nx - Math.sin(this.h) * nz) * -vn * .05, -1.6, 1.6); return -vn;
   }
   step(dt, W, inp) {
-    const { gas = 0, brake = 0, turn = 0, hand = 0, nos = 0, sk = 0 } = inp, S = this.S, U = this.tn || {}, A = S.a * (1 + .13 * (U.e || 0)) * (nos ? 1.7 : 1), TP = S.top * (1 + .045 * (U.e || 0)) * (nos ? 1.14 : 1); let s = Math.sin(this.h), c = Math.cos(this.h), vf = this.vx * s + this.vz * c, vl = this.vx * c - this.vz * s; const v0 = vf;
+    const { gas = 0, brake = 0, turn = 0, hand = 0, nos = 0, sk = 0, dead = 0 } = inp, S = this.S, U = this.tn || {}, A = S.a * (1 + .13 * (U.e || 0)) * (nos ? 1.7 : 1), TP = S.top * (1 + .045 * (U.e || 0)) * (nos ? 1.14 : 1); let s = Math.sin(this.h), c = Math.cos(this.h), vf = this.vx * s + this.vz * c, vl = this.vx * c - this.vz * s; const v0 = vf;
     const road = W.onRoad(this.x, this.z) || W.ground(this.x, this.z) < .3, grip = (road ? 1 : .7) * (1 + .07 * (U.g || 0) + .10 * sk);
-    if (gas) vf += (vf < -.5 ? 12 : A * Math.max(0, 1 - Math.pow(Math.max(0, vf) / (TP * (road ? 1 : .55)), 1.6))) * gas * dt;
-    if (brake) { if (vf > .6) vf = Math.max(0, vf - 11.5 * (1 + .14 * (U.b || 0)) * grip * brake * dt); else vf = Math.max(-9, vf - 4 * brake * dt); }
+    if (gas) vf += (vf < -.5 ? 18 : A * Math.max(0, 1 - Math.pow(Math.max(0, vf) / (TP * (road ? 1 : .55)), 1.6))) * gas * dt;
+    if (brake) { if (vf > .6) vf = Math.max(0, vf - 21 * (1 + .12 * (U.b || 0)) * (road ? 1 : .75) * brake * dt); else if (!dead) vf = Math.max(-10, vf - 6 * brake * dt); else vf = Math.min(vf + 6 * dt, 0) || Math.max(0, vf - 6 * dt); }
     vf -= clamp(vf, -1, 1) * (gas ? .05 : .9 + Math.abs(vf) * .035) * dt * (road ? 1 : 2.2); if (hand) vf -= clamp(vf, -1, 1) * 6 * dt; if (!gas && !brake && Math.abs(vf) < .08) vf = 0;
-    const max = lerp(.60, .055, clamp(Math.pow(Math.abs(vf) / 42, .6), 0, 1)); this.steer = damp(this.steer, turn * max, turn ? 7 : 10, dt);
-    let yr = vf * Math.tan(this.steer) / this.base; const lim = 9.2 * grip * (hand ? 1.5 : 1) / Math.max(1, Math.abs(vf)); yr = clamp(yr, -lim, lim); this.spin = damp(this.spin, 0, 4, dt);
-    vl = damp(vl, 0, hand ? 1.3 : lerp(10, 5, clamp(Math.abs(vl) / 7, 0, 1)) * grip, dt); this.slip = Math.abs(vl);
+    const av = Math.abs(vf), max = lerp(.76, .10, clamp(Math.pow(av / 46, .75), 0, 1)); this.steer = damp(this.steer, turn * max, turn ? 11 : 14, dt);
+    let yr = vf * Math.tan(this.steer) / this.base; const lim = lerp(17, 11, clamp((av - 12) / 22, 0, 1)) * grip * (hand ? 1.4 : 1) / Math.max(1, av); yr = clamp(yr, -lim, lim); this.spin = damp(this.spin, 0, 4, dt);
+    vl = damp(vl, 0, hand ? 1.6 : lerp(15, 8, clamp(Math.abs(vl) / 7, 0, 1)) * grip, dt); this.slip = Math.abs(vl);
     this.vx = s * vf + c * vl; this.vz = c * vf - s * vl; this.h += (yr + this.spin) * dt; this.x += this.vx * dt; this.z += this.vz * dt; this.vf = vf; this.dist += (hand ? 0 : vf) * dt;
     let hit = 0; for (const [x, z, r, o] of this.circles()) { const p = W.push(x, z, r, this.y + .3); if (p) hit = Math.max(hit, this.bump(p[0], p[1], o)); } this.hit = hit; if (hit > 2.5) this.hp = Math.max(.05, this.hp - hit * .008 / Math.sqrt(this.m));
     // خوابیدن بدنه روی فنر
