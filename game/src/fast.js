@@ -83,11 +83,18 @@ if(w>.01) q=mix(q,two(32.,vU*.32)*1.05,w); if(vQ.y>.01) q=mix(q,two(33.,vU*1.6),
 vec3 n=normalize(vN); done(q*(vAm+uSun*(max(dot(n,uL),0.)*shade())+lamps(n)),1.); }`);
 
 // ───── بقیه‌ی مدل‌ها: هر متریال معمولی خودکار به نسخه‌ی سبک تبدیل می‌شود ─────
-const objVS = `uniform float uT; varying vec2 vU; ${'\n'}#include <common>
+const objVS = `uniform float uT;
+#ifdef MR
+attribute vec4 _mr; varying vec4 vMR;
+#endif
+ varying vec2 vU; ${'\n'}#include <common>
 #include <color_pars_vertex>
 #include <skinning_pars_vertex>
 ${VP}
 void main(){ vU=uv;
+#ifdef MR
+vMR=_mr;
+#endif
 #include <color_vertex>
 #include <beginnormal_vertex>
 #include <begin_vertex>
@@ -105,6 +112,9 @@ put(mm*vec4(transformed,1.),normalize(mat3(mm)*objectNormal)); }`;
 const objFS = `#include <common>
 #include <color_pars_fragment>
 varying vec2 vU; uniform vec3 uC, uE; uniform float uEi, uO, uR, uM, uAt, uKn; uniform sampler2D uMap, uNor, uEm; uniform sampler2DArray uTx; uniform float uLy; uniform vec4 uUv;
+#ifdef MR
+varying vec4 vMR;
+#endif
 ${FP}
 void main(){ vec2 u=vU*uUv.xy+uUv.zw; vec4 t=vec4(1.);
 #ifdef MAP
@@ -124,6 +134,9 @@ a*=t.a;
 if(a<uAt) discard; a=uO;
 #endif
 vec3 c=t.rgb*uC;
+#ifdef MR
+c=mix(vec3(1.),uC,vMR.z); a=vMR.w;
+#endif
 #if defined(USE_COLOR) || defined(USE_INSTANCING_COLOR) || defined(USE_COLOR_ALPHA)
 c*=vColor.rgb;
 #endif
@@ -143,12 +156,19 @@ float d=dot(n,uL);
 d=abs(d)*.6+.25;
 #endif
 float s=d>0.?shade():0.; vec3 l=vAm+uSun*(max(d,0.)*s)+lamps(n); float g=1.-uR, me=uM;
+#ifdef MR
+g=1.-vMR.x; me=vMR.y;
+#endif
 #ifdef ARR
 g=t.a*.55; me=0.;
 #endif
 vec3 o=c*l*(1.-me*.85);
 #ifdef SHINY
 { vec3 V=normalize(cameraPosition-vW), r=reflect(-V,n); float nv=max(dot(n,V),0.), f=1.-nv; f*=f; f*=f; vec3 F=mix(vec3(.045),c,me); F+=(1.-F)*f*(.25+.75*g); float rg=clamp(1.-g,0.,1.);
+#ifdef MR
+F*=1.-.42*me;
+if(vMR.z>.5){ o+=textureLod(uEnv,r,.3).rgb*(.05+.8*f); o+=uSun*(s*pow(max(dot(r,uL),0.),420.)*5.); }
+#endif
 #ifdef COAT
 o+=textureLod(uEnv,r,.3).rgb*(.05+.8*f)*uKn; o+=uSun*(s*pow(max(dot(r,uL),0.),420.)*5.);
 #endif
@@ -167,7 +187,7 @@ done(o,a); }`;
 const live = f => ({ get value() { return f(); }, set value(_) {} }), NONE = new T.Vector4(1, 1, 0, 0);
 const cache = new WeakMap(); export function fastOf(m) {
   let f = cache.get(m); if (f) return f; if (m.userData.K === 'terrain') f = terrainMat(); else if (m.userData.K === 'water') f = waterMat(); else {
-    const D = {}, L = m.userData.L, map = m.map, rep = m.userData.rep; if (L) D.ARR = 1; else if (map) D.MAP = 1; if (m.alphaTest > 0 && map) D.CUT = 1; if (m.userData.wind) D.WIND = 1; if (m.userData.thin) D.THIN = 1; if (m.flatShading) D.FLAT = 1; if (m.side === T.DoubleSide) D.TWO = 1; if (m.normalMap && m.userData.nor) D.NOR = 1; if (L || m.roughness < .75 || m.metalness > .3) D.SHINY = 1; if (m.clearcoat > 0) D.COAT = 1; if (m.emissiveMap && m.emissiveMap !== map && !L) D.EMAP = 1; if (m.emissiveMap && m.emissiveMap === map) D.EMAP = 1;
+    const D = {}, L = m.userData.L, map = m.map, rep = m.userData.rep; if (L) D.ARR = 1; else if (map) D.MAP = 1; if (m.alphaTest > 0 && map) D.CUT = 1; if (m.userData.wind) D.WIND = 1; if (m.userData.thin) D.THIN = 1; if (m.flatShading) D.FLAT = 1; if (m.side === T.DoubleSide) D.TWO = 1; if (m.normalMap && m.userData.nor) D.NOR = 1; if (L || m.roughness < .75 || m.metalness > .3) D.SHINY = 1; if (m.clearcoat > 0) D.COAT = 1; if (m.userData.mr) D.MR = D.SHINY = 1; if (m.emissiveMap && m.emissiveMap !== map && !L) D.EMAP = 1; if (m.emissiveMap && m.emissiveMap === map) D.EMAP = 1;
     f = base({ defines: D, transparent: m.transparent, depthWrite: m.depthWrite, depthTest: m.depthTest, side: m.side, vertexColors: m.vertexColors, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, blending: m.blending, forceSinglePass: true, toneMapped: m.toneMapped }, {
       uC: v(m.color), uE: v(m.emissive), uEi: live(() => m.emissiveIntensity), uO: live(() => m.transparent ? m.opacity : 1), uR: live(() => m.roughness), uM: live(() => m.metalness), uAt: v(m.alphaTest), uKn: live(() => D.COAT ? m.clearcoat : m.normalScale.x), uMap: live(() => m.map), uNor: live(() => m.normalMap), uEm: live(() => m.emissiveMap), uTx: v(L ? TX[L[0]] : TX.city), uLy: v(L ? L[1] : 0), uUv: live(() => { if (rep) return NONE2(rep); const t = m.map; if (!t || t.repeat.x === 1 && t.repeat.y === 1 && !t.offset.x && !t.offset.y) return NONE; const w = t.userData.uv4 ||= new T.Vector4(); return w.set(t.repeat.x, t.repeat.y, t.offset.x, t.offset.y); }) }, objVS, objFS);
   }

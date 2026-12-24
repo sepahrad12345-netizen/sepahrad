@@ -1,0 +1,24 @@
+// متریال‌های بدون عکسِ هر ماشین را در مدل‌های .mid و .lod یکی می‌کند تا به‌جای ده‌ها فراخوان رسم، دو تا بماند
+// زبری، فلزی، رنگ‌پذیری و شفافیت هر رأس در _MR ذخیره می‌شود. در .lod چرخ‌ها هم به بدنه می‌چسبند (گره‌شان می‌ماند)
+// node join_cars.mjs <پوشه‌ی ماشین‌ها> [id…]
+import fs from 'fs'; import path from 'path';
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { dequantize, joinPrimitives, transformPrimitive, prune, dedup, weld, meshopt } from '@gltf-transform/functions'; import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+await MeshoptDecoder.ready; await MeshoptEncoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+const [, , dir, ...ids] = process.argv, L = fs.readdirSync(dir).filter(f => /\.(mid|lod)\.glb$/.test(f) && (!ids.length || ids.includes(f.split('.')[0])));
+for (const f of L) {
+  const p = path.join(dir, f), d = await io.read(p), R = d.getRoot(), buf = R.listBuffers()[0]; if (R.listMaterials().some(m => m.getName() === 'solid')) continue; await d.transform(dequantize());
+  const count = () => R.listNodes().reduce((a, n) => a + (n.getMesh()?.listPrimitives().length || 0), 0), before = count();
+  const mk = (n, blend) => d.createMaterial(n).setDoubleSided(true).setAlphaMode(blend ? 'BLEND' : 'OPAQUE'), solid = mk('solid'), glass = mk('glassy', 1);
+  const nodes = R.listNodes().filter(n => n.getMesh()), body = nodes.find(n => n.getName() === 'body') || nodes[0], lod = f.includes('.lod.');
+  const conv = pr => { // رنگ و خواص را روی رأس می‌برد
+    const m = pr.getMaterial(), n = pr.getAttribute('POSITION').getCount(), bc = m.getBaseColorFactor(), isP = m.getName() === 'paint', C = pr.getAttribute('COLOR_0'), al = m.getAlphaMode() === 'BLEND', c = new Uint16Array(n * 4), r = new Uint8Array(n * 4), e = [0, 0, 0, 1];
+    for (let i = 0; i < n; i++) { if (C) { e[3] = 1; C.getElement(i, e); } else e[0] = e[1] = e[2] = e[3] = 1; for (let k = 0; k < 3; k++) c[i * 4 + k] = Math.round(Math.min(1, e[k] * (isP ? 1 : bc[k])) * 65535); c[i * 4 + 3] = 65535; r.set([m.getRoughnessFactor() * 255, m.getMetallicFactor() * 255, isP ? 255 : 0, al ? bc[3] * 255 : 255].map(Math.round), i * 4); }
+    for (const s of pr.listSemantics()) if (!/^(POSITION|NORMAL)$/.test(s)) pr.setAttribute(s, null); pr.setAttribute('COLOR_0', d.createAccessor().setType('VEC4').setArray(c).setNormalized(true).setBuffer(buf)).setAttribute('_MR', d.createAccessor().setType('VEC4').setArray(r).setNormalized(true).setBuffer(buf)).setMaterial(al ? glass : solid); };
+  const plain = pr => { const m = pr.getMaterial(); return pr.getAttribute('NORMAL') && !m.getBaseColorTexture() && !m.getEmissiveTexture() && !m.getNormalTexture() && m.getEmissiveFactor().every(v => v < .01) && m.getAlphaMode() !== 'MASK'; };
+  for (const n of nodes) { const me = n.getMesh().clone(); n.setMesh(me); for (const pr of me.listPrimitives()) { const q = pr.clone(); for (const s of q.listSemantics()) q.setAttribute(s, q.getAttribute(s).clone()); if (q.getIndices()) q.setIndices(q.getIndices().clone()); me.removePrimitive(pr).addPrimitive(q); if (plain(q)) conv(q); } }
+  const mul = (a, b) => { const o = Array(16).fill(0); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
+  const inv = m => { const [a, b, c, , e, f2, g, , i, j, k, , x, y, z] = m, D = a * (f2 * k - g * j) - e * (b * k - c * j) + i * (b * g - c * f2), q = [(f2 * k - g * j) / D, (c * j - b * k) / D, (b * g - c * f2) / D, (g * i - e * k) / D, (a * k - c * i) / D, (c * e - a * g) / D, (e * j - f2 * i) / D, (b * i - a * j) / D, (a * f2 - b * e) / D]; return [q[0], q[1], q[2], 0, q[3], q[4], q[5], 0, q[6], q[7], q[8], 0, -(q[0] * x + q[3] * y + q[6] * z), -(q[1] * x + q[4] * y + q[7] * z), -(q[2] * x + q[5] * y + q[8] * z), 1]; };
+  if (lod) for (const n of nodes) if (n !== body && /^wheel_/.test(n.getName())) { const M = mul(inv(body.getWorldMatrix()), n.getWorldMatrix()); for (const pr of n.getMesh().listPrimitives()) { transformPrimitive(pr, M); n.getMesh().removePrimitive(pr); body.getMesh().addPrimitive(pr); } n.setMesh(null); }
+  for (const n of R.listNodes()) { const me = n.getMesh(); if (!me) continue; const by = new Map(); for (const pr of me.listPrimitives()) { const k = pr.getMaterial(); (by.get(k) || by.set(k, []).get(k)).push(pr); } for (const P of by.values()) if (P.length > 1) { const j = joinPrimitives(P); for (const q of P) me.removePrimitive(q); me.addPrimitive(j); } }
+  await d.transform(prune({ keepLeaves: true, keepAttributes: true }), dedup(), weld(), meshopt({ encoder: MeshoptEncoder, level: 'medium' })); const a = fs.statSync(p).size; await io.write(p, d); console.log(f, before, '→', count(), (a / 1e3 | 0) + 'kB', '→', (fs.statSync(p).size / 1e3 | 0) + 'kB');
+}

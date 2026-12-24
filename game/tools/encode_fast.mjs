@@ -9,7 +9,7 @@ if (part === undefined) {
   pack('boot', L, 'lo'); pack('hi_city', L.filter(n => n.startsWith('city')), 'hi'); pack('hi_rest', L.filter(n => !n.startsWith('city')), 'hi');
 } else {
   const { encodeToKTX2 } = await import(pathToFileURL(path.join(NM, 'ktx2-encoder/dist/node/index.js')));
-  for (const [i, n] of L.entries()) if (i % 4 === +part) for (const [s, k] of [['hi', 1], ['lo', 2]]) {
+  for (const [i, n] of L.entries()) if (i % 4 === +part) for (const [s, k] of [['hi', 1], ['lo', 2]]) { const kf = `${D}/k/${n}.${s}`; if (fs.existsSync(kf) && fs.statSync(kf).mtimeMs > fs.statSync(`${D}/${n}.png`).mtimeMs) continue;
     const b = execFileSync(PY, ['-I', '-c', `import sys,struct;from PIL import Image;m=Image.open(sys.argv[1]).convert('RGBA');k=int(sys.argv[2]);z=(m.width//k,m.height//k);m=m if k==1 else m.resize(z,Image.LANCZOS) if sys.argv[3]=='1' else Image.merge('RGBA',[b.resize(z,Image.LANCZOS) for b in m.split()]);sys.stdout.buffer.write(struct.pack('<II',*m.size)+m.tobytes())`, `${D}/${n}.png`, k, /^t_|decal/.test(n) ? 1 : 0], { maxBuffer: 1e9 }), w = b.readUInt32LE(0), h = b.readUInt32LE(4), data = new Uint8Array(b.subarray(8));
     fs.writeFileSync(`${D}/k/${n}.${s}`, await encodeToKTX2(data, { isUASTC: false, generateMipmap: true, qualityLevel: Q(n)[k - 1], compressionLevel: 2, isPerceptual: true, isSetKTX2SRGBTransferFunc: true, imageDecoder: async () => ({ data, width: w, height: h }) }));
   }

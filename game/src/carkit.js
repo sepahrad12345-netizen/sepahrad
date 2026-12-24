@@ -1,17 +1,22 @@
 // بارگذاری ماشین + رنگ بدنه + پلاک ایران؛ هم نمایشگاه و هم بازی از همین استفاده می‌کنند
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glb } from './load.js';
+// «solid»: چند متریال که در tools/join_cars.mjs یکی شده‌اند؛ خواص هر رأس در _mr است
+export function mrMat(m) { m.userData.mr = 1; m.vertexColors = true; m.roughness = m.metalness = 1; m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _mr; varying vec4 vMR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMR = _mr;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMR;').replace('#include <color_fragment>', 'diffuseColor.rgb = mix(vec3(1.), diffuseColor.rgb, vMR.z) * vColor.rgb; diffuseColor.a *= vMR.w;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMR.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMR.y;'); }; m.customProgramCacheKey = () => 'mr'; return m; }
 export async function loadCar(c, base = './assets/models/cars/', lod = false) {
   const g = await glb(base + c.id + (lod === 'mid' ? '.mid' : lod ? '.lod' : '') + '.glb'), m = g.scene, wheels = []; let paint;
   const phys = new Map();
   m.traverse(o => {
     if (/^wheel_..$/.test(o.name)) wheels.push(o);
-    if (!o.isMesh) return; const k = o.material; o.castShadow = k.name !== 'glass' && k.name !== 'lens'; o.receiveShadow = o.castShadow;
+    if (!o.isMesh) return; const k = o.material; o.castShadow = !/^(glass|glassy|lens)$/.test(k.name); o.receiveShadow = o.castShadow;
     if (k.name === 'paint') {
       if (!phys.has(k)) { const p = new T.MeshPhysicalMaterial({ map: k.map, normalMap: k.normalMap, roughnessMap: k.roughnessMap, metalnessMap: k.metalnessMap, metalness: k.metalness, roughness: k.roughness, clearcoat: k.map ? .4 : 1, clearcoatRoughness: k.map ? .35 : .04, side: T.DoubleSide }); p.name = 'paint'; phys.set(k, p); }
       o.material = paint = phys.get(k); if (c.color) paint.color.set(c.color);
     }
-    if (k.name === 'glass' || k.name === 'lens') { k.depthWrite = false; k.envMapIntensity = 1.5; o.renderOrder = 2; }
+    if (k.name === 'solid' || k.name === 'glassy') { if (!k.userData.mr) mrMat(k); if (k.name === 'solid') { paint ||= k; if (c.color) k.color.set(c.color); } }
+    if (k.name === 'glass' || k.name === 'lens' || k.name === 'glassy') { k.depthWrite = false; k.envMapIntensity = 1.5; o.renderOrder = 2; }
+    if (/Tire_Cover/.test(k.name)) k.color.set(0xa3a7ab);
     for (const t of [k.map, k.normalMap]) if (t) t.anisotropy = 8;
   });
   if (lod === true) return m; m.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(m); plates(m, c, bb);
@@ -28,13 +33,14 @@ export function plateTexture(code = ['۱۲', 'ب', '۳۴۵', '۱۱']) {
 }
 let pm;
 export function plates(m, c, bb) {
-  pm ||= new T.MeshStandardMaterial({ map: plateTexture(), roughness: .45, metalness: 0 }); const rc = new T.Raycaster(), body = m.getObjectByName('body'), hw = .26, hh = .055;
+  pm ||= new T.MeshStandardMaterial({ map: plateTexture(), roughness: .45, metalness: 0 }); const rc = new T.Raycaster(), Q = [], body = m.getObjectByName('body'), hw = .26, hh = .055;
   c.plate.forEach((y, i) => {
     if (!y) return; const s = i ? -1 : 1, hit = (x, yy) => { rc.set(new T.Vector3(x, yy, s * (Math.abs(i ? bb.min.z : bb.max.z) + 1)), new T.Vector3(0, 0, -s)); return rc.intersectObject(body, true).find(h => h.distance < 1.9)?.point.z; };
     const hz = (x, yy) => { const z = hit(x, yy); return z === undefined ? -9 : z * s; };
     // صفحه‌ای که روی گوشه‌ها و وسط بنشیند و توی بدنه فرو نرود
     const xs = [-hw, -hw / 2, 0, hw / 2, hw], top = Math.max(...xs.map(x => hz(x, y + hh))), bot = Math.max(...xs.map(x => hz(x, y - hh))), mid = Math.max(...xs.map(x => hz(x, y))); if (mid < 0) return;
     let a = top > 0 && bot > 0 ? Math.atan2(bot - top, 2 * hh) : 0; a = T.MathUtils.clamp(a, -.45, .45); const z = Math.max(mid, top > 0 && bot > 0 ? (top + bot) / 2 : mid) + .008;
-    const p = new T.Mesh(new T.BoxGeometry(.52, .11, .006), [0, 0, 0, 0, 1, 0].map(f => f ? pm : (plates.b ||= new T.MeshStandardMaterial({ color: 0x15161a, roughness: .6 })))); p.name = 'plate'; p.position.set(0, y, z * s); p.rotation.order = 'YXZ'; p.rotation.set(-a, i ? Math.PI : 0, 0); m.add(p);
+    Q.push(new T.PlaneGeometry(.52, .11).applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(-a, i ? Math.PI : 0, 0, 'YXZ')).setPosition(0, y, z * s)));
   });
+  if (Q.length) { const p = new T.Mesh(Q.length > 1 ? mergeGeometries(Q) : Q[0], pm); p.name = 'plate'; m.add(p); }
 }

@@ -15,7 +15,7 @@ const enter = u => { cur = u; const a = all[u]; SET.name = a.name; SET.age = a.a
 export async function login(u, p) {
   if (own(u) && !all[u].vip) { if (await hash(u, p, all[u].salt) !== all[u].hash) return false; vip = false; enter(u); return true; }
   if (await hash(u, p, SALT) !== HASH) return false;
-  if (!own(u)) { all[u] = { vip: 1, name: 'رییس نگین‌شهر', age: 0, ...card() }; put(); } vip = true; enter(u); return true;
+  if (!own(u)) { all[u] = { vip: 1, name: 'Raees Negin Shahr', age: 0, ...card() }; put(); } vip = true; enter(u); return true;
 }
 export async function signup(u, p, name, age) {
   const salt = hex(crypto.getRandomValues(new Uint8Array(16))), first = !Object.values(all).some(a => !a.vip); all[u] = { salt, hash: await hash(u, p, salt), name, age, ...card() }; const ok = put();

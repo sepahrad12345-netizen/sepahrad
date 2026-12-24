@@ -9,6 +9,9 @@ AN={'m':(('Idle','_static/m_idle_breathe_01'),('Walk','_xy/m_walk_cool_01'),('Ru
 # EMOTE=1 → فقط حرکت‌های منوی انیمیشن (بعد با pack_emotes.mjs بدون مش ذخیره می‌شود)
 EM=os.environ.get('EMOTE')
 if EM: AN={x:tuple((n,f'_static/{x}_{f}') for n,f in ((n,'cell_phone_textmessage' if x=='f' and n=='Phone' else f) for n,f in (('DanceA','dancing_aggressive'),('DanceB','dancing_cool'),('DanceC','dancing_neutral'),('Clap','claphands_01'),('Cheer','cheer_01'),('Wave','wave_01'),('Phone','cell_phone_talk_01'),('Laugh','gestic_laugh_loud'),('Shrug','gestic_shrug_01'),('Stretch','idle_stretch_arms_01'),('Photo','take_picture'),('Think','gestic_thoughtful_01'),('Crouch','crouch_idle'),('Angry','idle_angry_01')))) for x in 'mf'}
+# WALK=1 → راه رفتن و دویدن مشترک همه‌ی شخصیت‌ها؛ چرخه از لحظه‌ی جلو بودن پای چپ شروع می‌شود
+WALK=os.environ.get('WALK')
+if WALK: AN={x:(('Walk',f'_xy/{x}_walk_fast_01'),('Run',f'_xy/{x}_run_fast_01')) for x in 'mf'}
 def img(n,a): f=f'{S}/{n}.png'; a.save(f); return f
 for arg in sys.argv[4:]:
     ID,path=arg.split('='); n=path.split('/')[-1]; sex='f' if 'Female' in n else 'm'; D=f'{R}/Avatars/{path}'
@@ -35,6 +38,10 @@ for arg in sys.argv[4:]:
         if EM or name in('Idle','Sit'): f1=min(f1,f0+240)
         na=bpy.data.actions.new(name); arm.animation_data.action=na; bones=[p for p in arm.pose.bones if p.name in src.pose.bones]; step=2 if EM else 3 if name in('Idle','Sit') else 1; F=list(range(f0,f1+1,step)); Q={p.name:[] for p in bones}; X=[]
         for p in bones: p.rotation_mode='QUATERNION'
+        if WALK:
+            hd=lambda n:np.array(src.matrix_world@src.pose.bones['Bip01 '+n].head); sc.frame_set(f0); a0=hd('Pelvis'); sc.frame_set(f1); dv=hd('Pelvis')-a0; dv[2]=0; fw=dv/np.linalg.norm(dv); gp=[]
+            for fr in range(f0,f1): sc.frame_set(fr); gp.append((hd('L Foot')-hd('R Foot'))@fw)
+            sh=int(np.argmax(gp)); print('PHASE',name,sh,round(max(gp),2),round(min(gp),2),(f1-f0)/30)
         for fr in F:
             sc.frame_set(fr); P={}
             for p in bones:
@@ -45,6 +52,13 @@ for arg in sys.argv[4:]:
         X=np.array(X); tt=np.linspace(0,1,len(F))[:,None]; Dv=X[-1]-X[0]; Dv[2]=0; me_=(X-Dv*tt).mean(0); hip=(arm.matrix_world@rp.bone.matrix_local).translation.z
         zs=1.0
         if name!='Sit': zs=hip/max(X[:,2].mean(),.1) if abs(hip/X[:,2].mean()-1)<.2 else 1
+        if WALK:
+            R_=[(i+sh)%(len(F)-1) for i in range(len(F))]; X=(X-Dv*tt)[R_]+Dv*tt
+            for k_ in Q:
+                L=[Q[k_][i].copy() for i in R_]
+                for a,b in zip(L,L[1:]):
+                    if a.dot(b)<0: b.negate()
+                Q[k_]=L
         for p in bones:
             for i,fr in enumerate(F): p.rotation_quaternion=Q[p.name][i]; p.keyframe_insert('rotation_quaternion',frame=fr-f0)
         rl=rp.bone.matrix_local
