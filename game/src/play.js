@@ -17,7 +17,7 @@ import { Car, Driver, carsHit } from './drive.js';
 import { clamp, damp, dampAng, angDiff, fa } from './util.js';
 import { makeNight, NU } from './night.js';
 import { list as uiList, $, icons, SET, saveSet, myName, log, T as LG } from './ui.js';
-import { makeRP, JOBLV } from './rp.js';
+import { makeRP, JOBLV, PAYLV } from './rp.js';
 import { makeMeet } from './meet.js';
 import { makeHome } from './home.js';
 import { makeCrew } from './crew.js';
@@ -175,7 +175,7 @@ function follow() { // هر فریم، حتی وقتی پنجره‌ای باز 
   if (!P.ride) return; const h = NET.host(P.ride.of); if (!h) return off('راننده از شهر رفت'); if (h.kicked) return off('راننده پیاده‌ات کرد'); if (!h.on) return off('راننده پیاده شد'); if (NET.clash()) { const s = NET.seat(P.ride.of, P.ride.s); if (!s) return off('ماشین جای خالی نداره'); P.ride.s = s; hero.removeFromParent(); }
   const k = h.k; if (hero.parent !== k.cab) { k.cab.add(hero); sit(hero, k, P.ride.s); } P.x = k.x; P.z = k.z; P.y = k.y; P.h = k.h; P.v = 0;
 }
-let payTo = null; const nearP = () => { payTo = null; if (JB.S.lv < 7 || P.car || P.ride || JB.act || JB.job) return null; const o = NET.all().filter(o => (!o.car || o.car.q) && !o.ride && o.d < 3).sort((a, b) => a.d - b.d)[0]; return payTo = o ? { t: 'پول بده به ' + o.n, f: () => RP.payMenu(o) } : null; };
+let payTo = null; const nearP = () => { payTo = null; if (JB.S.lv < PAYLV || P.car || P.ride || JB.act || JB.job) return null; const o = NET.all().filter(o => (!o.car || o.car.q) && !o.ride && o.d < 3).sort((a, b) => a.d - b.d)[0]; return payTo = o ? { t: 'پول بده به ' + o.n, f: () => RP.payMenu(o) } : null; };
 function into(o) {
   MV.reset(); emo = null; if (o.ai) free(o.ai); if (o.slot) o.slot = null; o.mine = 1; P.car = o; play('Sit', 0); o.cab.add(hero); sit(hero, o); ui(); say(o.c.name); idle = 9; better(o).catch(() => {});
 }

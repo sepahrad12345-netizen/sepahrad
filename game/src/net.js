@@ -8,7 +8,7 @@ import { openRoom } from './room.js';
 import { SEATS } from './seats.js';
 import { Rig, Rider, loadGait } from './gait.js';
 const num = (v, a, b, d = 0) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : d, str = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').slice(0, n) : '', hexc = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null, r2 = v => Math.round(v * 100) / 100;
-export const PUNCHLV = 5;
+export const PUNCHLV = 10;
 const KIND = { say: 'say', me: 'me', ooc: 'info', g: 'g' };
 export function makeNet(X) {
   const { sc, P, cars, cam, low } = X, R = new Map(), most = () => low ? 6 : [14, 9, 6][X.lite()], FAR = 260; let room = null, on = false, live = false, sendT = 0, lastS = '', chat = [], myId = '', kicks = [], acks = []; const pend = new Map(), done = new Set(); let seq = Date.now() % 1e6 * 1000 | 0, ownTime = false, pun = [0, '', 1], hurt = 0;
