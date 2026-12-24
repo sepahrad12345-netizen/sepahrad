@@ -3,6 +3,7 @@ import * as T from 'three';
 import { glb } from './load.js';
 import { clamp, damp, angDiff } from './util.js';
 import { openRoom } from './room.js';
+import { SEATS } from './seats.js';
 import { Rig, Rider, loadGait } from './gait.js';
 const num = (v, a, b, d = 0) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : d, str = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').slice(0, n) : '', hexc = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null, r2 = v => Math.round(v * 100) / 100;
 const KIND = { say: 'say', me: 'me', ooc: 'info' };
@@ -67,7 +68,7 @@ export function makeNet(X) {
       const k = o.k, dv = k && o.car && !o.car.q; if (k && o.car?.q) { [k.x, k.z, k.h] = o.car.q; k.vx = k.vz = k.vf = k.spin = 0; k.lit = false; k.neon = o.car.ne; k.detail(Math.hypot(k.x - cam.position.x, k.z - cam.position.z) < (low ? 16 : 30)); k.sync(X.W(), Math.min(dt, .1)); } else if (k) { k.x = o.x; k.z = o.z; k.h = o.h; k.vx = t.vx * run; k.vz = t.vz * run; k.vf = o.v; k.spin = 0; k.steer = damp(k.steer, t.st, 10, dt); k.dist += o.v * dt; k.lit = o.car?.l; k.neon = o.car?.ne; if (o.car?.col && o.kc !== o.car.col) { o.kc = o.car.col; k.setColor(o.kc); } const rd = Math.hypot(o.x - cam.position.x, o.z - cam.position.z); k.detail(rd < (low ? 16 : 30)); if (o.d < FAR) k.sync(X.W(), Math.min(dt, .1)); }
       const g = o.g; if (!g) continue; if (o.tint !== o.shirt) { o.tint = o.shirt; g.traverse(m => { if (m.isMesh && m.material.name === 'tank' && o.shirt) m.material.color.set(o.shirt); if (m.isMesh && m.material.name === 'jeans') m.material.color.set('#6f6a66'); }); }
       const V = dv ? k : o.ride ? o.ride.of === myId ? P.car : R.get(o.ride.of)?.k : null, sn = dv ? 0 : o.ride?.s || 0; if (o.ride && !V && !dv) { g.visible = false; continue; }
-      if (V) { if (!dv) { o.x = V.x; o.z = V.z; o.y = V.y; } if (o.seat !== V || o.sn !== sn) { o.seat = V; o.sn = sn; V.root.add(g); X.sit(g, V, sn); g.visible = true; play(o, 'Sit', 0); } if (o.d < 60) { o.rider.undo(); o.rig.update(dt); if (V.bike) o.rider.pose(g, V); } continue; } o.rider.undo();
+      if (V) { if (!dv) { o.x = V.x; o.z = V.z; o.y = V.y; } if (o.seat !== V || o.sn !== sn) { o.seat = V; o.sn = sn; V.root.add(g); X.sit(g, V, sn); g.visible = true; play(o, 'Sit', 0); } if (o.d < 60) { o.rider.undo(); o.rig.update(dt); if (V.bike) o.rider.pose(g, V); else if (o.d < 40) o.rider.drive(g, V, SEATS[V.c.id], sn); } continue; } o.rider.undo();
       if (o.seat !== 1) { o.seat = 1; sc.add(g); g.scale.setScalar(1); } g.visible = !o.car || !!o.car.q; g.position.set(o.x, o.y, o.z); g.rotation.set(0, o.h, 0);
       if (o.e && o.v < .3) { const f = X.SKINS.find(s => s.id === o.s)?.f ? 'f' : 'm', C = X.emotes(f); if (C.L) { const c = Object.hasOwn(C.L, o.e) && C.L[o.e]; if (c) play(o, 'em_' + o.e, .25, c); } } else if (o.v < .25) play(o, 'Idle'); else o.rig.move(o.v, dt);
       if (o.d < 120) o.rig.update(dt);

@@ -22,7 +22,7 @@ export function makeNight({ sc, W, M, sun, env, low }) {
   const mt = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), v = new T.Vector3(), s3 = new T.Vector3(), cc = new T.Color(); let near = [], nt = 0, ins = 0; const st = { hall: null, hemi, lamp, beam };
   const put = (o, i, x, y, z, h, w, l, r, gg, b) => { o.setMatrixAt(i, mt.compose(v.set(x, y, z), q.setFromAxisAngle(up, h), s3.set(w, 1, l))); o.setColorAt(i, cc.setRGB(r, gg, b)); };
   st.update = (dt, h, cam, P, cars, lights) => {
-    const N = nightOf(h), D = duskOf(h), p = cam.position; st.n = N; NU.n.value = N; NU.d.value = D; const in_ = W.halls?.find(a => P.x > a[0] && P.x < a[2] && P.z > a[1] && P.z < a[3]); st.hall = in_ || null; ins = damp(ins, in_ ? 1 : 0, 5, dt);
+    const N = nightOf(h), D = duskOf(h), p = cam.position; st.n = N; NU.n.value = N; NU.d.value = D; const in_ = W.halls?.find(a => P.x > a[0] && P.x < a[2] && P.z > a[1] && P.z < a[3]); st.hall = in_ || null; { const c = cam.position, h = in_ && c.x > in_[0] && c.x < in_[2] && c.z > in_[1] && c.z < in_[3] ? in_ : null; if (W.hall !== h) { W.hall = h; W.refill?.(); } } ins = damp(ins, in_ ? 1 : 0, 5, dt);
     const half = N < .5; if (sc.environment !== (half ? env.day : env.night)) sc.environment = half ? env.day : env.night; sc.environmentIntensity = half ? lerp(1.15, .22, N * 2) : lerp(.75, 1, N * 2 - 1);
     C(0xb7c6d6, 0x211c3c, N, sc.fog.color); if (D) sc.fog.color.lerp(tmp.set(0x9a6a72), D * .45); sc.fog.density = lerp(.0004, .00075, N);
     C(0xfff0da, 0xb4beff, N, sun.color); if (D) sun.color.lerp(tmp.set(0xff9a5a), D * (1 - N) * .8); sun.intensity = lerp(3.4, 1.0, smooth(0, .85, N)); hemi.intensity = N * lerp(1.7, .5, ins);

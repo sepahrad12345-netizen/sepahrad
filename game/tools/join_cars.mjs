@@ -4,7 +4,7 @@
 import fs from 'fs'; import path from 'path';
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { dequantize, joinPrimitives, transformPrimitive, prune, dedup, weld, meshopt } from '@gltf-transform/functions'; import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 await MeshoptDecoder.ready; await MeshoptEncoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
-const [, , dir, ...ids] = process.argv, L = fs.readdirSync(dir).filter(f => /\.(mid|lod)\.glb$/.test(f) && (!ids.length || ids.includes(f.split('.')[0])));
+const [, , dir, ...ids] = process.argv, L = fs.readdirSync(dir).filter(f => /\.(mid|lod|near)\.glb$/.test(f) && (!ids.length || ids.includes(f.split('.')[0])));
 for (const f of L) {
   const p = path.join(dir, f), d = await io.read(p), R = d.getRoot(), buf = R.listBuffers()[0]; if (R.listMaterials().some(m => m.getName() === 'solid')) continue; await d.transform(dequantize());
   const count = () => R.listNodes().reduce((a, n) => a + (n.getMesh()?.listPrimitives().length || 0), 0), before = count();

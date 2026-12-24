@@ -45,12 +45,12 @@ uniform vec3 uAmb[9]; uniform vec3 uHs, uHg; uniform mat4 uSM; varying vec3 vW, 
 vec3 amb(vec3 n){ return max(uAmb[0]+uAmb[1]*n.x+uAmb[2]*n.y+uAmb[3]*n.z+uAmb[4]*(n.x*n.y)+uAmb[5]*(n.y*n.z)+uAmb[6]*(n.z*n.x)+uAmb[7]*(n.x*n.x-n.z*n.z)+uAmb[8]*(n.y*n.y), vec3(0.))+mix(uHg,uHs,n.y*.5+.5); }
 void put(vec4 w, vec3 n){ vW=w.xyz; vN=n; vAm=amb(n); vS=(uSM*w).xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const FP = `
-precision mediump sampler2DArray; precision highp sampler2DShadow;
-uniform vec3 uL, uSun, uLc, uBd, uFog; uniform vec4 uLp, uBp; uniform float uFd, uN; uniform sampler2DShadow uSh; uniform samplerCube uEnv; varying vec3 vW, vN, vAm, vS;
-float shade(){ vec2 e=abs(vS.xy-.5); float m=max(e.x,e.y); if(m>.495) return 1.; float s=texture(uSh,vec3(vS.xy+vec2(.00022,.00011),vS.z))*.5+texture(uSh,vec3(vS.xy-vec2(.00022,.00011),vS.z))*.5; return mix(s,1.,smoothstep(.42,.495,m)); }
-vec3 lamps(vec3 n){ vec3 o=vec3(0.); if(uLp.w>0.){ vec3 d=uLp.xyz-vW; float q=dot(d,d), a=max(0.,1.-q*uLp.w); if(a>0.){ float l=sqrt(q); o+=uLc*(a*a*max(dot(n,d/l),0.)/(1.+q*.35)); } }
+precision mediump sampler2DArray; precision highp sampler2DShadow; /* رنگ و نور با دقت نیمه: روی Mali تقریباً دو برابر سریع‌تر؛ مکان‌ها دقیق می‌مانند */
+uniform mediump vec3 uL, uSun, uLc, uBd, uFog; uniform vec4 uLp, uBp; uniform float uFd, uN; uniform sampler2DShadow uSh; uniform samplerCube uEnv; varying vec3 vW, vS; varying mediump vec3 vN, vAm;
+mediump float shade(){ vec2 e=abs(vS.xy-.5); float m=max(e.x,e.y); if(m>.495) return 1.; float s=texture(uSh,vec3(vS.xy+vec2(.00022,.00011),vS.z))*.5+texture(uSh,vec3(vS.xy-vec2(.00022,.00011),vS.z))*.5; return mix(s,1.,smoothstep(.42,.495,m)); }
+mediump vec3 lamps(mediump vec3 n){ mediump vec3 o=vec3(0.); if(uLp.w>0.){ vec3 d=uLp.xyz-vW; float q=dot(d,d), a=max(0.,1.-q*uLp.w); if(a>0.){ float l=sqrt(q); o+=uLc*(a*a*max(dot(n,d/l),0.)/(1.+q*.35)); } }
  if(uBp.w>0.){ vec3 d=vW-uBp.xyz; float l=length(d), c=dot(d/l,uBd); if(c>.86&&l<46.) o+=vec3(1.,.93,.82)*(uBp.w*smoothstep(.86,.97,c)*max(dot(n,-d/l),0.)*(1.-l/46.)/(1.+l*.22)); } return o; }
-void done(vec3 c, float a){ float q=dot(vW-cameraPosition,vW-cameraPosition); gl_FragColor=vec4(mix(uFog,c,exp(-uFd*uFd*q)),a);
+void done(mediump vec3 c, mediump float a){ float q=dot(vW-cameraPosition,vW-cameraPosition); mediump float fg=exp(-uFd*uFd*q); gl_FragColor=vec4(mix(uFog,min(c,vec3(12.)),fg),a);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`;
@@ -61,13 +61,13 @@ const base = (o, u, vs, fs) => { const m = new T.ShaderMaterial({ uniforms: { ..
 const cityVS = `attribute vec4 fx; attribute vec3 color; varying vec3 vU; varying vec3 vC, vE;
 ${VP}
 uniform float uN; void main(){ vC=color*color; vU=vec3(uv,fx.x); float k=fx.y, e=smoothstep(.25,.75,uN); vE=vec3(k==1.?e*1.15:0., k==4.?.04+uN*.42:k==5.?.15+e*2.4:k==6.?1.+uN*.5:0., k==4.?-1.-fx.z/255.:k==2.||k==3.?k:fx.z/255.); put(vec4(position,1.), normal); }`;
-const cityFS = `uniform float uWet; uniform sampler2DArray uA, uTx; varying vec3 vU; varying vec3 vC, vE;
+const cityFS = `uniform float uWet; uniform sampler2DArray uA, uTx; varying vec3 vU; varying mediump vec3 vC, vE;
 ${FP}
-void main(){ vec4 t=texture(uTx,vU); vec3 c=t.rgb*vC;
-if(vE.z>1.5){ if(vE.z<2.5){ vec2 u=vU.xy*.1953; float k=texture(uA,vec3(vU.xy*.013,35.)).r, q=texture(uA,vec3(vU.xy*.047+.2,35.)).r; vec3 A=texture(uA,vec3(u,2.)).rgb, B=texture(uA,vec3(vec2(u.y,-u.x)*.83+.31,2.)).rgb; c*=mix(vec3(1.),mix(A,B,smoothstep(.52,.62,k))*2.,.85)*(.70+q*.5)*mix(vec3(1.03,1.,.96),vec3(.97,.99,1.02),k); }
+void main(){ mediump vec4 t=texture(uTx,vU); mediump vec3 c=t.rgb*vC;
+if(vE.z>1.5){ if(vE.z<2.5){ vec2 u=vU.xy*.1953; mediump float k=texture(uA,vec3(vU.xy*.013,35.)).r, q=texture(uA,vec3(vU.xy*.047+.2,35.)).r; mediump vec3 A=texture(uA,vec3(u,2.)).rgb, B=texture(uA,vec3(vec2(u.y,-u.x)*.83+.31,2.)).rgb; c*=mix(vec3(1.),mix(A,B,smoothstep(.52,.62,k))*2.,.85)*(.70+q*.5)*mix(vec3(1.03,1.,.96),vec3(.97,.99,1.02),k); }
  else c*=.62+texture(uA,vec3(vU.xy*.083,35.)).r*.28+texture(uA,vec3(vU.xy*.019+.3,35.)).r*.4; c*=1.-uWet*.38; }
-vec3 n=normalize(vN); float d=dot(n,uL), s=d>0.?shade():0.; vec3 l=vAm+uSun*(max(d,0.)*s)+lamps(n), o=c*l+c*vE.y+vec3(1.15,.80,.50)*(t.a*vE.x);
-float g=vE.z<-.5?(-vE.z-1.)*.5*t.a:vE.z<1.5?vE.z:uWet*.55*n.y; if(g>.02){ vec3 V=normalize(cameraPosition-vW), r=reflect(-V,n); float f=1.-max(dot(n,V),0.); f*=f; f=.05+.9*f*f; o+=textureLod(uEnv,r,3.5-3.*g).rgb*(f*g+g*g*.12)+uSun*(s*g*g*pow(max(dot(r,uL),0.),90.)*2.); }
+mediump vec3 n=normalize(vN); mediump float d=dot(n,uL), s=d>0.?shade():0.; mediump vec3 l=vAm+uSun*(max(d,0.)*s)+lamps(n), o=c*l+c*vE.y+vec3(1.15,.80,.50)*(t.a*vE.x);
+mediump float g=vE.z<-.5?(-vE.z-1.)*.5*t.a:vE.z<1.5?vE.z:uWet*.55*n.y; if(g>.02){ mediump vec3 V=normalize(cameraPosition-vW), r=reflect(-V,n); mediump float f=1.-max(dot(n,V),0.); f*=f; f=.05+.9*f*f; o+=textureLod(uEnv,r,3.5-3.*g).rgb*(f*g+g*g*.12)+uSun*(s*g*g*pow(max(dot(r,uL),0.),90.)*2.); }
 done(o,1.); }`;
 export const cityMat = (k = 'city', o = {}) => base(o, { uTx: v(TX[k]) }, cityVS, cityFS);
 export function cityGeo(parts) { // parts: [{ g: Geo, m: متریال راهنما }]
@@ -77,10 +77,10 @@ export function cityGeo(parts) { // parts: [{ g: Geo, m: متریال راهنم
 }
 export const terrainMat = () => base({}, {}, `attribute vec4 wt; varying vec4 vQ; varying vec2 vU;\n${VP}\nvoid main(){ vQ=wt; vU=uv; put(modelMatrix*vec4(position,1.),normal); }`, `uniform sampler2DArray uA; varying vec4 vQ; varying vec2 vU;
 ${FP}
-vec3 two(float l, vec2 u){ return texture(uA,vec3(u,l)).rgb*.55+texture(uA,vec3(u*.173+.37,l)).rgb*.45; }
-void main(){ float m=texture(uA,vec3(vU*.021,35.)).r, k=texture(uA,vec3(vU*.13,35.)).r; vec3 q=two(31.,vU*.9)*mix(vec3(1.05,1.,.84),vec3(.72,.86,.62),smoothstep(.45,.7,m)); float w=smoothstep(.3,.7,vQ.x+(k-.6)*.5);
+mediump vec3 two(float l, vec2 u){ return texture(uA,vec3(u,l)).rgb*.55+texture(uA,vec3(u*.173+.37,l)).rgb*.45; }
+void main(){ mediump float m=texture(uA,vec3(vU*.021,35.)).r, k=texture(uA,vec3(vU*.13,35.)).r; mediump vec3 q=two(31.,vU*.9)*mix(vec3(1.05,1.,.84),vec3(.72,.86,.62),smoothstep(.45,.7,m)); mediump float w=smoothstep(.3,.7,vQ.x+(k-.6)*.5);
 if(w>.01) q=mix(q,two(32.,vU*.32)*1.05,w); if(vQ.y>.01) q=mix(q,two(33.,vU*1.6),vQ.y); if(vQ.z>.01) q=mix(q,two(30.,vU*1.2),vQ.z); if(vQ.w>.01) q=mix(q,vec3(.86,.9,.95)*(.8+k*.3),smoothstep(.35,.65,vQ.w+(k-.6)*.6)); q*=.62+m*.6;
-vec3 n=normalize(vN); done(q*(vAm+uSun*(max(dot(n,uL),0.)*shade())+lamps(n)),1.); }`);
+mediump vec3 n=normalize(vN); done(q*(vAm+uSun*(max(dot(n,uL),0.)*shade())+lamps(n)),1.); }`);
 
 // ───── بقیه‌ی مدل‌ها: هر متریال معمولی خودکار به نسخه‌ی سبک تبدیل می‌شود ─────
 const objVS = `uniform float uT;
@@ -111,19 +111,19 @@ float ph=mm[3].x*.31+mm[3].z*.17; transformed.xz+=vec2(sin(uT*1.3+ph+position.y)
 put(mm*vec4(transformed,1.),normalize(mat3(mm)*objectNormal)); }`;
 const objFS = `#include <common>
 #include <color_pars_fragment>
-varying vec2 vU; uniform vec3 uC, uE; uniform float uEi, uO, uR, uM, uAt, uKn; uniform sampler2D uMap, uNor, uEm; uniform sampler2DArray uTx; uniform float uLy; uniform vec4 uUv;
+varying vec2 vU; uniform mediump vec3 uC, uE; uniform mediump float uEi, uO, uR, uM, uAt, uKn; uniform sampler2D uMap, uNor, uEm; uniform sampler2DArray uTx; uniform float uLy; uniform vec4 uUv;
 #ifdef MR
-varying vec4 vMR;
+varying mediump vec4 vMR;
 #endif
 ${FP}
-void main(){ vec2 u=vU*uUv.xy+uUv.zw; vec4 t=vec4(1.);
+void main(){ vec2 u=vU*uUv.xy+uUv.zw; mediump vec4 t=vec4(1.);
 #ifdef MAP
 t=texture(uMap,u);
 #endif
 #ifdef ARR
 t=texture(uTx,vec3(u,uLy));
 #endif
-float a=uO;
+mediump float a=uO;
 #if defined(MAP)
 a*=t.a;
 #endif
@@ -133,7 +133,7 @@ a*=t.a;
 #endif
 if(a<uAt) discard; a=uO;
 #endif
-vec3 c=t.rgb*uC;
+mediump vec3 c=t.rgb*uC;
 #ifdef MR
 c=mix(vec3(1.),uC,vMR.z); a=vMR.w;
 #endif
@@ -141,9 +141,9 @@ c=mix(vec3(1.),uC,vMR.z); a=vMR.w;
 c*=vColor.rgb;
 #endif
 #ifdef FLAT
-vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));
+mediump vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));
 #else
-vec3 n=normalize(vN);
+mediump vec3 n=normalize(vN);
 #endif
 #if defined(TWO) && !defined(WIND) && !defined(FLAT)
 if(!gl_FrontFacing) n=-n;
@@ -151,28 +151,28 @@ if(!gl_FrontFacing) n=-n;
 #ifdef NOR
 { vec3 p=dFdx(vW), q=dFdy(vW); vec2 s=dFdx(vU), r=dFdy(vU); vec3 x=cross(q,n), y=cross(n,p), A=x*s.x+y*r.x, B=x*s.y+y*r.y; float d=max(dot(A,A),dot(B,B)); float k=d==0.?0.:inversesqrt(d); vec3 m=texture(uNor,u).xyz*2.-1.; m.xy*=uKn; n=normalize(A*(m.x*k)+B*(m.y*k)+n*m.z); }
 #endif
-float d=dot(n,uL); 
+mediump float d=dot(n,uL); 
 #ifdef WIND
 d=abs(d)*.6+.25;
 #endif
-float s=d>0.?shade():0.; vec3 l=vAm+uSun*(max(d,0.)*s)+lamps(n); float g=1.-uR, me=uM;
+mediump float s=d>0.?shade():0.; mediump vec3 l=vAm+uSun*(max(d,0.)*s)+lamps(n); mediump float g=1.-uR, me=uM;
 #ifdef MR
 g=1.-vMR.x; me=vMR.y;
 #endif
 #ifdef ARR
 g=t.a*.55; me=0.;
 #endif
-vec3 o=c*l*(1.-me*.85);
+mediump vec3 o=c*l*(1.-me*.85);
 #ifdef SHINY
-{ vec3 V=normalize(cameraPosition-vW), r=reflect(-V,n); float nv=max(dot(n,V),0.), f=1.-nv; f*=f; f*=f; vec3 F=mix(vec3(.045),c,me); F+=(1.-F)*f*(.25+.75*g); float rg=clamp(1.-g,0.,1.);
+{ mediump vec3 V=normalize(cameraPosition-vW), r=reflect(-V,n); mediump float nv=max(dot(n,V),0.), f=1.-nv; f*=f; f*=f; mediump vec3 F=mix(vec3(.045),c,me); F+=(1.-F)*f*(.25+.75*g); mediump float rg=clamp(1.-g,0.,1.);
 #ifdef MR
 F*=1.-.42*me;
-if(vMR.z>.5){ o+=textureLod(uEnv,r,.3).rgb*((.1+.85*f)*mix(.22,1.,smoothstep(-.3,.12,r.y))); o+=uSun*(s*pow(max(dot(r,uL),0.),170.)*1.8); }
+if(vMR.z>.5){ o+=min(textureLod(uEnv,r,.3).rgb,vec3(2.5))*((.1+.85*f)*mix(.22,1.,smoothstep(-.3,.12,r.y))); o+=min(uSun*(s*pow(max(dot(r,uL),0.),170.)*1.8),vec3(.55)); }
 #endif
 #ifdef COAT
-o+=textureLod(uEnv,r,.3).rgb*((.1+.85*f)*mix(.22,1.,smoothstep(-.3,.12,r.y)))*uKn; o+=uSun*(s*pow(max(dot(r,uL),0.),170.)*1.8);
+o+=min(textureLod(uEnv,r,.3).rgb,vec3(2.5))*((.1+.85*f)*mix(.22,1.,smoothstep(-.3,.12,r.y)))*uKn; o+=min(uSun*(s*pow(max(dot(r,uL),0.),170.)*1.8),vec3(.55));
 #endif
-o+=textureLod(uEnv,r,rg*5.).rgb*F*(g*g); o+=uSun*F*(s*g*pow(max(dot(r,uL),0.),6.+g*g*160.)*(1.+g*3.)); }
+o+=min(textureLod(uEnv,r,rg*5.).rgb,vec3(3.))*F*(g*g); o+=min(uSun*F*(s*g*pow(max(dot(r,uL),0.),6.+g*g*160.)*(1.+g*3.)),vec3(.6)); }
 #endif
 #ifdef EMAP
 o+=uE*uEi*texture(uEm,u).rgb;
@@ -216,5 +216,5 @@ let bl; const blank = () => { if (!bl) { const c = document.createElement('canva
 export const envAt = n => { G.uEnv.value = ENV[n > .5 ? 1 : 0] || ENV[0] || blank(); };
 // همه‌ی رسم‌ها از اینجا رد می‌شوند
 export function hook(r) {
-  const o = r.renderBufferDirect; r.renderBufferDirect = function (cam, sc, geo, m, ob, gr) { if (mode) { if (!ob.castShadow || parts > 1 && ob.id % parts !== part) return; return o.call(r, cam, sc, geo, depOf(m), ob, gr); } return o.call(r, cam, sc, geo, m.isMeshStandardMaterial ? fastOf(m) : m, ob, gr); };
+  const o = r.renderBufferDirect; r.renderBufferDirect = function (cam, sc, geo, m, ob, gr) { if (mode) { if (!ob.castShadow || parts > 1 && ob.id % parts !== part) return; return o.call(r, cam, sc, geo, depOf(m), ob, gr); } if (ob.userData.hid) return; const vis = ob.userData.vis; if (vis !== undefined && ob.isInstancedMesh) { if (!vis) return; const n = ob.count; ob.count = vis; o.call(r, cam, sc, geo, m.isMeshStandardMaterial ? fastOf(m) : m, ob, gr); ob.count = n; return; } return o.call(r, cam, sc, geo, m.isMeshStandardMaterial ? fastOf(m) : m, ob, gr); };
 }

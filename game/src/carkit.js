@@ -5,7 +5,7 @@ import { glb } from './load.js';
 // «solid»: چند متریال که در tools/join_cars.mjs یکی شده‌اند؛ خواص هر رأس در _mr است
 export function mrMat(m) { m.userData.mr = 1; m.vertexColors = true; m.roughness = m.metalness = 1; m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _mr; varying vec4 vMR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMR = _mr;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMR;').replace('#include <color_fragment>', 'diffuseColor.rgb = mix(vec3(1.), diffuseColor.rgb, vMR.z) * vColor.rgb; diffuseColor.a *= vMR.w;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMR.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMR.y;'); }; m.customProgramCacheKey = () => 'mr'; return m; }
 export async function loadCar(c, base = './assets/models/cars/', lod = false) {
-  const g = await glb(base + c.id + (lod === 'mid' ? '.mid' : lod ? '.lod' : '') + '.glb'), m = g.scene, wheels = []; let paint;
+  const g = await glb(base + c.id + (lod === 'mid' || lod === 'near' ? '.' + lod : lod ? '.lod' : '') + '.glb'), m = g.scene, wheels = []; let paint;
   const phys = new Map();
   m.traverse(o => {
     if (/^wheel_..$/.test(o.name)) wheels.push(o);

@@ -9,7 +9,7 @@ export class Rig {
   constructor(root, clips, gait, f) { this.mx = new T.AnimationMixer(root); this.root = root; this.nat = NAT[f ? 'f' : 'm']; this.acts = {}; for (const c of clips) if (!gait[c.name]) this.acts[c.name] = this.mx.clipAction(c); for (const k in gait) this.acts[k] = this.mx.clipAction(gait[k]); this.w = {}; this.to = {}; this.ph = 0; this.k = 12; }
   // هدف وزن‌ها؛ fade صفر یعنی فوری
   aim(to, fade) { this.to = to; this.k = fade > 0 ? 3 / fade : 1e4; }
-  play(n, fade = .22, clip) { if (!this.acts[n] && clip) this.acts[n] = this.mx.clipAction(clip, this.root); if (!this.acts[n]) return; if (this.to[n] !== 1 || Object.keys(this.to).length > 1) { if (!this.w[n]) this.acts[n].time = 0; this.aim({ [n]: 1 }, fade); } if (!fade) this.w = { [n]: 1 }; }
+  play(n, fade = .22, clip) { if (!this.acts[n] && clip) this.acts[n] = this.mx.clipAction(clip, this.root); if (!this.acts[n]) return; if (this.to[n] !== 1 || Object.keys(this.to).length > 1) { if (!this.w[n]) this.acts[n].time = 0; this.aim({ [n]: 1 }, fade); } if (!fade) { for (const k in this.w) if (k !== n) this.acts[k].stop(); this.w = { [n]: 1 }; } } // حرکت قبلی باید خاموش شود، وگرنه نصفش روی بدن می‌ماند
   move(v, dt) {
     const m = smooth(.12, .95, v), r = smooth(2.1, 4, v), [a, b] = this.nat, A = this.acts, hz = v / a / A.Walk.getClip().duration * (1 - r) + v / b / A.Run.getClip().duration * r;
     this.ph = (this.ph + dt * Math.max(m > .02 ? .55 : 0, hz)) % 1; this.aim({ Idle: 1 - m, Walk: m * (1 - r), Run: m * r }, .22);
@@ -47,5 +47,20 @@ export class Rider {
       // کف دست رو به پایین و انگشت‌ها رو به جلو
       const H = B[s + 'Hand'], f = H.children.find(o => /Finger2$/.test(o.name)) || H.children[0]; if (f) { H.getWorldPosition(v1); f.getWorldPosition(v2); turn(H, v2.sub(v1), new T.Vector3().copy(fw).addScaledVector(up, -.42).addScaledVector(right, x * .3)); }
     }
+  }
+  // نشستن توی ماشین. S: ردیف seats.js، n: ۰ راننده، ۱ کنار، ۲ و ۳ عقب
+  drive(g, c, S, n = 0) {
+    const B = this.B, L = this.saved; if (!B.LHand || !B.LFoot || !S) return; { const m = this.memo; if (m && m.c === c && m.n === n && m.S === S && Math.abs(m.st - (c.steer || 0)) < .012) { for (const [b, w] of m.Q) { L.push([b, b.quaternion.clone()]); b.quaternion.copy(w); } g.position.copy(m.p); return; } } for (const k of ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LThigh', 'RThigh', 'LCalf', 'RCalf', 'LFoot', 'RFoot', 'LUpperArm', 'RUpperArm', 'LForearm', 'RForearm', 'LHand', 'RHand']) if (B[k]) L.push([B[k], B[k].quaternion.clone()]);
+    const [sx, cy, hz, roof, floor, wy, wz] = S, back = n > 1 ? -.84 : 0, x0 = n === 0 || n === 2 ? sx : -sx; g.updateWorldMatrix(true, true); const e = c.root.matrixWorld.elements, right = new T.Vector3(e[0], e[1], e[2]).normalize(), up = new T.Vector3(e[4], e[5], e[6]).normalize(), fw = new T.Vector3(e[8], e[9], e[10]).normalize(), r = new T.Quaternion(), P = (x, y, z) => c.root.localToWorld(new T.Vector3(x, y, z));
+    // تنه: از حالت فعلی تا زاویه‌ی پشتی صندلی؛ هرچه سقف کوتاه‌تر، خوابیده‌تر
+    const hip = B.LThigh.getWorldPosition(new T.Vector3()).add(B.RThigh.getWorldPosition(v1)).multiplyScalar(.5), nk = B.Neck.getWorldPosition(new T.Vector3()).sub(hip), len = nk.length(), hd = .25, seat = Math.max(floor + .13, Math.min(cy + .085, roof - .03 - (len * .97 + hd))), room = roof - .03 - hd - seat, rec = clamp(Math.acos(clamp(room / len, -1, 1)) || 0, .2, .95), now = Math.atan2(-nk.dot(fw), nk.dot(up)), d = rec - now;
+    for (const [k, w] of [['Pelvis', .55], ['Spine', .2], ['Spine1', .15], ['Spine2', .1]]) if (B[k]) spin(B[k], r.setFromAxisAngle(right, -d * w)); if (B.Head) { const h = B.Head.getWorldPosition(new T.Vector3()).sub(B.Neck.getWorldPosition(v1)); const a = Math.atan2(-h.dot(fw), h.dot(up)); spin(B.Neck, r.setFromAxisAngle(right, clamp(a + .12, -1, 1))); }
+    B.LThigh.getWorldPosition(hip).add(B.RThigh.getWorldPosition(v1)).multiplyScalar(.5); { const to = P(x0, seat, hz + back - Math.max(0, rec - .3) * -.12); g.parent.worldToLocal(hip); g.parent.worldToLocal(to); g.position.add(to.sub(hip)); g.updateWorldMatrix(false, true); }
+    const st = n ? 0 : clamp(c.steer || 0, -.6, .6) * 1.3; for (const s of ['L', 'R']) {
+      const x = s === 'L' ? 1 : -1, foot = B[s + 'Foot']; foot.getWorldQuaternion(wq); const fr = wq.clone(); reach(B[s + 'Thigh'], B[s + 'Calf'], foot, P(x0 + x * (n ? .1 : .12), floor + .1, hz + back + (n > 1 ? .5 : .66)), new T.Vector3().copy(up).addScaledVector(fw, .35).addScaledVector(right, x * .16)); foot.parent.getWorldQuaternion(pq); foot.quaternion.copy(pq.invert()).multiply(r.setFromAxisAngle(right, n ? 0 : -.35)).multiply(fr); foot.updateWorldMatrix(false, true);
+      const H = B[s + 'Hand'], to = n ? P(x0 + x * .11, seat + .13, hz + back + .3) : P(x0 + x * .165 * Math.cos(st), wy + .03 - x * .165 * Math.sin(st), wz - .05); reach(B[s + 'UpperArm'], B[s + 'Forearm'], H, to, new T.Vector3().copy(up).multiplyScalar(-1).addScaledVector(right, x * .55).addScaledVector(fw, -.2));
+      const f = H.children.find(o => /Finger2$/.test(o.name)) || H.children[0]; if (f) { H.getWorldPosition(v1); f.getWorldPosition(v2); turn(H, v2.sub(v1), new T.Vector3().copy(fw).addScaledVector(up, n ? -.15 : .35).addScaledVector(right, -x * .25)); }
+    }
+    this.memo = { c, n, S, st: c.steer || 0, p: g.position.clone(), Q: L.map(([b]) => [b, b.quaternion.clone()]) }; // تا فرمان نچرخد همین حالت می‌ماند
   }
 }
