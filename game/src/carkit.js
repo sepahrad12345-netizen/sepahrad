@@ -39,7 +39,7 @@ export function plates(m, c, bb) {
     const hz = (x, yy) => { const z = hit(x, yy); return z === undefined ? -9 : z * s; };
     // صفحه‌ای که روی گوشه‌ها و وسط بنشیند و توی بدنه فرو نرود
     const xs = [-hw, -hw / 2, 0, hw / 2, hw], top = Math.max(...xs.map(x => hz(x, y + hh))), bot = Math.max(...xs.map(x => hz(x, y - hh))), mid = Math.max(...xs.map(x => hz(x, y))); if (mid < 0) return;
-    let a = top > 0 && bot > 0 ? Math.atan2(bot - top, 2 * hh) : 0; a = T.MathUtils.clamp(a, -.45, .45); const z = Math.max(mid, top > 0 && bot > 0 ? (top + bot) / 2 : mid) + .008;
+    let a = top > 0 && bot > 0 ? Math.atan2(bot - top, 2 * hh) : 0; a = T.MathUtils.clamp(a, -.45, .45); const z = Math.max(mid, top > 0 && bot > 0 ? (top + bot) / 2 : mid) + .008 + (i ? 0 : { pride: .035, peugeot206: .035 }[c.id] || 0);
     Q.push(new T.PlaneGeometry(.52, .11).applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(-a, i ? Math.PI : 0, 0, 'YXZ')).setPosition(0, y, z * s)));
   });
   if (Q.length) { const p = new T.Mesh(Q.length > 1 ? mergeGeometries(Q) : Q[0], pm); p.name = 'plate'; m.add(p); }

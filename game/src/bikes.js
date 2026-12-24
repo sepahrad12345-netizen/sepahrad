@@ -58,7 +58,10 @@ export function animate(car, dt) {
   const bar = clamp(car.steer * .9 - cs, -.62, .62) + b.pk * .42, ff = car.ff || 0, rr = car.rr || 0, w = -(car.wy || 0), s = Math.sin(w), c = Math.cos(w);
   for (const q of b.lo ? [b, b.lo] : [b]) { if (!q.steer) continue; q.steer.quaternion.setFromAxisAngle(AX, bar + (m.st0 || 0)); q.wf.rotation.x = q.wr.rotation.x = car.dist / m.wr % 6.2832; if (car.lock1) q.wr.rotation.x = car.lkA ??= q.wr.rotation.x; else car.lkA = undefined; q.body.rotation.x = w + (ff - rr) / m.wb; q.body.position.set(0, b.rz * s - (ff + rr) / 2, b.rz - b.rz * c); q.wf.position.y = b.fy + ff; q.wr.position.y = b.ry + rr; }
   const k = b.pk > .5 ? 0 : 1.5; if (b.ks) { b.kk = (b.kk ?? k) + (k - (b.kk ?? k)) * e(8); b.ks.rotation.x = b.kk; } if (b.lid) { b.lv = (b.lv || 0) + (b.open - (b.lv || 0)) * e(9); b.lid.rotation.x = 1.25 * b.lv; }
-  b.tuck = damp(b.tuck || 0, (m.tuck || 0) * smooth(16, 40, av), 3, dt || 1); b.phi = car.lean || 0; return -lean;
+  b.tuck = damp(b.tuck || 0, (m.tuck || 0) * smooth(16, 40, av), 3, dt || 1); b.phi = car.lean || 0;
+  // مچ دست راست با گاز می‌چرخد: گاز که می‌دهی مچ پایین می‌آید، موقع دنده عوض کردن و ترمز برمی‌گردد
+  { const a = dt ? (v - (b.v0 ?? v)) / dt : 0; b.v0 = v; b.ac = damp(b.ac || 0, a, 6, dt || 1); const t = !rid ? 0 : car.own && !car.net ? (car.th || 0) * (car.shT > 0 ? .3 : 1) : clamp(b.ac * .16 + av * .012, 0, 1); b.tw = damp(b.tw || 0, t, t > (b.tw || 0) ? 9 : 15, dt || 1); }
+  return -lean;
 }
 
 // ───── فیزیک: خوابیدن، دنده، ترمز، فنر و تک‌چرخ ─────
@@ -76,7 +79,7 @@ export function step(o, dt, W, I) {
   // فرمان: در سرعت کم با چرخاندن دسته، در سرعت بالا با خواباندن موتور
   const av = Math.abs(vf), sg = vf < -.05 ? -1 : 1, shp = turn * (.62 + .38 * Math.abs(turn)), LM = Math.min(m.lean, Math.atan(mu * 1.12)), yM = Math.min(av * Math.tan(.78) / m.wb, G * Math.tan(LM) * lerp(1.75, 1.3, clamp(av / 38, 0, 1)) / Math.max(av, .5)), yT = shp * yM * (brake > .5 && av > 8 ? .8 : 1), pT = o.air ? (o.lean || 0) * .97 : clamp(Math.atan(av * yT / G / 1.35), -LM, LM), w = lerp(12.5, 7.2, clamp(av / 42, 0, 1)) * m.agile; o.lean ??= 0; o.lv ??= 0; o.lv += (w * w * (pT - o.lean) - 1.72 * w * o.lv) * dt; o.lean = clamp(o.lean + o.lv * dt, -LM - .05, LM + .05); o.yl = damp(o.yl || 0, yT, 13, dt);
   if ((o.wy || 0) > .15) { o.yl *= .9; o.lean *= 1 - 3 * dt; } const kL = smooth(1.8, 5.5, av); let yr = o.air ? (o.yl *= .995) * .4 : lerp(o.yl, .5 * o.yl + .5 * G * Math.tan(o.lean) * lerp(1.75, 1.3, clamp(av / 38, 0, 1)) / Math.max(av, 1.5), kL) * sg; o.lock1 = hand && av > 1.2 && !o.air; if (o.lock1 && av > 4) yr *= 1.42; o.spin = damp(o.spin, 0, 5, dt);
-  o.steer = clamp(Math.atan(m.wb * yr / Math.max(av, .6)), -.62, .62); if (av < .6) o.steer = damp(o.st0 || 0, turn * .5, 6, dt); o.st0 = o.steer; o.cs = clamp(o.lv * .055 * kL, -.16, .16);
+  o.steer = clamp(Math.atan(m.wb * yr * sg / Math.max(av, .6)), -.62, .62); if (av < .6) o.steer = damp(o.st0 || 0, turn * .5, 6, dt); o.st0 = o.steer; o.cs = clamp(o.lv * .055 * kL, -.16, .16);
   vl = damp(vl, 0, o.air ? 0 : o.lock1 ? 1.5 : o.spinR ? 5 : 15 * Math.min(1, mu), dt); o.slip = Math.abs(vl);
   o.vx = s * vf + c * vl; o.vz = c * vf - s * vl; o.h += (yr + o.spin) * dt; o.x += o.vx * dt; o.z += o.vz * dt; o.vf = vf; o.dist += vf * dt;
   // فنر جلو و عقب، دماغه‌زدن موقع ترمز، سبک شدن چرخ جلو

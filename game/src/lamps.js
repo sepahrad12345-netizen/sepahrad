@@ -1,3 +1,4 @@
+import * as T from 'three';
 // جای واقعی چراغ جلو و عقب هر مدل، از روی خود مدل (متر): [جلو: فاصله از وسط، بلندی، جلو | عقب: فاصله، بلندی، عقب]
 export const LAMPS = {
   peugeot405: [.66, .64, 2.07, .66, .7, -2.15], samand: [.66, .63, 2.06, .62, .76, -2.11], peugeot206: [.6, .61, 1.76, .68, .75, -1.74], l90: [.64, .72, 1.95, .68, .95, -2], pride: [.6, .68, 1.79, .66, .72, -1.88], peugeot207: [.61, .74, 1.82, .73, .9, -1.76], pars: [.64, .6, 2.1, .64, .74, -2.15], cielo: [.64, .66, 1.98, .66, .72, -2.2], duster: [.63, .8, 1.96, .66, 1.05, -1.98], camry: [.68, .71, 2.1, .63, .89, -2.27],
@@ -5,4 +6,24 @@ export const LAMPS = {
   tucson: [.7, .9, 2.05, .62, 1.11, -2.11], sportage: [.74, .8, 2.1, .7, 1.09, -2.15], q7: [.76, .89, 2.24, .66, 1.03, -2.4], x3: [.72, .89, 2.15, .62, 1.04, -2.24], cullinan: [.68, .95, 2.55, .72, 1.05, -2.5], eclass: [.7, .71, 2.18, .7, .84, -2.3], gullwing: [.65, .62, 2.14, .6, .53, -2.2], challenger: [.66, .69, 2.28, .49, .84, -2.39], mustang: [.8, .7, 2.05, .56, .78, -2.25], supra: [.56, .6, 2.06, .5, .8, -2.11], r34: [.62, .66, 2.1, .6, .8, -2.2], porsche911: [.62, .62, 1.9, .57, .55, -2.02], aventador: [.57, .5, 1.98, .64, .75, -2.1], hilux: [.82, .95, 2.35, .82, .84, -2.48], titan: [.52, .56, 2.32, .6, .62, -2.31], sprinter: [.76, .95, 2.74, .86, .95, -2.88],
   cls500: [.68, .6, 2.25, .62, .8, -2.25], m3e92: [.66, .6, 2.1, .62, .74, -2.14], s500: [.64, .6, 2.32, .66, .8, -2.36]
 };
+// موتورها چراغ ندارند؛ فقط نینجا
+export const hasLamp = c => !c.bike || c.id === 'ninja';
 export const lampOf = c => c.mk ? [0, c.mk.fl[1], c.mk.fl[2], 0, c.mk.rl[1], c.mk.rl[2]] : LAMPS[c.id];
+
+// ───── روشن شدن خود شیشه‌ی چراغ: همان مثلث‌های بدنه دور چراغ دوباره با نور کشیده می‌شوند؛ پس نور همیشه روی چراغ است، نه توی هوا ─────
+const V = new T.Vector3(), M4 = new T.Matrix4(), made = new Map(), RX = .2, RY = .1;
+const VS = 'attribute vec4 e;uniform vec3 c[4];varying vec3 q;varying vec3 k;void main(){int i=int(e.z+.5);k=c[i];vec3 w=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz-position;k*=smoothstep(-.3,.12,normalize(w).z*(i<2?1.:-1.));q=vec3(e.xy,e.w);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', FS = 'varying vec3 q;varying vec3 k;void main(){float r=dot(q.xy,q.xy);vec3 o=k*(exp(-r*1.5)*.85+exp(-r*9.)*.7);float m=max(k.r,max(k.g,k.b));o+=m*exp(-r*11.)*vec3(.55);gl_FragColor=vec4(o*q.z*smoothstep(4.,2.4,r),1.);}';
+const rel = (o, top) => { const m = new T.Matrix4(); for (let p = o; p && p !== top; p = p.parent) { if (p.userData.ch) continue; p.updateMatrix(); m.premultiply(p.matrix); } return m; };
+function build(o, L) {
+  const P = [], E = [], b = o.model.getObjectByName('body'), rot = b && b.quaternion.clone(), pos = b && b.position.clone(); if (b && o.c.moto) { b.rotation.set(0, 0, 0); b.position.set(0, 0, b.position.z); }
+  o.model.traverse(q => { if (!q.isMesh || q.name === 'plate' || q.userData.mod || q.userData.lens) return; for (let p = q; p && p !== o.model; p = p.parent) if (/^wheel_/.test(p.name)) return; const g = q.geometry, a = g.attributes.position, I = g.index, mr = g.attributes._mr, pt = q.material.name === 'paint', n = I ? I.count : a.count; M4.copy(rel(q, o.model)); const X = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) V.fromBufferAttribute(a, i).applyMatrix4(M4).toArray(X, i * 3);
+    for (let i = 0; i < n; i += 3) { const t = [0, 1, 2].map(j => I ? I.getX(i + j) : i + j), cx = (X[t[0] * 3] + X[t[1] * 3] + X[t[2] * 3]) / 3, cy = (X[t[0] * 3 + 1] + X[t[1] * 3 + 1] + X[t[2] * 3 + 1]) / 3, cz = (X[t[0] * 3 + 2] + X[t[1] * 3 + 2] + X[t[2] * 3 + 2]) / 3, B = cz < 0 ? 3 : 0, s = cx < 0 ? -1 : 1, lx = s * L[B]; let on = 0; for (const j of t) if (Math.abs(X[j * 3] - lx) < RX * 1.7 && Math.abs(X[j * 3 + 1] - L[B + 1]) < RY * 1.7) on = 1; if (!on && !(Math.abs(cx - lx) < RX && Math.abs(cy - L[B + 1]) < RY) || Math.abs(cz - L[B + 2]) > .42) continue;
+      const w = pt || mr && mr.getZ(t[0]) > .5 ? .1 : 1; for (const j of t) { P.push(X[j * 3], X[j * 3 + 1], X[j * 3 + 2]); E.push((X[j * 3] - lx) / RX, (X[j * 3 + 1] - L[B + 1]) / RY, (B ? 2 : 0) + (s < 0 ? 1 : 0), w); } } });
+  if (b) { b.quaternion.copy(rot); b.position.copy(pos); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('e', new T.Float32BufferAttribute(E, 4)); g.computeBoundingSphere(); return g;
+}
+// C: چهار رنگ [جلو چپ، جلو راست، عقب چپ، عقب راست] یا null برای خاموش
+export function lens(o, C) {
+  let m = o.lens; if (!C) { if (m) m.visible = false; return; } const L = lampOf(o.c); if (!L || !o.model) return; const at = o.model.getObjectByName('fix') || (o.c.moto ? o.model.getObjectByName('body') : null); if (!at) return; const n = o.dmg?.h?.length || 0, key = o.model.uuid + n;
+  if (!m || o.lensK !== key) { o.lensK = key; let v = 0; o.model.traverse(q => { if (q.isMesh && !q.userData.lens) v += q.geometry.attributes.position.count; }); const id = o.c.id + v, g = n ? build(o, L) : made.get(id) || made.set(id, build(o, L)).get(id); if (m) { m.removeFromParent(); if (m.userData.own) m.geometry.dispose(); m.geometry = g; } else { m = o.lens = new T.Mesh(g, new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { c: { value: [0, 1, 2, 3].map(() => new T.Vector3()) } }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: T.DoubleSide })); m.renderOrder = 6; m.userData.lens = m.userData.mod = 1; } m.userData.own = n > 0; if (o.c.moto) m.position.copy(at.position).setX(0).setY(0).multiplyScalar(-1); }
+  if (m.parent !== at) at.add(m); m.visible = true; C.forEach((c, i) => m.material.uniforms.c.value[i].set(c[0], c[1], c[2]));
+}
