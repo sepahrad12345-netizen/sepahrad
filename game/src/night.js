@@ -9,7 +9,7 @@ export const nightOf = h => h < 12 ? 1 - smooth(4.8, 6.6, h) : smooth(18.4, 20.2
 export const duskOf = h => Math.max(0, 1 - Math.abs(h - 19) / 1.5, 1 - Math.abs(h - 5.9) / 1.2);
 const HL = [1, .94, .82], R0 = f => f < .25; export const NU = { n: { value: 0 }, d: { value: 0 }, w: { value: 0 }, c: { value: new T.Color() } };
 export function makeNight({ sc, W, M, sun, env, low }) {
-  const hemi = new T.HemisphereLight(0x9aa0dc, 0x5a4a52, 0); sc.add(hemi);
+  const hemi = new T.HemisphereLight(0x8fa3d6, 0x4b4a55, 0); sc.add(hemi);
   const lamp = new T.PointLight(0xffb978, 0, 15, 1.7), beam = new T.SpotLight(0xfff0d8, 0, 46, .52, .75, 1.3); sc.add(lamp, beam, beam.target);
   // روشنایی داخل مغازه‌ها وقتی بیرون تاریک است
   const inner = ['wBrick', 'wWhite', 'wTile', 'wConc', 'wWalnut', 'parquet', 'polished', 'tile', 'concreteFloor', 'woodFloor', 'inwall'].map(k => M[k]).filter(Boolean).map(m => { const e = m.emissiveIntensity, c = m.emissive.clone(), had = c.getHex() !== 0; if (!m.emissiveMap) { m.emissiveMap = m.map; } if (!had) m.emissive.set(0xffe6c6); return { m, e: had ? e : 0 }; }), goods = [...new Set(Object.values(M.props).map(p => p.mat))]; for (const m of goods) { m.emissive.set(0xffe8cf); m.emissiveMap = m.map; m.emissiveIntensity = 0; }
@@ -30,7 +30,7 @@ export function makeNight({ sc, W, M, sun, env, low }) {
   st.update = (dt, h, cam, P, cars, lights) => {
     const N = nightOf(h), D = duskOf(h), p = cam.position; st.n = N; NU.n.value = N; NU.d.value = D; const in_ = W.halls?.find(a => P.x > a[0] && P.x < a[2] && P.z > a[1] && P.z < a[3]); st.hall = in_ || null; { const c = cam.position, h = in_ && c.x > in_[0] && c.x < in_[2] && c.z > in_[1] && c.z < in_[3] ? in_ : null; if (W.hall !== h) { W.hall = h; W.refill?.(); } } ins = damp(ins, in_ ? 1 : 0, 5, dt);
     const half = N < .5; if (sc.environment !== (half ? env.day : env.night)) sc.environment = half ? env.day : env.night; sc.environmentIntensity = half ? lerp(1.15, .22, N * 2) : lerp(.75, 1, N * 2 - 1);
-    C(0xb7c6d6, 0x211c3c, N, sc.fog.color); if (D) sc.fog.color.lerp(tmp.set(0x9a6a72), D * .45); sc.fog.density = lerp(.0004, .00075, N);
+    C(0xb7c6d6, 0x151a2d, N, sc.fog.color); if (D) sc.fog.color.lerp(tmp.set(0x9a6a72), D * .45); sc.fog.density = lerp(.0004, .00075, N);
     C(0xfff0da, 0xb4beff, N, sun.color); if (D) sun.color.lerp(tmp.set(0xff9a5a), D * (1 - N) * .8); sun.intensity = lerp(3.4, 1.0, smooth(0, .85, N)); hemi.intensity = N * lerp(1.7, .5, ins);
     for (const a of inner) a.m.emissiveIntensity = a.e + N * .42; for (const m of goods) m.emissiveIntensity = N * lerp(.07, .34, ins); if (M.garland) M.garland.color.setScalar(.45 + N * .75); if (M.lampPanel) M.lampPanel.color.set(0xfff6e6).multiplyScalar(1 + N * .5);
     nt -= dt; if (nt < 0) { nt = .4; near = W.lampPos.map(l => [Math.hypot(l[0] - p.x, l[2] - p.z), l]).filter(a => a[0] < 330).sort((a, b) => a[0] - b[0]).slice(0, 170); }

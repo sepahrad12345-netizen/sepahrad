@@ -18,10 +18,10 @@ c=mix(c,env>.5?vec3(.11,.11,.115):vec3(.26,.20,.16),smoothstep(.004,-.01,h));gl_
 export const cityEl = 48 * Math.PI / 180;
 // شب: آسمان سرمه‌ای و بنفش با ستاره، ماه کامل و هاله‌ی نور شهر روی افق
 const NIGHT = `uniform float nn, dd; float hh(vec2 a){return fract(sin(dot(a,vec2(12.9898,78.233)))*43758.5453);} float vn(vec2 a){vec2 i=floor(a),f=fract(a);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
-vec3 nightSky(vec3 d,vec3 s,float env){float h=max(d.y,0.);vec3 c=mix(vec3(.115,.062,.205),vec3(.010,.013,.055),pow(clamp(h*1.7,0.,1.),.55));c+=vec3(.30,.13,.10)*exp(-h*13.)*.55;
+vec3 nightSky(vec3 d,vec3 s,float env){float h=max(d.y,0.);vec3 c=mix(vec3(.078,.072,.165),vec3(.008,.014,.050),pow(clamp(h*1.7,0.,1.),.55));c+=vec3(.30,.13,.10)*exp(-h*13.)*.55;
 vec2 u=d.xz/(h+.16)*1.5;float k=vn(u)*.5+vn(u*2.1+3.)*.27+vn(u*4.3)*.15+vn(u*8.7)*.08;float cl=smoothstep(.50,.80,k)*smoothstep(.02,.22,h);
 vec3 g=d*150.;vec3 q=floor(g);float r=hh(q.xy+q.z*17.3);float st=step(.9965,r)*smoothstep(.55,.0,length(fract(g)-.5))*smoothstep(.04,.3,h);if(env<.5)c+=st*(.5+r*40.-39.6)*vec3(.95,.97,1.15);
-c=mix(c,vec3(.085,.055,.15),cl*.75);
+c=mix(c,vec3(.062,.060,.118),cl*.75);
 vec3 m=normalize(vec3(s.x,.36,s.z));float a=dot(d,m),R=.9991;vec3 e1=normalize(cross(vec3(0,1,0),m)),e2=cross(m,e1);vec2 w=vec2(dot(d,e1),dot(d,e2))*24.;float cr=.62+.38*smoothstep(.34,.66,vn(w*2.2+9.)*.65+vn(w*5.)*.35);
 c+=vec3(.42,.40,.72)*(pow(max(a,0.),260.)*.35+pow(max(a,0.),28.)*.07);c=mix(c,vec3(1.18,1.13,1.02)*cr,smoothstep(R,R+.00012,a)*(env>.5?3.:1.));return c*(env>.5?1.9:1.);}`;
 export function citySky(map, env, U = { n: { value: 0 }, d: { value: 0 }, w: { value: 0 }, c: { value: new T.Color() } }) {

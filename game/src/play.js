@@ -53,7 +53,7 @@ import { AMB } from './lite.js';
 import { Board, stand, toWorld } from './board.js';
 import { doorsOf } from './doors.js';
 import { makeSfx } from './sfx.js';
-import { hook, loadFast, sharpen, shadows, capture, envAt, G as FU } from './fast.js';
+import { hook, loadFast, sharpen, shadows, capture, envAt, groundMap, G as FU } from './fast.js';
 const q = new URLSearchParams(location.search), cv = $('c'), stop = t => { $('msg').textContent = t; };
 let r; try { r = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch { stop('In moroorgar bazi 3D ro poshtibani nemikone. Safhe ro ba Chrome baz kon.'); throw new Error('webgl'); }
 if (!SET.q2) { SET.q2 = 1; if (SET.gfx === 'low') SET.gfx = 'auto'; saveSet(); } // «سبک» قدیمی را خود بازی روی گوشی‌ها می‌گذاشت
@@ -103,7 +103,7 @@ async function boot() {
   if (slim) await prime('./assets/fast/start.bin');
   const [M, props, trees] = await Promise.all([makeMaterials(slim ? { fast: 1, c: 1024, m: 512 } : low ? { c: 768, m: 384 } : phone && SET.gfx !== 'high' ? { c: 1024, m: 512 } : phone ? { c: 1536, m: 768 } : { c: 2048, m: 1024 }, slim ? 4 : 8, () => tick('Rang va namaye sakhteman-ha')), loadProps(slim ? 4 : 8, low ? 1536 : phone ? 2048 : 4096, slim), loadTrees(), sky(), slim && loadFast(r, () => tick('Baft-haye shahr'))]); M.props = props; M.trees = trees;
   MT = M;
-  W = createWorld(sc, M, WQ, t => tick(t)); await W.build(); NT = makeNight({ sc, W, M, sun, env: ENV, low }); if (slim) for (const l of [sun, NT.hemi, NT.lamp, NT.beam]) l.visible = false;
+  if (slim) M.grass.color.multiply(new T.Color(1.02, .84, .92)); W = createWorld(sc, M, WQ, t => tick(t)); await W.build(); if (slim) groundMap(W); NT = makeNight({ sc, W, M, sun, env: ENV, low }); if (slim) for (const l of [sun, NT.hemi, NT.lamp, NT.beam]) l.visible = false;
   stop('Mashin-ha va shakhsiat'); hero = new T.Group(); sc.add(hero); DEB = makeDebris(sc, W, (n, d, v) => SFX.at(n, d, v)); MV = makeMover({ P, W, hero, thud: v => { if (P.swim) SFX.play('splash', .7); if (v > 21) return LF?.wasted('Az ertefa-e ziad oftadi.'); if (v > 9) { shake = .5; crash(4); JB.S.energy = Math.max(1, JB.S.energy - (v - 9) * 5); } } }); await wear(SKINS[0]); tick();
   await Promise.all([...new Set(CITY)].map(id => kit(id).then(() => tick()).catch(e => { if (!OPT.includes(id) || !/HTTP 4/.test(e.message)) { if (OPT.includes(id)) return CITY.splice(0, 99, ...CITY.filter(c => c !== id)); throw e; } for (const L of [CARS, VEH, ALL]) L.splice(L.findIndex(c => c.id === id), 1); for (let i; (i = CITY.indexOf(id)) >= 0;) CITY.splice(i, 1); })));
 }
