@@ -7,6 +7,7 @@ import { Geo } from './geo.js';
 import { cityGeo, cityMat, CUT } from './fast.js';
 import { signTexture } from './tex.js';
 import { defineInterior, makePlaces } from './places.js';
+import { HBLK, homeDeep, makeHomes } from './homes.js';
 
 export const XS = [-900, -740, -600, -470, -340, -220, -100, 30, 160, 300, 440, 600, 760, 900, 1060, 1220, 1390];
 export const ZS = [-700, -560, -420, -300, -180, -60, 70, 200, 330, 470, 610, 740];
@@ -30,7 +31,7 @@ const TRAILS = [
 
 export function createWorld(scene, M, Q, progress) {
   const W = { fields: [], mats: M, colliders: new Map(), chunks: [], props: [], pois: {}, parked: [], zones: [], lampPos: [], night: 0, update, ground, onRoad, solidAt, ray, push, nearColliders, drawMap, route, nodes: [], build };
-  const R = rng(1404); let STY;
+  let R = rng(1404), STY, mute = 0, dry = null; // mute: چیزی کاشته نمی‌شود؛ dry: فقط ترتیب عددهای تصادفی جلو می‌رود تا بقیه‌ی شهر عوض نشود
 
   // ───── زمین ─────
   const GN = 220, CELL = 20, GX = -2200, GZ = -2500, H = new Float32Array((GN + 1) * (GN + 1)), roadMask = new Float32Array(H.length);
@@ -79,7 +80,9 @@ export function createWorld(scene, M, Q, progress) {
 
   // ───── برخورد ─────
   const HC = 40, key = (a, b) => a * 4096 + b;
-  function addCol(c) { const x0 = c.r ? c.x - c.r : c.x0, x1 = c.r ? c.x + c.r : c.x1, z0 = c.r ? c.z - c.r : c.z0, z1 = c.r ? c.z + c.r : c.z1; for (let a = Math.floor(x0 / HC); a <= Math.floor(x1 / HC); a++) for (let b = Math.floor(z0 / HC); b <= Math.floor(z1 / HC); b++) { const k = key(a, b); (W.colliders.get(k) || W.colliders.set(k, []).get(k)).push(c); } return c; }
+  function addCol(c) { if (mute) return c; dry?.push(c); const x0 = c.r ? c.x - c.r : c.x0, x1 = c.r ? c.x + c.r : c.x1, z0 = c.r ? c.z - c.r : c.z0, z1 = c.r ? c.z + c.r : c.z1; for (let a = Math.floor(x0 / HC); a <= Math.floor(x1 / HC); a++) for (let b = Math.floor(z0 / HC); b <= Math.floor(z1 / HC); b++) { const k = key(a, b); (W.colliders.get(k) || W.colliders.set(k, []).get(k)).push(c); } return c; }
+  function rmCol(c) { for (const [k, x, z] of [[c.x0 ?? c.x - c.r, c.x1 ?? c.x + c.r, c.z0 ?? c.z - c.r, c.z1 ?? c.z + c.r]].flatMap(([a, b, d, e]) => { const L = []; for (let i = Math.floor(a / HC); i <= Math.floor(b / HC); i++) for (let j = Math.floor(d / HC); j <= Math.floor(e / HC); j++) L.push([key(i, j)]); return L; })) { const l = W.colliders.get(k), i = l ? l.indexOf(c) : -1; if (i >= 0) l.splice(i, 1); } }
+  Object.assign(W, { addCol, rmCol });
   const boxCol = (x0, z0, x1, z1, h, y = 0) => addCol({ x0, z0, x1, z1, h, y }), cirCol = (x, z, r, h = 5) => addCol({ x, z, r, h, y: ground(x, z) });
   const EMPTY = [];
   function nearColliders(x, z) { return W.colliders.get(key(Math.floor(x / HC), Math.floor(z / HC))) || EMPTY; }
@@ -88,7 +91,7 @@ export function createWorld(scene, M, Q, progress) {
     let px = 0, pz = 0, hit = false;
     const seen = new Set();
     for (const [ox, oz] of [[-r, -r], [r, -r], [-r, r], [r, r]]) for (const c of nearColliders(x + ox, z + oz)) {
-      if (seen.has(c)) continue; seen.add(c); if (y > c.y + c.h || y + 1.6 < c.y) continue;
+      if (seen.has(c)) continue; seen.add(c); if (c.off || y > c.y + c.h - (c.s || 0) || y + 1.6 < c.y) continue;
       const X = x + px, Z = z + pz;
       if (c.r) { const dx = X - c.x, dz = Z - c.z, d = Math.hypot(dx, dz), m = c.r + r - d; if (m > 0) { hit = true; px += dx / (d || 1) * m; pz += dz / (d || 1) * m; } continue; }
       const cx = clamp(X, c.x0, c.x1), cz = clamp(Z, c.z0, c.z1), dx = X - cx, dz = Z - cz, d = Math.hypot(dx, dz);
@@ -101,7 +104,7 @@ export function createWorld(scene, M, Q, progress) {
   // پرتو در برابر جعبه‌ها؛ فاصله‌ی برخورد
   function ray(ox, oy, oz, dx, dy, dz, max) {
     let best = max; const seen = new Set();
-    for (let s = 0; s <= max + HC; s += HC * .5) { const t = Math.min(s, max); for (const c of nearColliders(ox + dx * t, oz + dz * t)) { if (seen.has(c)) continue; seen.add(c);
+    for (let s = 0; s <= max + HC; s += HC * .5) { const t = Math.min(s, max); for (const c of nearColliders(ox + dx * t, oz + dz * t)) { if (c.g || c.off || seen.has(c)) continue; seen.add(c);
       if (c.r) { if (c.r < .5) continue; const fx = ox - c.x, fz = oz - c.z, a = dx * dx + dz * dz, b = fx * dx + fz * dz, q = b * b - a * (fx * fx + fz * fz - c.r * c.r); if (q < 0) continue; const u = (-b - Math.sqrt(q)) / a; if (u > 0 && u < best && oy + dy * u < c.y + c.h) best = u; continue; }
       let t0 = 0, t1 = best; const ax = (o, d, lo, hi) => { if (Math.abs(d) < 1e-7) return o >= lo && o <= hi; let a = (lo - o) / d, b = (hi - o) / d; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); return t0 <= t1; };
       if (ax(ox, dx, c.x0, c.x1) && ax(oy, dy, c.y, c.y + c.h) && ax(oz, dz, c.z0, c.z1) && t0 < best) best = t0; } if (s > best) break; }
@@ -110,7 +113,7 @@ export function createWorld(scene, M, Q, progress) {
 
   // ───── قطعه‌بندی هندسه ─────
   const CH = 240, geos = new Map(), chunkOf = (x, z) => Math.floor(x / CH) + ',' + Math.floor(z / CH);
-  const G = (mat, x, z) => { const k = mat + '|' + chunkOf(x, z); return geos.get(k) || geos.set(k, new Geo()).get(k); };
+  const G = (mat, x, z) => { if (dry) return new Geo(); const k = mat + '|' + chunkOf(x, z); return geos.get(k) || geos.set(k, new Geo()).get(k); };
   const propMat = M.prop = new T.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .15 });
   M.paint = new T.MeshStandardMaterial({ vertexColors: true, roughness: .9 });
   { const n = 64, d = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const v = i / (n - 1); d.set([0, 0, 0, 150 * v * v], i * 4); } const t = new T.DataTexture(d, 1, n); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; M.ao = new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }); }
@@ -129,7 +132,7 @@ export function createWorld(scene, M, Q, progress) {
   const trunk = n => { const p = PT[n].geo.attributes.position, L = []; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > .35 && y < 1.5) L.push(Math.hypot(p.getX(i), p.getZ(i))); } L.sort((a, b) => a - b); return Math.max(.16, Math.min(.6, L[L.length * .6 | 0] || .25)); };
   const solids = () => { const Q = Object.values(W.pois); for (const [n, x, y, z, a, s] of sol) { if (Math.abs(y - ground(x, z)) > .6 || n === 'umbrella' && z < 782) continue; /* راه سکوهای پرش باز بماند */ if (n === 'bench') { for (const k of [-.55, 0, .55]) addCol({ x: x + Math.cos(a) * k, z: z - Math.sin(a) * k, r: .3, h: .5, y: ground(x, z) }); continue; } if (SOL[n] === 1) SOL[n] = trunk(n); if (!solidAt(x, z, .04) && !(n === 'bin' && Q.some(p => Math.hypot(p.x - x, p.z - z) < 1))) addCol({ x, z, r: SOL[n] * s, h: n === 'bin' ? 1 : 4, y: ground(x, z) }); } W.solidN = sol.length; sol.length = 0; };
   const mt = new T.Matrix4(), qt = new T.Quaternion(), YA = new T.Vector3(0, 1, 0);
-  function prop(n, x, y, z, a = 0, s = 1, col) { const k = n + '|' + Math.floor(x / PC) + ',' + Math.floor(z / PC); const l = inst.get(k) || inst.set(k, []).get(k); if (SOL[n]) sol.push([n, x, y, z, a, typeof s === 'number' ? s : s[0]]); const sv = typeof s === 'number' ? new T.Vector3(s, s, s) : new T.Vector3(...s); l.push([new T.Matrix4().compose(new T.Vector3(x, y, z), qt.setFromAxisAngle(YA, a), sv), col]); }
+  function prop(n, x, y, z, a = 0, s = 1, col) { if (mute || dry) return; const k = n + '|' + Math.floor(x / PC) + ',' + Math.floor(z / PC); const l = inst.get(k) || inst.set(k, []).get(k); if (SOL[n]) sol.push([n, x, y, z, a, typeof s === 'number' ? s : s[0]]); const sv = typeof s === 'number' ? new T.Vector3(s, s, s) : new T.Vector3(...s); l.push([new T.Matrix4().compose(new T.Vector3(x, y, z), qt.setFromAxisAngle(YA, a), sv), col]); }
   definePropTypes(defProp, M, Q); defineInterior(defProp, M); { const bm = mrMat(solidMat()), g0 = parkedBike(0), g1 = parkedBike(1); BIKE_COL.forEach((c, i) => defProp('bike' + i, tintBike(g0, c), bm, 150, true, 11, tintBike(g1, c))); } W.wind = W_wind;
   // تنه و برگ یک درخت با هم می‌چرخند
   const tree = (k, x, y, z, s = 1) => { const a = R() * 7; if (k !== 'Y') prop('w' + k, x, y, z, a, s); prop('l' + k, x, y, z, a, s); };
@@ -255,24 +258,25 @@ export function createWorld(scene, M, Q, progress) {
   const SPEC = { '5,5': PL.cityhall, '7,2': PL.police, '4,4': PL.hospital, '10,3': dealer, '5,6': gas, '9,9': gas, '2,8': pitch, '12,4': gas, '14,6': gas,
     '6,6': PL.shops('pizza', 'market', 'clothes'), '6,5': PL.shops('office', 'bank', 'cafe'), '3,5': PL.workshop, '8,8': PL.terminal, '10,8': PL.factory, '14,8': PL.factory, '2,6': PL.depot, '8,3': PL.shops('bank', 'clothes', 'cafe', 'drug'), '1,7': PL.shops('market', 'drug'),
     '13,4': PL.fire, '13,6': PL.shops('pizza', 'market', 'drug'), '14,5': PL.workshop, '12,1': PL.shops('market', 'cafe', 'clothes'), '9,1': PL.shops('cafe', 'drug'), '7,7': PL.shops('drug', 'market', 'cafe', 'clothes'), '6,10': PL.shops('cafe', 'pizza', 'market'), '13,10': PL.shops('cafe', 'market'), '14,3': PL.hospital, '4,7': PL.shops('market', 'clothes', 'drug') };
-  function block(i, j, i2, j2, kind) {
+  let HM = null; function block(i, j, i2, j2, kind) {
     const x0 = XS[i] + hwX(i), x1 = XS[i2 + 1] - hwX(i2 + 1), z0 = ZS[j] + hwZ(j), z1 = ZS[j2 + 1] - hwZ(j2 + 1), D = kind || district(i, j), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     // پیاده‌رو و جدول
     const g = G('walk', cx, cz); g.box(x0, 0, z0, x1, CURB, z1, 0x9d9a92, 3); G('walk', cx, cz).flat(x0 + .3, z0 + .3, x1 - .3, z1 - .3, CURB + .004, D === 'north' || D === 'down' ? 4 : 3, D === 'ghetto' ? 0xb9ab95 : 0xffffff);
     const ix0 = x0 + WALK, ix1 = x1 - WALK, iz0 = z0 + WALK, iz1 = z1 - WALK;
     G(D === 'park' ? 'grass' : 'yard', cx, cz).flat(ix0, iz0, ix1, iz1, CURB + .012, 5, D === 'indus' || D === 'port' ? 0x9a9a98 : 0xffffff);
-    furnish(x0, z0, x1, z1, D);
+    const hk = !kind && HBLK[i + ',' + j] && i + ',' + j; if (hk) HM ||= makeHomes({ G, W, M, bld, addCol, sign, prop, tree, poi, CURB, sty: () => STY, cirCol, fast: Q.fast, scene }); furnish(x0, z0, x1, z1, D, hk && HM.clear(hk, ix0, ix1));
+    if (hk) { const n = W.parked.length; dry = []; lots(ix0, iz0, ix1, iz1, D); const L = dry; dry = null; L.forEach(rmCol); W.parked.length = n; const R0 = R, d = homeDeep(hk); R = rng(77 + i * 31 + j); HM.row(hk, ix0, iz1 - d, ix1, iz1); lots(ix0, iz0, ix1, iz1 - d - 3, D, true); R = R0; return; }
     if (kind === 'park') return park(ix0, iz0, ix1, iz1); if (kind === 'port') return port(ix0, iz0, ix1, iz1); if (kind === 'bazaar') return bazaar(ix0, iz0, ix1, iz1);
     const sp = SPEC[i + ',' + j]; if (sp) { const mid = iz0 + (iz1 - iz0) * .56; sp(ix0, mid, ix1, iz1, i, j); if (sp !== pitch) lots(ix0, iz0, ix1, mid - 3, D, true); else sp(ix0, iz0, ix1, iz1); return; }
     lots(ix0, iz0, ix1, iz1, D);
   }
-  function furnish(x0, z0, x1, z1, D) {
+  function furnish(x0, z0, x1, z1, D, clear) {
     const run = (ax, az, bx, bz, a) => { const L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L; let n = 0;
-      for (let s = 9; s < L - 8; s += 5.4, n++) { const x = ax + dx * s, z = az + dz * s;
-        if (n % 6 === 1) { prop('lamp', x, CURB, z, a); W.lampPos.push([x + Math.sin(a) * 2.4, 7, z + Math.cos(a) * 2.4]); cirCol(x, z, .14); prop('pool', x + Math.sin(a) * 2.6, CURB + .03, z + Math.cos(a) * 2.6, 0, 1); }
+      for (let s = 9; s < L - 8; s += 5.4, n++) { const x = ax + dx * s, z = az + dz * s; mute = clear && a === 0 && clear.some(([p, q]) => x > p && x < q) ? 1 : 0;
+        if (n % 6 === 1) { prop('lamp', x, CURB, z, a); if (!mute) W.lampPos.push([x + Math.sin(a) * 2.4, 7, z + Math.cos(a) * 2.4]); cirCol(x, z, .14); prop('pool', x + Math.sin(a) * 2.6, CURB + .03, z + Math.cos(a) * 2.6, 0, 1); }
         else if (n % 2 === 0 && D !== 'indus' && D !== 'port' && R() < (D === 'north' ? .95 : D === 'ghetto' ? .35 : .72)) { const sc = R.range(.75, 1.2); if (D === 'beach') { prop('palmT', x, CURB, z, R() * 7, sc); prop('palmL', x, CURB, z, R() * 7, sc); } else R() < .68 ? tree('C', x, CURB, z, sc * .95 + .1) : tree('A', x, CURB, z, sc * .9 + .1); cirCol(x, z, .22); prop('pit', x, CURB + .01, z); }
         else if (R() < .3) { const u = R(), X = x - Math.sin(a) * 1.4, Z = z - Math.cos(a) * 1.4; if (u < .3) prop('bench', X, CURB, Z, a); else if (u < .5) prop('bin', X, CURB, Z, a + R()); else if (u < .62) prop('hydrant', x, CURB, z, a); else if (u < .74) prop('util' + R.int(1, 2), X, CURB, Z, a); else if (u < .9 && (D === 'mid' || D === 'north' || D === 'down')) prop('planter', X, CURB, Z, a, 1.7); else if (D === 'ghetto' || D === 'indus') prop('trash', X, CURB, Z, a + R()); } 
-        if (n % 3 === 2 && R() < .5 && L > 60) W.parked.push([x + Math.sin(a) * 2.3, z + Math.cos(a) * 2.3, a + Math.PI / 2 + (R() < .5 ? 0 : 0), D]); } };
+        if (n % 3 === 2 && R() < .5 && L > 60 && !mute) W.parked.push([x + Math.sin(a) * 2.3, z + Math.cos(a) * 2.3, a + Math.PI / 2 + (R() < .5 ? 0 : 0), D]); else if (mute) mute = 0; } mute = 0; };
     const o = 1.1; run(x0 + o, z1 - o, x1 - o, z1 - o, 0); run(x1 - o, z1 - o, x1 - o, z0 + o, Math.PI / 2); run(x1 - o, z0 + o, x0 + o, z0 + o, Math.PI); run(x0 + o, z0 + o, x0 + o, z1 - o, -Math.PI / 2);
   }
   STY = {
@@ -303,18 +307,18 @@ export function createWorld(scene, M, Q, progress) {
     });
     // لبه‌ی طبقه‌ی همکف
     if (ty !== 'metal') G('marble', cx, cz).box(x0 - .18, G0 - .1, z0 - .18, x1 + .18, G0 + .22, z1 + .18, 0xe8e2d6, 5);
-    const body = (a0, b0, a1, b1, y0, fls, k1 = 1) => { faces(a0, b0, a1, b1, (ax, az, bx, bz, L) => { const n = Math.max(1, Math.round(L / 3.5)); G(ty, cx, cz).wall(ax, az, bx, bz, y0, y0 + fls * FH, [uo, vo, uo + n / 4, vo + fls / 4], col, y0 < 6 ? .86 : 1, k1); }); const Y = y0 + fls * FH; G('roof', cx, cz).flat(a0, b0, a1, b1, Y, 6, 0xffffff); const pc = ty === 'glass' || ty === 'bronze' ? 0x6b7074 : 0xd9d0c0, ph = .95; G('marble', cx, cz).box(a0 - .12, Y - .25, b0 - .12, a1 + .12, Y + ph, b0 + .22, pc, 5).box(a0 - .12, Y - .25, b1 - .22, a1 + .12, Y + ph, b1 + .12, pc, 5).box(a0 - .12, Y - .25, b0 + .22, a0 + .22, Y + ph, b1 - .22, pc, 5).box(a1 - .22, Y - .25, b0 + .22, a1 + .12, Y + ph, b1 - .22, pc, 5); return Y; };
+    const body = (a0, b0, a1, b1, y0, fls, k1 = 1) => { faces(a0, b0, a1, b1, (ax, az, bx, bz, L) => { const n = Math.max(1, Math.round(L / 3.5)); G(ty, cx, cz).wall(ax, az, bx, bz, y0, y0 + fls * FH, [uo, vo, uo + n / 4, vo + fls / 4], col, y0 < 6 ? .86 : 1, k1); }); const Y = y0 + fls * FH; G('roof', cx, cz).flat(a0, b0, a1, b1, Y, 6, 0xffffff); const pc = ty === 'glass' || ty === 'bronze' ? 0x6b7074 : 0xd9d0c0, ph = force?.bare ? .3 : .95; G('marble', cx, cz).box(a0 - .12, Y - .25, b0 - .12, a1 + .12, Y + ph, b0 + .22, pc, 5).box(a0 - .12, Y - .25, b1 - .22, a1 + .12, Y + ph, b1 + .12, pc, 5).box(a0 - .12, Y - .25, b0 + .22, a0 + .22, Y + ph, b1 - .22, pc, 5).box(a1 - .22, Y - .25, b0 + .22, a1 + .12, Y + ph, b1 - .22, pc, 5); return Y; };
     let Y, a0 = x0, b0 = z0, a1 = x1, b1 = z1;
-    if (D === 'down' && fl > 12 && w > 20 && d > 20) { const p = R.int(2, 4), i1 = R.range(2, 4); body(x0, z0, x1, z1, G0, p); a0 += i1; b0 += i1; a1 -= i1; b1 -= i1; const m = Math.round((fl - p) * R.range(.6, .8)); Y = body(a0, b0, a1, b1, G0 + p * FH, m); if (fl - p - m > 1) { const q = R.range(2, 4); a0 += q; b0 += q; a1 -= q; b1 -= q; Y = body(a0, b0, a1, b1, Y, fl - p - m); } if (R() < .5) { prop('mast', (a0 + a1) / 2, Y, (b0 + b1) / 2, 0, R.range(.8, 1.6)); } }
+    if (!force?.bare && D === 'down' && fl > 12 && w > 20 && d > 20) { const p = R.int(2, 4), i1 = R.range(2, 4); body(x0, z0, x1, z1, G0, p); a0 += i1; b0 += i1; a1 -= i1; b1 -= i1; const m = Math.round((fl - p) * R.range(.6, .8)); Y = body(a0, b0, a1, b1, G0 + p * FH, m); if (fl - p - m > 1) { const q = R.range(2, 4); a0 += q; b0 += q; a1 -= q; b1 -= q; Y = body(a0, b0, a1, b1, Y, fl - p - m); } if (R() < .5) { prop('mast', (a0 + a1) / 2, Y, (b0 + b1) / 2, 0, R.range(.8, 1.6)); } }
     else Y = body(x0, z0, x1, z1, G0, fl);
-    hall ? boxCol(x0, z0, x1, z1, top + 1 - G0, G0 - .1) : boxCol(x0, z0, x1, z1, top + 1);
+    hall ? boxCol(x0, z0, x1, z1, top + 1 - G0, G0 - .1) : boxCol(x0, z0, x1, z1, force?.bare ? top - .1 : top + 1); if (force?.bare) return;
     // بام
     const rw = a1 - a0, rd = b1 - b0; if (ty !== 'metal') { const hx = a0 + rw * R.range(.3, .5), hz = b0 + rd * .5; G('marble', cx, cz).box(hx, Y, hz - 1.6, hx + 3.4, Y + 2.7, hz + 1.6, 0xcfc6b5, 5); for (let k = 0; k < Math.min(5, 1 + rw / 8); k++) { const px = R.range(a0 + 1.6, a1 - 1.6), pz = R.range(b0 + 1.6, b1 - 1.6); if (px > hx - 1.5 && px < hx + 5 && Math.abs(pz - hz) < 3) continue; prop(R.pick(D === 'down' ? ['chiller', 'chiller', 'cooler'] : ['tank', 'cooler', 'cooler', 'dish', 'tank']), px, Y, pz, R.pick([0, 1.57, 3.14])); } } else { prop('vent', cx - 4, Y, cz); prop('vent', cx + 5, Y, cz); }
     // بالکن و کولر گازی
     if (['cream', 'ybrick', 'stone', 'plaster'].includes(ty) && fl > 1 && fl < 14) { const alt = R() < .6; faces(x0, z0, x1, z1, (ax, az, bx, bz, L, dir) => { if (dir !== face && R() < .55) return; const n = Math.max(1, Math.round(L / 3.5)), an = { s: 0, e: Math.PI / 2, n: Math.PI, w: -Math.PI / 2 }[dir]; for (let f = 0; f < fl; f++) for (let k = 0; k < n; k++) { const t = (k + .5) / n, X = lerp(ax, bx, t), Z = lerp(az, bz, t), y = G0 + f * FH; if (alt && dir === face && k % 3 === 1 && n > 2) prop('balcony', X, y + .05, Z, an, 1); else if (hash2(X * 3, Z * 7 + f) < .13) prop('ac', X + (bx - ax) / L * 1.35, y + 1, Z + (bz - az) / L * 1.35, an); } }); }
   }
   const poi = (id, name, x, z, icon, o = {}) => W.pois[id] = { id, name, x, z, icon, ...o };
-  function sign(text, x, y, z, a, w, h, bg, fg, border) { const m = new T.MeshStandardMaterial({ map: signTexture(text, bg, fg, 512, Math.max(32, Math.round(512 * h / w)), border), roughness: .4 }); m.emissive.set(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = .15; const o = new T.Mesh(new T.PlaneGeometry(w, h), m); o.position.set(x, y, z); o.rotation.y = a; scene.add(o); W.chunks.push(o); o.userData.far = 220; (W.signs ||= []).push(m); G('prop', x, z).rbox(x - Math.sin(a) * .1, y - h / 2 - .08, z - Math.cos(a) * .1, w + .16, h + .16, .14, a, 0x2b2d30); return o; }
+  function sign(text, x, y, z, a, w, h, bg, fg, border) { if (dry) return; const m = new T.MeshStandardMaterial({ map: signTexture(text, bg, fg, 512, Math.max(32, Math.round(512 * h / w)), border), roughness: .4 }); m.emissive.set(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = .15; const o = new T.Mesh(new T.PlaneGeometry(w, h), m); o.position.set(x, y, z); o.rotation.y = a; scene.add(o); W.chunks.push(o); o.userData.far = 220; (W.signs ||= []).push(m); G('prop', x, z).rbox(x - Math.sin(a) * .1, y - h / 2 - .08, z - Math.cos(a) * .1, w + .16, h + .16, .14, a, 0x2b2d30); return o; }
 
   // ───── مکان‌های ویژه ─────
   function flat(m, x0, z0, x1, z1, s) { G(m, (x0 + x1) / 2, (z0 + z1) / 2).flat(x0, z0, x1, z1, CURB + .02, s); }
@@ -402,7 +406,6 @@ export function createWorld(scene, M, Q, progress) {
 
   function buildPOIs() {
     const side = (i, j, s, t = .5) => { const x0 = XS[i] + hwX(i), x1 = XS[i + 1] - hwX(i + 1), z0 = ZS[j] + hwZ(j), z1 = ZS[j + 1] - hwZ(j + 1); return s === 's' ? [lerp(x0, x1, t), z1 - 2.6] : s === 'n' ? [lerp(x0, x1, t), z0 + 2.6] : s === 'e' ? [x1 - 2.6, lerp(z0, z1, t)] : [x0 + 2.6, lerp(z0, z1, t)]; };
-    poi('house0', 'Otagh Payin Shahr', ...side(3, 7, 's', .3), '🏠', { kind: 'house', svc: 'house', price: 18e6, tier: 0 }); poi('house1', 'Aparteman Shahrara', ...side(3, 3, 's', .5), '🏠', { kind: 'house', svc: 'house', price: 95e6, tier: 1 }); poi('house2', 'Suite Saheli', ...side(6, 10, 's', .5), '🏠', { kind: 'house', svc: 'house', price: 240e6, tier: 2 }); poi('house3', 'Penthouse Markaz-e Shahr', ...side(8, 5, 'w', .5), '🏠', { kind: 'house', svc: 'house', price: 650e6, tier: 3 });
     buildFarm(); buildStops();
   }
 

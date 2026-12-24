@@ -57,7 +57,8 @@ button,input{font:600 14px Vazirmatn,sans-serif;color:inherit;border:0;margin:0}
 /* چت */
 #chat{position:fixed;inset:auto 0 0;z-index:3;background:#0a0d18f2;padding:6px calc(10px + var(--r)) calc(6px + var(--b)) calc(10px + var(--l))}#chat form{display:flex;gap:5px;direction:ltr}#chat form button{width:42px;height:42px;background:#ffffff12;border-radius:6px;font-weight:800;display:grid;place-items:center;font-size:16px;flex:none}#ci{flex:1;min-width:0;height:42px;background:#00000059;border-radius:6px;padding:0 12px;font-size:16px;user-select:text;-webkit-user-select:text;unicode-bidi:plaintext;text-align:start;direction:rtl}#ci:focus{outline:1px solid #ffffff40}#csend{width:74px!important;background:var(--blue)!important;font-size:14px!important}
 #chat.tp{inset:0 0 auto;padding-top:calc(6px + var(--t))}#sug{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;direction:ltr;padding-bottom:6px;touch-action:pan-x}#sug button{flex:none;height:38px;padding:0 12px;background:#ffffff12;border-radius:6px;font-size:13px;display:flex;gap:8px;align-items:center;touch-action:pan-x}#sug b{color:var(--amber);font-weight:800;direction:ltr}#sug span{color:#c3c8da;font-weight:500;direction:rtl}
-.typing #stick,.typing .rd,.typing #act,.typing #speed,.typing #brand{visibility:hidden}
+#hbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + var(--b));display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:max-content;max-width:calc(100vw - 400px)}#hbar[hidden],#hbar [hidden]{display:none}#hbar span{flex:1 0 100%;text-align:center;font-size:13px;font-weight:700;text-shadow:0 1px 3px #000}#hbar button{height:44px;padding:0 13px;border-radius:8px;background:#070a16d9;border:1.5px solid #ffffff73;font-size:14px;font-weight:700;white-space:nowrap}#hbar .ok{border-color:var(--amber);color:#ffd79c}#hbar .no{opacity:.45}.arr #act,.arr #brand,.arr #place{visibility:hidden}
+.typing #hbar,.typing #stick,.typing .rd,.typing #act,.typing #speed,.typing #brand{visibility:hidden}
 
 /* پنجره‌ها */
 dialog{border:0;color:var(--ink);background:none;padding:0;max-width:none;max-height:none}dialog::backdrop{background:#04061080}
@@ -101,6 +102,8 @@ dialog{border:0;color:var(--ink);background:none;padding:0;max-width:none;max-he
 <link rel="modulepreload" href="./src/carkit.js">
 <link rel="modulepreload" href="./src/carlist.js">
 <link rel="modulepreload" href="./src/crew.js">
+<link rel="modulepreload" href="./src/homes.js">
+<link rel="modulepreload" href="./src/home.js">
 <link rel="modulepreload" href="./src/drive.js">
 <link rel="modulepreload" href="./src/fast.js">
 <link rel="modulepreload" href="./src/geo.js">

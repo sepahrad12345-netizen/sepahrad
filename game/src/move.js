@@ -5,7 +5,7 @@ const GR = 15, JUMP = 5.4, sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2
 export function makeMover({ P, W, hero, thud }) {
   let v = null, B = null, body = null, saved = [], amt = 0, land = 0, sw = 0; const X = new T.Vector3(1, 0, 0), q = new T.Quaternion(), pq = new T.Quaternion(), hq = new T.Quaternion(), r = new T.Quaternion();
   // بلندترین سطحی که زیر پاست: زمین، یا لبه‌ی جعبه‌ای که از ارتفاع فعلی پایین‌تر است
-  const floor = (x, z, y, pad = .12) => { let g = W.ground(x, z); for (const c of W.nearColliders(x, z)) { const t = c.y + c.h; if (t <= y + .3 && t > g && (c.r ? c.r > .35 && Math.hypot(x - c.x, z - c.z) < c.r + pad : x > c.x0 - pad && x < c.x1 + pad && z > c.z0 - pad && z < c.z1 + pad)) g = t; } return g; };
+  const floor = (x, z, y, pad = .12) => { let g = W.ground(x, z); for (const c of W.nearColliders(x, z)) { const t = c.y + c.h; if (!c.off && t <= y + (c.s || .3) && t > g && (c.r ? c.r > .35 && Math.hypot(x - c.x, z - c.z) < c.r + pad : x > c.x0 - pad && x < c.x1 + pad && z > c.z0 - pad && z < c.z1 + pad)) g = t; } return g; };
   const m = { get busy() { return !!v; }, get air() { return !!P.air || !!v; }, floor,
     jump() {
       if (P.air && P.tryChute?.()) return 'chute'; if (v || P.air || P.car || P.ride || P.swim) return false; const s = Math.sin(P.h), c = Math.cos(P.h), hit = Math.min(W.ray(P.x, P.y + .45, P.z, s, 0, c, 1.35), W.ray(P.x, P.y + .85, P.z, s, 0, c, 1.35));
