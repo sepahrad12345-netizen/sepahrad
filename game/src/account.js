@@ -12,10 +12,16 @@ async function hash(u, p, salt) {
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: Uint8Array.from(salt.match(/../g), x => parseInt(x, 16)), iterations: 300000 }, k, 256));
 }
 const enter = u => { cur = u; const a = all[u]; SET.name = a.name; SET.age = a.age; SET.reg = a.reg; SET.no = a.no; SET.last = u; saveSet(); }, card = () => ({ reg: Date.now(), no: 1e7 + Math.random() * 9e7 | 0 });
+// کلید امضای رئیس از خود رمز ساخته می‌شود و جایی ذخیره نمی‌شود؛ اینجا فقط نیمه‌ی عمومی‌اش هست
+export const BOSSKEY = { x: '46DWmdj1TKLTtmkKi3BioCwaMXOtw7DyiAAJvmhULKg', y: 'f8cuLAyLLzFnhZszPEffQdzvgFW0qtO6uJP0MTJNsYQ' }; let bossK = null; export const signer = () => bossK;
+async function makeKey(u, p) {
+  const n = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n, h = await hash('sign\0' + u, p, '0867008e259309fd71be37ede1c70f5e'), d = ((BigInt('0x' + h) % (n - 1n)) + 1n).toString(16).padStart(64, '0'), b = btoa(String.fromCharCode(...d.match(/../g).map(x => parseInt(x, 16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', ...BOSSKEY, d: b }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+}
 export async function login(u, p) {
   if (own(u) && !all[u].vip) { if (await hash(u, p, all[u].salt) !== all[u].hash) return false; vip = false; enter(u); return true; }
   if (await hash(u, p, SALT) !== HASH) return false;
-  if (!own(u)) { all[u] = { vip: 1, name: 'Raees Negin Shahr', age: 0, ...card() }; put(); } vip = true; enter(u); return true;
+  if (!own(u)) { all[u] = { vip: 1, name: 'Raees Negin Shahr', age: 0, ...card() }; put(); } vip = true; bossK = makeKey(u, p); bossK.catch(() => {}); enter(u); return true;
 }
 export async function signup(u, p, name, age) {
   const salt = hex(crypto.getRandomValues(new Uint8Array(16))), first = !Object.values(all).some(a => !a.vip); all[u] = { salt, hash: await hash(u, p, salt), name, age, ...card() }; const ok = put();

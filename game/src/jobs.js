@@ -108,5 +108,5 @@ export function makeJobs(X) {
     if (job?.car?.bl) { const on = time * 5 % 2 < 1; job.car.bl[0].material.emissiveIntensity = on ? 4 : .1; job.car.bl[1].material.emissiveIntensity = on ? .1 : 4; }
   }
   function pose() { if (P.car || P.air || !inHand && !acting) return; const w = acting && !inHand ? .75 + Math.sin(time * 9) * .25 : 1; for (const [b, q] of arms) b.quaternion.slerp(q, w); }
-  const J2 = { S, save, load: () => { restore(); dress(); }, spend, reward, reskin: c => { arms = armsOf(c); dress(); }, JOBS, topper, guide, update, pose, end, begin, open, pois, setGps, toman, goal, col, get job() { return job; }, get step() { return step; }, get act() { return act; }, get prog() { return prog; }, get path() { return path; } }; return J2;
+  const J2 = { dress: () => dress(), S, save, load: () => { restore(); dress(); }, spend, reward, reskin: c => { arms = armsOf(c); dress(); }, JOBS, topper, guide, update, pose, end, begin, open, pois, setGps, toman, goal, col, get job() { return job; }, get step() { return step; }, get act() { return act; }, get prog() { return prog; }, get path() { return path; } }; return J2;
 }

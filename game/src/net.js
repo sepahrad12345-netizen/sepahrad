@@ -7,20 +7,20 @@ import { SEATS } from './seats.js';
 import { Rig, Rider, loadGait } from './gait.js';
 const num = (v, a, b, d = 0) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : d, str = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').slice(0, n) : '', hexc = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null, r2 = v => Math.round(v * 100) / 100;
 export const PUNCHLV = 5;
-const KIND = { say: 'say', me: 'me', ooc: 'info' };
+const KIND = { say: 'say', me: 'me', ooc: 'info', g: 'g' };
 export function makeNet(X) {
   const { sc, P, cars, cam, low } = X, R = new Map(), most = () => low ? 6 : [14, 9, 6][X.lite()], FAR = 260; let room = null, on = false, live = false, sendT = 0, lastS = '', chat = [], myId = '', kicks = [], acks = []; const pend = new Map(), done = new Set(); let seq = Date.now() % 1e6 * 1000 | 0, ownTime = false, pun = [0, '', 1], hurt = 0;
   const seatsOf = c => c.group === 'sport' || c.group === 'work' || c.bike || c.id === 'gullwing' ? 1 : 3; // جای مسافر، بدون راننده
   const st = { get online() { return live; }, get count() { return R.size + 1; }, all: () => [...R.values()].filter(o => o.n), get me() { return myId; }, get onlineWith() { return st.all().length; } };
   // ───── فرستادن ─────
-  const me = () => { const c = P.car, w = c || cars.filter(o => o.brought && !o.net).at(-1), d = { n: X.name(), s: X.skin().id, l: X.S().lv, e: X.emo() || null, h: ownTime ? null : r2(X.hour()), p: c ? [r2(c.x), r2(c.z), r2(c.y), r2(c.h % (Math.PI * 2)), r2(c.vx), r2(c.vz), r2(c.vf), r2(c.steer)] : [r2(P.x), r2(P.z), r2(P.y), r2(P.h % (Math.PI * 2)), r2(P.v)], c: w ? { i: w.c.id, col: w.paint ? '#' + w.paint.color.getHexString() : null, l: c && X.lights() ? 1 : 0, ne: w.neon || null, k: w.lock ? 1 : 0, q: c ? null : [r2(w.x), r2(w.z), r2(w.h % (Math.PI * 2))] } : null, t: X.S().shirt, r: P.ride ? { of: P.ride.of, s: P.ride.s, t: P.ride.t } : null, x: kicks, g: [...pend].map(([id, a]) => [id, a.to, a.n]), a: acks, u: pun, w: hurt, ...X.meet() }; return d; };
+  const me = () => { const c = P.car, w = c || cars.filter(o => o.brought && !o.net).at(-1), d = { n: X.name(), s: X.skin().id, l: X.S().lv, e: X.emo() || null, h: ownTime ? null : r2(X.hour()), p: c ? [r2(c.x), r2(c.z), r2(c.y), r2(c.h % (Math.PI * 2)), r2(c.vx), r2(c.vz), r2(c.vf), r2(c.steer)] : [r2(P.x), r2(P.z), r2(P.y), r2(P.h % (Math.PI * 2)), r2(P.v)], c: w ? { i: w.c.id, col: w.paint ? '#' + w.paint.color.getHexString() : null, l: c && X.lights() ? 1 : 0, ne: w.neon || null, k: w.lock ? 1 : 0, q: c ? null : [r2(w.x), r2(w.z), r2(w.h % (Math.PI * 2))] } : null, t: X.S().shirt, r: P.ride ? { of: P.ride.of, s: P.ride.s, t: P.ride.t } : null, x: kicks, g: [...pend].map(([id, a]) => a.tag ? [id, a.to, a.n, a.tag] : [id, a.to, a.n]), a: acks, u: pun, w: hurt, ...X.meet() }; return d; };
   function send(dt) { sendT -= dt; if (sendT > 0 || !room || !on) return; const d = me(), mv = P.car ? Math.abs(P.car.vf) > .1 : P.v > .1; const h = d.h; d.h = null; const k = JSON.stringify(d); d.h = h; if (k === lastS && (send.n = (send.n || 0) + 1) < 100) return; send.n = 0; lastS = k; sendT = mv ? .09 : .2; room.presence(d).catch(() => {}); }
-  st.chat = (text, kind = 'say') => { if (!room) return; chat = [...chat, [++seq, kind, String(text).slice(0, 160)]].slice(-4); room.presence({ m: chat }).catch(() => {}); };
-  st.enter = () => { on = true; };
+  st.chat = (text, kind = 'say') => { if (!room || X.muted()) return; chat = [...chat, [++seq, kind, String(text).slice(0, 160)]].slice(-4); room.presence({ m: chat }).catch(() => {}); };
+  st.enter = () => { on = true; }; st.leave = () => { on = false; room?.presence({ n: null }).catch(() => {}); };
   st.ownTime = () => { ownTime = true; };
   // ───── گرفتن ─────
   function take(p) {
-    const d = p.presence; if (p.sameTab || p.kind !== 'viewer' || !d || typeof d.n !== 'string' || !Array.isArray(d.p)) return; let o = R.get(p.peer), fresh = !o;
+    const d = p.presence; if (p.sameTab || p.kind !== 'viewer' || !d || typeof d.n !== 'string' || !Array.isArray(d.p)) return; if (X.out(p.peer)) { if (R.has(p.peer)) lose(p.peer); return; } let o = R.get(p.peer), fresh = !o;
     if (fresh) { if (R.size >= 60) return; o = { id: p.peer, seen: 0, x: num(d.p[0], -4000, 4000), z: num(d.p[1], -4000, 4000), y: num(d.p[2], -5, 200), h: num(d.p[3], -7, 7), v: 0, tag: null }; R.set(p.peer, o); }
     if (o.raw === d) return; o.raw = d; o.n = str(d.n, 26).trim() || 'شهروند'; o.s = X.SKINS.some(k => k.id === d.s) ? d.s : 'hero'; o.lv = num(d.l, 1, 999, 1) | 0; o.e = str(d.e, 24) || null; o.shirt = hexc(d.t); o.hr = typeof d.h === 'number' && d.h >= 0 && d.h < 24 ? d.h : null; o.hrAt = performance.now();
     const a = d.p, c = d.c && typeof d.c === 'object' && X.ALL.some(k => k.id === d.c.i) ? d.c : null; let car = c && !Array.isArray(c.q) ? 1 : 0; o.T = { at: performance.now(), x: num(a[0], -4000, 4000, o.x), z: num(a[1], -4000, 4000, o.z), y: num(a[2], -5, 200, o.y), h: num(a[3], -7, 7, o.h), vx: car ? num(a[4], -95, 95) : Math.sin(num(a[3], -7, 7)) * num(a[4], 0, 7), vz: car ? num(a[5], -95, 95) : Math.cos(num(a[3], -7, 7)) * num(a[4], 0, 7), v: car ? num(a[6], -95, 95) : num(a[4], 0, 7), st: num(a[7], -.7, .7) };
@@ -28,16 +28,16 @@ export function makeNet(X) {
     const rd = d.r && typeof d.r === 'object' && typeof d.r.of === 'string' && Number.isInteger(d.r.s) && d.r.s > 0 && d.r.s < 4 ? { of: d.r.of.slice(0, 64), s: d.r.s } : null; if (o.ride?.of !== rd?.of && myId) { if (rd?.of === myId) X.log(`${o.n} سوار ماشینت شد.`, 'info', 'ماشین:'); else if (o.ride?.of === myId) X.log(`${o.n} پیاده شد.`, 'info', 'ماشین:'); } o.ride = rd;
     o.kicks = Array.isArray(d.x) ? d.x.slice(-6) : []; o.gives = Array.isArray(d.g) ? d.g.slice(-6) : []; o.acks = Array.isArray(d.a) ? d.a.slice(-16) : [];
     const u = Array.isArray(d.u) && Number.isInteger(d.u[0]) ? d.u : null; if (u && u[0] !== o.us) { if (o.us !== undefined && u[0]) { o.pt = 0; o.ps = u[2] === -1 ? -1 : 1; const t = performance.now(); if (u[1] && u[1] === myId && o.lv >= PUNCHLV && t - (o.hitAt || 0) > 380) { o.hitAt = t; if (X.hit(o)) { hurt = hurt % 1e6 + 1; sendT = 0; } } } o.us = u[0]; } const w = Number.isInteger(d.w) ? d.w : 0; if (o.ws !== undefined && w !== o.ws && w) o.ht = 0; o.ws = w;
-    o.meet = X.read(d);
+    X.read(d, o);
     const M = Array.isArray(d.m) ? d.m.slice(-4).filter(m => Array.isArray(m) && Number.isFinite(m[0]) && typeof m[2] === 'string') : []; if (fresh) { o.seen = M.reduce((a, m) => Math.max(a, m[0]), 0); X.log(`${o.n} وارد شهر شد.`, 'pay', 'آنلاین:'); }
-    for (const m of M) if (m[0] > o.seen) { o.seen = m[0]; const t = str(m[2], 160).trim(), k = KIND[m[1]]; if (!t || !k) continue; if (m[1] === 'say') X.log(t, 'say', o.n + ':'); else X.log(t, k); if (m[1] !== 'ooc') o.bub = [t, performance.now() + 6500]; }
+    for (const m of M) if (m[0] > o.seen) { o.seen = m[0]; const t = str(m[2], 160).trim(), k = KIND[m[1]]; if (!t || !k || X.silent(o)) continue; if (k === 'g') { X.heard(o, t); continue; } if (m[1] === 'say') X.log(t, 'say', o.n + ':'); else X.log(t, k); if (m[1] !== 'ooc') o.bub = [t, performance.now() + 6500]; }
   }
   // ───── پول دادن: فرستنده کم می‌کند، گیرنده یک بار برمی‌دارد و رسید می‌دهد؛ بی‌رسید پول برمی‌گردد ─────
   function deals() {
-    const now = performance.now(); for (const o of R.values()) for (const g of o.gives || []) { if (!Array.isArray(g) || g[1] !== myId || !Number.isInteger(g[0]) || !Number.isInteger(g[2]) || g[2] < 1 || g[2] > 999999999) continue; const k = o.id + ':' + g[0]; if (done.has(k)) continue; done.add(k); acks = [...acks, k].slice(-12); X.got(o, g[2]); }
+    const now = performance.now(); for (const o of R.values()) for (const g of o.gives || []) { if (!Array.isArray(g) || g[1] !== myId || !Number.isInteger(g[0]) || !Number.isInteger(g[2]) || g[2] < 1 || g[2] > 999999999) continue; const k = o.id + ':' + g[0]; if (done.has(k)) continue; if (g[3] !== undefined && !X.deal(o, g[3], g[2])) continue; done.add(k); acks = [...acks, k].slice(-12); X.got(o, g[2]); }
     for (const [id, a] of [...pend]) { const o = R.get(a.to); if (o?.acks?.includes(myId + ':' + id)) { pend.delete(id); X.paid(a, true); } else if (!o || now - a.at > 20000) { pend.delete(id); X.paid(a, false); } }
   }
-  st.give = (o, n) => { if (!live || !R.has(o.id) || pend.size >= 4) return false; pend.set(++seq, { to: o.id, name: o.n, n, at: performance.now() }); sendT = 0; return true; };
+  st.give = (o, n, tag) => { if (!live || !R.has(o.id) || pend.size >= 4) return false; pend.set(++seq, { to: o.id, name: o.n, n, tag, at: performance.now() }); sendT = 0; return true; };
   st.punch = (id, s) => { pun = [pun[0] % 1e6 + 1, id, s]; sendT = 0; };
   // جای خالی کنار آدم‌ها: بدن‌ها از هم رد نمی‌شوند
   st.walkers = () => { const l = []; for (const o of R.values()) if (o.n && !o.ride && (!o.car || o.car.q) && o.d < 40) l.push(o); return l; };
@@ -87,7 +87,7 @@ export function makeNet(X) {
     for (const o of R.values()) {
       if (!o.tag) { o.tag = document.createElement('div'); o.tag.className = 'pl'; o.tag.append(document.createElement('p'), document.createElement('b'), document.createElement('small')); X.box.append(o.tag); }
       const y = o.y + (o.k && o.car && !o.car.q ? o.k.H + .35 : o.ride ? 1.75 + o.ride.s * .28 : 2.02); v3.set(o.x, y, o.z); if (chk) { v3.sub(c); const l = v3.length(); v3.divideScalar(l); o.see = o.d < 70 && X.W().ray(c.x, c.y, c.z, v3.x, v3.y, v3.z, l) > l - 1; v3.set(o.x, y, o.z); } v3.project(cam); const ok = o.see && v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.1; o.tag.hidden = !ok; if (!ok) continue;
-      const b = o.bub && now < o.bub[1] ? o.bub[0] : '', k = o.n + '|' + o.lv + '|' + b; if (o.tk !== k) { o.tk = k; const [p, n, s] = o.tag.children; p.textContent = b; p.hidden = !b; n.textContent = o.n; s.textContent = 'لول ' + X.fa(o.lv); } o.tag.style.transform = `translate(${((v3.x + 1) * w / 2).toFixed(1)}px,${((1 - v3.y) * h / 2).toFixed(1)}px) translate(-50%,-100%)`;
+      const b = o.bub && now < o.bub[1] ? o.bub[0] : '', g = o.crew?.gg, k = o.n + '|' + o.lv + '|' + b + '|' + (g ? g.n + g.c : '') + (o.isBoss ? 1 : 0); if (o.tk !== k) { o.tk = k; const [p, n, s] = o.tag.children; p.textContent = b; p.hidden = !b; n.textContent = o.n; n.style.color = o.isBoss ? '#ffc04d' : g?.c || ''; s.textContent = (o.isBoss ? 'رئیس شهر' : 'لول ' + X.fa(o.lv)) + (g ? '، گروه ' + g.n : ''); } o.tag.style.transform = `translate(${((v3.x + 1) * w / 2).toFixed(1)}px,${((1 - v3.y) * h / 2).toFixed(1)}px) translate(-50%,-100%)`;
     }
   };
   return st;
