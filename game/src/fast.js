@@ -71,13 +71,41 @@ mediump float g=vE.z<-.5?(-vE.z-1.)*.5*t.a:vE.z<1.5?vE.z:uWet*.55*n.y; if(g>.02+
 done(o,1.); }`;
 export const CUT = [4, 2.6, 1.7, 1, .5, .34, .24, .17, .12, .08, .05]; // پهنای مثلث به متر
 export const cityMat = (k = 'city', o = {}) => base(o, { uTx: v(TX[k]) }, cityVS, cityFS);
+// هر تکه‌ی شهر به خانه‌های ۴۰ متری و شش جهت تقسیم می‌شود تا پشت دیوارها، بیرون دید و ریزه‌های زیر یک پیکسل اصلاً به کارت گرافیک نرسند
+const CS = 40, NB = 12, reg = [];
+function split(P, I, bk) {
+  const K = I.length / 3, id = new Uint32Array(K), M = new Map(), L = [];
+  for (let t = 0; t < K; t++) { const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    const d = nx > .9999 ? 0 : nx < -.9999 ? 1 : nz > .9999 ? 2 : nz < -.9999 ? 3 : ny > .9999 ? 4 : ny < -.9999 ? 5 : 6, gx = Math.floor((P[a] + P[b] + P[c]) / 3 / CS), gz = Math.floor((P[a + 2] + P[b + 2] + P[c + 2]) / 3 / CS), k = gx * 8192 + gz;
+    let e = M.get(k); if (!e) { M.set(k, e = { i: L.length, n: new Uint32Array(7 * NB), at: null, lim: [9e9, -9e9, 9e9, -9e9, 9e9, -9e9, 0], x0: 9e9, x1: -9e9, y0: 9e9, y1: -9e9, z0: 9e9, z1: -9e9 }); L.push(e); } id[t] = e.i * 7 * NB + d * NB + bk[t]; e.n[d * NB + bk[t]]++;
+    for (const j of [a, b, c]) { const x = P[j], y = P[j + 1], z = P[j + 2]; if (x < e.x0) e.x0 = x; if (x > e.x1) e.x1 = x; if (y < e.y0) e.y0 = y; if (y > e.y1) e.y1 = y; if (z < e.z0) e.z0 = z; if (z > e.z1) e.z1 = z; }
+    const m = e.lim; if (d === 0) m[0] = Math.min(m[0], P[a]); else if (d === 1) m[1] = Math.max(m[1], P[a]); else if (d === 2) m[2] = Math.min(m[2], P[a + 2]); else if (d === 3) m[3] = Math.max(m[3], P[a + 2]); else if (d === 4) m[4] = Math.min(m[4], P[a + 1]); else if (d === 5) m[5] = Math.max(m[5], P[a + 1]); }
+  let s = 0; for (const e of L) { e.at = new Uint32Array(7 * NB + 1); for (let q = 0; q < 7 * NB; q++) { e.at[q] = s; s += e.n[q] * 3; } e.at[7 * NB] = s; e.n = e.at.slice(); e.x = (e.x0 + e.x1) / 2; e.z = (e.z0 + e.z1) / 2; e.r = Math.hypot(e.x1 - e.x0, e.z1 - e.z0) / 2; e.R = Math.hypot(e.r, (e.y1 - e.y0) / 2); }
+  const J = new I.constructor(I.length); for (let t = 0; t < K; t++) { const e = L[id[t] / (7 * NB) | 0], q = id[t] % (7 * NB), o = e.n[q]; J[o] = I[t * 3]; J[o + 1] = I[t * 3 + 1]; J[o + 2] = I[t * 3 + 2]; e.n[q] += 3; } for (const e of L) e.n = null; I.set(J); return { L, all: J };
+}
+// C.was: همان بازه‌هایی که الان در بافر است؛ مقایسه دقیق است، نه با درهم‌سازی
+const setIx = (g, C, all, R, n) => { const o = C.was; if (o && o.length === n) { let i = 0; while (i < n && o[i] === R[i]) i++; if (i === n) return; } C.was = R.slice(0, n); const ix = g.index; let w = 0; for (let i = 0; i < n; i += 2) { ix.array.set(all.subarray(R[i], R[i + 1]), w); w += R[i + 1] - R[i]; } ix.clearUpdateRanges(); if (w) { ix.addUpdateRange(0, w); ix.needsUpdate = true; } g.setDrawRange(0, w); };
+const RB = new Uint32Array(20000);
+// بخش‌های دیدنی یک تکه. see(cell): فاصله‌ی افقی، یا منفی اگر دیده نمی‌شود
+export function pick(g, p, see, px, big, M = 0) {
+  const C = g.userData.cells, R = RB; let n = 0; for (const e of C.L) { const dist = see(e); if (dist < 0) continue; const w = dist * px; let i = 0; while (i < CUT.length && CUT[i] > (CUT[i] > 1 ? big ? 0 : w * .6 : w)) i++; const m = e.lim;
+    for (let d = 0; d < 7; d++) { if (d === 0 ? p.x + M <= m[0] : d === 1 ? p.x - M >= m[1] : d === 2 ? p.z + M <= m[2] : d === 3 ? p.z - M >= m[3] : d === 4 ? p.y + M <= m[4] : d === 5 ? p.y - M >= m[5] : false) continue; const a = e.at[d * NB], b = e.at[d * NB + i + 1]; if (b <= a) continue; if (n && R[n - 1] === a) R[n - 1] = b; else { R[n++] = a; R[n++] = b; } } }
+  setIx(g, C, C.all, R, n); return n > 0;
+}
+// سایه: فقط خانه‌هایی که در قاب نور می‌افتند
+function pickShadow(o) {
+  const g = o.geometry, C = g.userData.cells, V = sc2.matrixWorldInverse.elements, R = RB; let S = o.userData.sg; if (!S) { S = o.userData.sg = new T.BufferGeometry(); S.setAttribute('position', g.attributes.position); S.setAttribute('uv', g.attributes.uv); S.setIndex(new T.BufferAttribute(new C.all.constructor(C.all.length), 1).setUsage(T.DynamicDrawUsage)); }
+  let n = 0; for (const e of C.L) { const y = (e.y0 + e.y1) / 2, lx = V[0] * e.x + V[4] * y + V[8] * e.z + V[12], ly = V[1] * e.x + V[5] * y + V[9] * e.z + V[13]; if (Math.abs(lx) > SR + e.R || Math.abs(ly) > SR + e.R) continue; const a = e.at[0], b = e.at[7 * NB]; if (n && R[n - 1] === a) R[n - 1] = b; else { R[n++] = a; R[n++] = b; } }
+  setIx(S, S.userData, C.all, R, n); o.userData.sn = n;
+}
+export const caster = o => reg.push(o);
 export function cityGeo(parts) { // parts: [{ g: Geo, m: متریال راهنما }]
   let n = 0, q = 0; for (const { g } of parts) { n += g.p.length / 3; q += g.i.length; } const P = new Float32Array(n * 3), N = new Int8Array(n * 4), Q = new Float32Array(n * 2), C = new Uint8Array(n * 4), F = new Uint8Array(n * 4), I = new (n > 65535 ? Uint32Array : Uint16Array)(q); let a = 0, b = 0; const c8 = x => Math.min(255, Math.max(0, Math.round(x * 255)));
   for (const { g, m } of parts) { const s = m.userData, [rx, ry] = s.rep || [1, 1], c = m.color, k = g.p.length / 3; P.set(g.p, a * 3); for (let i = 0; i < k; i++) { const j = a + i; for (let e = 0; e < 3; e++) N[j * 4 + e] = Math.round(g.n[i * 3 + e] * 127); Q[j * 2] = g.u[i * 2] * rx; Q[j * 2 + 1] = g.u[i * 2 + 1] * ry; C[j * 4] = c8(Math.sqrt(g.c[i * 3] * c.r)); C[j * 4 + 1] = c8(Math.sqrt(g.c[i * 3 + 1] * c.g)); C[j * 4 + 2] = c8(Math.sqrt(g.c[i * 3 + 2] * c.b)); F[j * 4] = s.L ? s.L[1] : 0; F[j * 4 + 1] = s.K || 0; F[j * 4 + 2] = c8(s.gloss || 0); } for (let i = 0; i < g.i.length; i++) I[b + i] = g.i[i] + a; a += k; b += g.i.length; }
   // مثلث‌ها از درشت به ریز: از دور، ریزه‌هایی که از یک پیکسل باریک‌ترند کشیده نمی‌شوند
-  const K = I.length / 3, bk = new Uint8Array(K), cn = new Uint32Array(CUT.length + 1); for (let t = 0; t < K; t++) { const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, d = I[t * 3 + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[a], vy = P[d + 1] - P[a + 1], vz = P[d + 2] - P[a + 2], wx = vx - ux, wy = vy - uy, wz = vz - uz, h = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / Math.sqrt(Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, wx * wx + wy * wy + wz * wz, 1e-9)); let k = 0; while (k < CUT.length && h < CUT[k]) k++; bk[t] = k; cn[k]++; }
-  const at = new Uint32Array(CUT.length + 1), cut = []; for (let k = 0, s = 0; k <= CUT.length; k++) { at[k] = s; s += cn[k]; cut.push(s * 3); } const J = new I.constructor(I.length); for (let t = 0; t < K; t++) { const o = at[bk[t]]++ * 3; J[o] = I[t * 3]; J[o + 1] = I[t * 3 + 1]; J[o + 2] = I[t * 3 + 2]; } I.set(J);
-  const G = new T.BufferGeometry(); G.userData.cut = cut; G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 4, true)); G.setAttribute('uv', new T.BufferAttribute(Q, 2)); G.setAttribute('color', new T.BufferAttribute(C, 4, true)); G.setAttribute('fx', new T.BufferAttribute(F, 4)); G.setIndex(new T.BufferAttribute(I, 1)); G.computeBoundingSphere(); G.computeBoundingBox(); return G;
+  const K = I.length / 3, bk = new Uint8Array(K); for (let t = 0; t < K; t++) { const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, d = I[t * 3 + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[a], vy = P[d + 1] - P[a + 1], vz = P[d + 2] - P[a + 2], wx = vx - ux, wy = vy - uy, wz = vz - uz, h = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / Math.sqrt(Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, wx * wx + wy * wy + wz * wz, 1e-9)); let k = 0; while (k < CUT.length && h < CUT[k]) k++; bk[t] = k; }
+  const cells = split(P, I, bk);
+  const G = new T.BufferGeometry(); G.userData.cells = cells; G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 4, true)); G.setAttribute('uv', new T.BufferAttribute(Q, 2)); G.setAttribute('color', new T.BufferAttribute(C, 4, true)); G.setAttribute('fx', new T.BufferAttribute(F, 4)); G.setIndex(new T.BufferAttribute(I, 1).setUsage(T.DynamicDrawUsage)); G.computeBoundingSphere(); G.computeBoundingBox(); return G;
 }
 export const terrainMat = () => base({}, {}, `attribute vec4 wt; varying vec4 vQ; varying vec2 vU;\n${VP}\nvoid main(){ vQ=wt; vU=uv; put(modelMatrix*vec4(position,1.),normal); }`, `uniform sampler2DArray uA; varying vec4 vQ; varying vec2 vU;
 ${FP}
@@ -211,6 +239,7 @@ const mkRT = () => { const d = new T.DepthTexture(2048, 2048, T.UnsignedIntType)
 export function shadows(r, sc, x, y, z, dir) {
   const g = SR * 2 / 2048 * 4; if (!job) { x = Math.round(x / g) * g; z = Math.round(z / g) * g; const o = shadows.at, all = !o || Math.hypot(o[0] - x, o[1] - z) > 34 || Math.abs(o[2] - y) > 12; job = { x, y, z, k: 0, n: all ? 1 : G.uQ.value ? 10 : 6 }; rt2 ||= mkRT(); }
   const J = job; sc2.position.set(J.x, J.y, J.z).addScaledVector(dir, 150); sc2.lookAt(J.x, J.y, J.z); sc2.updateMatrixWorld(); sc2.updateProjectionMatrix();
+  if (!J.k) for (const o of reg) pickShadow(o);
   const bg = r.getRenderTarget(), ac = r.autoClear, au = sc.matrixWorldAutoUpdate; mode = 1; part = J.k; parts = J.n; r.autoClear = J.k === 0; sc.matrixWorldAutoUpdate = J.k === 0; r.setRenderTarget(rt2); r.render(sc, sc2); r.setRenderTarget(bg); mode = 0; parts = 1; r.autoClear = ac; sc.matrixWorldAutoUpdate = au;
   if (++J.k < J.n) return true; job = null; [rt, rt2] = [rt2, rt]; G.uSM.value.multiplyMatrices(BI, sc2.projectionMatrix).multiply(sc2.matrixWorldInverse); G.uSM.value.elements[14] -= .0011; G.uSh.value = rt.depthTexture; shadows.at = [J.x, J.z, J.y]; return false;
 }
@@ -220,5 +249,5 @@ let bl; const blank = () => { if (!bl) { const c = document.createElement('canva
 export const envAt = n => { G.uEnv.value = ENV[n > .5 ? 1 : 0] || ENV[0] || blank(); };
 // همه‌ی رسم‌ها از اینجا رد می‌شوند
 export function hook(r) {
-  const o = r.renderBufferDirect; r.renderBufferDirect = function (cam, sc, geo, m, ob, gr) { if (mode) { if (!ob.castShadow || parts > 1 && ob.id % parts !== part) return; return o.call(r, cam, sc, geo, depOf(m), ob, gr); } if (ob.userData.hid) return; const vis = ob.userData.vis; if (vis !== undefined && ob.isInstancedMesh) { if (!vis) return; const n = ob.count; ob.count = vis; o.call(r, cam, sc, geo, m.isMeshStandardMaterial ? fastOf(m) : m, ob, gr); ob.count = n; return; } return o.call(r, cam, sc, geo, m.isMeshStandardMaterial ? fastOf(m) : m, ob, gr); };
+  const o = r.renderBufferDirect; r.renderBufferDirect = function (cam, sc, geo, m, ob, gr) { if (mode) { if (!ob.castShadow || parts > 1 && ob.id % parts !== part) return; if (ob.userData.sg) { if (!ob.userData.sn) return; geo = ob.userData.sg; } return o.call(r, cam, sc, geo, depOf(m), ob, gr); } if (ob.userData.hid) return; const vis = ob.userData.vis; if (vis !== undefined && ob.isInstancedMesh) { if (!vis) return; const n = ob.count; ob.count = vis; o.call(r, cam, sc, geo, m.isMeshStandardMaterial ? fastOf(m) : m, ob, gr); ob.count = n; return; } return o.call(r, cam, sc, geo, m.isMeshStandardMaterial ? fastOf(m) : m, ob, gr); };
 }
