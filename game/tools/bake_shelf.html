@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><base href="../"><script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/"}}</script>
+<script type="module">
+// عکس قفسه‌ها از روبه‌رو، پشت، پهلو و بالا برای فاصله‌های دور؛ خروجی assets/tex/shelves.webp و src/shelves.js
+import * as T from 'three'; import { loadProps } from './src/props.js';
+// [بخش، نما، برش z از، تا] ؛ f روبه‌رو، b پشت، s پهلو
+const K = 150, ROWS = [
+  [['shelf', 'f', .06, .6], ['shelf', 'b', .06, .6], ['shelf2', 'f', .06, .6], ['shelf2', 'b', .06, .6], ['shelf', 's']],
+  [['shelf3', 'f', .06, .6], ['shelf3', 'b', .06, .6], ['partshelf', 'f', -.6, .6], ['partshelf', 'b', -.6, .6], ['partshelf', 's']],
+  [['medshelf', 'f', -.6, .6], ['fridge', 'f', -.6, .6], ['shoeshelf', 'f', -.6, .6], ['shelf3', 's'], ['shelf2', 's']]];
+window.bake = async () => {
+  const P = await loadProps(4, 4096, false), r = new T.WebGLRenderer({ alpha: true, preserveDrawingBuffer: true, premultipliedAlpha: false }), cam = new T.OrthographicCamera(), sc = new T.Scene(), info = {}, cv = document.createElement('canvas'); cv.width = 2048; cv.height = 1024; const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; let Y = 6;
+  for (const row of ROWS) { let X = 6, H = 0; for (const [n, f, z0, z1] of row) { const g = P[n].geo; g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(new T.Vector3()), s = b.getSize(new T.Vector3()), w = f === 's' ? s.z : s.x, h = s.y, m = new T.Mesh(g, new T.MeshBasicMaterial({ map: P[n].mat.map, vertexColors: true, alphaTest: .45, side: T.DoubleSide }));
+    sc.add(m); const d = f === 'f' ? [0, 1] : f === 'b' ? [0, -1] : [1, 0]; cam.left = -w / 2; cam.right = w / 2; cam.top = h / 2; cam.bottom = -h / 2; cam.position.set(f === 's' ? 9 : c.x, c.y, f === 's' ? c.z : d[1] * 9); cam.lookAt(f === 's' ? 0 : c.x, c.y, f === 's' ? c.z : 0); cam.near = f === 's' ? .1 : 9 - z1; cam.far = f === 's' ? 20 : 9 - z0; cam.updateProjectionMatrix();
+    const pw = Math.round(w * K), ph = Math.round(h * K); r.setSize(pw * 4, ph * 4, false); r.setClearColor(0, 0); r.render(sc, cam); x.drawImage(await createImageBitmap(r.domElement, { resizeWidth: pw * 2, resizeHeight: ph * 2, resizeQuality: 'high' }), X, Y, pw, ph); info[n + '.' + f] = [X, Y, X + pw, Y + ph]; X += pw + 6; H = Math.max(H, ph); sc.remove(m); } if (X > 2048) throw Error('wide ' + X); Y += H + 6; }
+  x.fillStyle = '#fff'; x.fillRect(2000, 976, 48, 48); return { info, img: { 'shelves.png': cv.toDataURL('image/png') } };
+};
+</script>
