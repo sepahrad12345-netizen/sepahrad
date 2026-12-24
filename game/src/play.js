@@ -316,6 +316,14 @@ icons(); // ───── ورود و ثبت‌نام ─────
 let signing = false, human = false, busy = false; const bot = on => { human = on; $('rb').setAttribute('aria-checked', on); $('rbt').textContent = on ? 'خب مث که نیستی' : 'ربات مبات که نیستی؟'; };
 const regUI = on => { signing = on; $('reg').classList.toggle('up', on); $('rin').setAttribute('aria-selected', !on); $('rup').setAttribute('aria-selected', on); $('gt').textContent = on ? 'ثبت‌نام و ورود' : 'ورود به شهر'; $('rp').autocomplete = on ? 'new-password' : 'current-password'; $('rp').value = ''; $('re').textContent = ''; $('ru').value = on ? '' : AC.last(); };
 bot(false); regUI(signing); $('rb').onclick = () => { bot(!human); $('re').textContent = ''; }; $('rin').onclick = () => regUI(false); $('rup').onclick = () => regUI(true); $('rr').onclick = () => RULES(); $('reg').onsubmit = e => { e.preventDefault(); $('go').click(); };
+// کیبورد گوشی روی صفحه می‌افتد: خانه‌ای که در آن می‌نویسی می‌آید بالای صفحه تا همیشه دیده شود
+if (matchMedia('(pointer: coarse)').matches) {
+  const lf = $('lf'), F = ['ru', 'rp', 'rf', 'rl', 'ra']; let sh = 0, tm = 0; const vv = window.visualViewport, move = v => { sh = v; lf.style.transform = v ? `translateY(${-v}px)` : ''; }, fix = () => { const e = document.activeElement; if (!lf.isConnected || !F.includes(e?.id)) return; $('launch').classList.add('kb'); const t = e.closest('label').getBoundingClientRect().top + sh; move(Math.max(0, Math.round(t - (vv?.offsetTop || 0) - 12))); };
+  const back = () => { clearTimeout(tm); tm = setTimeout(() => { if (!lf.isConnected || F.includes(document.activeElement?.id)) return; $('launch').classList.remove('kb'); move(0); }, 260); }; // کمی صبر تا ضربه‌ای که کیبورد را می‌بندد به دکمه‌ی درست بخورد
+  for (const [i, id] of F.entries()) { const e = $(id); e.enterKeyHint = 'next'; e.addEventListener('focus', () => { fix(); setTimeout(fix, 350); }); e.addEventListener('blur', back); e.addEventListener('keydown', k => { if (k.key !== 'Enter') return; k.preventDefault(); const n = F.slice(i + 1, signing ? 5 : 2)[0]; n ? $(n).focus() : e.blur(); }); }
+  vv?.addEventListener('resize', fix); vv?.addEventListener('scroll', fix); addEventListener('resize', fix);
+  $('ci').addEventListener('focus', () => $('chat').classList.add('tp')); $('ci').addEventListener('blur', () => setTimeout(() => document.activeElement !== $('ci') && $('chat').classList.remove('tp'), 260));
+}
 $('rv').onclick = () => { const on = $('rp').type === 'password'; $('rp').type = on ? 'text' : 'password'; $('rv').textContent = on ? 'پنهان' : 'نمایش'; };
 async function auth() {
   const v = i => $(i).value.trim().replace(/\s+/g, ' '), u = AC.norm($('ru').value), p = $('rp').value.trim(), a = v('rf'), b = v('rl'), y = +AC.norm(v('ra')), ok = /^[\p{L}\u200c ]{2,12}$/u;
