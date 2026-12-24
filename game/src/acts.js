@@ -1,0 +1,47 @@
+// کارهای دست: برداشتن، گذاشتن، زنگ زدن، تعمیر، کلنگ، قلاب و… هر کار جای واقعی خودش را در دنیا هدف می‌گیرد
+import * as T from 'three';
+import { clamp, lerp, smooth } from './util.js';
+import { spin, reach } from './gait.js';
+import { Geo } from './geo.js';
+const v = new T.Vector3(), w = new T.Vector3(), q = new T.Quaternion(), UP = new T.Vector3(0, 1, 0), wq = new T.Quaternion(), pq = new T.Quaternion();
+const axes = g => { g.updateWorldMatrix(true, true); const e = g.matrixWorld.elements; return [new T.Vector3(-e[0], -e[1], -e[2]).normalize(), new T.Vector3(e[8], e[9], e[10]).normalize()]; };
+const keep = (R, n) => { const b = R.B[n]; if (b) R.saved.push([b, b.quaternion.clone()]); };
+const footQ = (f, k) => { f.parent.getWorldQuaternion(pq); f.quaternion.copy(pq.invert()).multiply(k); f.updateWorldMatrix(false, true); };
+// نشستن روی زانو: d متر پایین‌تر، پاها سر جایشان، تنه b رادیان جلو
+export function crouch(R, g, d, b) {
+  const B = R.B; if (!B.LFoot || !B.LThigh || d < .004 && b < .01) return; for (const n of ['LThigh', 'RThigh', 'LCalf', 'RCalf', 'LFoot', 'RFoot', 'Spine', 'Spine1', 'Spine2', 'Neck']) keep(R, n);
+  const [right, fw] = axes(g), F = ['L', 'R'].map(s => [B[s + 'Foot'].getWorldPosition(new T.Vector3()), B[s + 'Foot'].getWorldQuaternion(new T.Quaternion())]), bk = d * .42; g.position.y -= d; g.position.addScaledVector(fw, -bk); g.updateWorldMatrix(true, true);
+  ['L', 'R'].forEach((s, i) => { const x = i ? 1 : -1, to = F[i][0].clone().addScaledVector(fw, i ? d * .28 : -d * .34); if (!i) to.y += d * .13; reach(B[s + 'Thigh'], B[s + 'Calf'], B[s + 'Foot'], to, new T.Vector3().copy(fw).addScaledVector(right, x * .28).addScaledVector(UP, .1)); footQ(B[s + 'Foot'], i ? F[i][1] : new T.Quaternion().setFromAxisAngle(right, -d * .95).multiply(F[i][1])); });
+  for (const [n, k] of [['Spine', .34], ['Spine1', .34], ['Spine2', .22], ['Neck', -.4]]) if (B[n]) spin(B[n], q.setFromAxisAngle(right, -b * k));
+}
+const blendArms = (R, from, k) => { if (k > .995) return; for (const [b, o] of from) b.quaternion.slerpQuaternions(o, b.quaternion.clone(), k); };
+const arms = R => ['L', 'R'].flatMap(s => ['UpperArm', 'Forearm', 'Hand'].map(n => R.B[s + n]).filter(Boolean)).map(b => [b, b.quaternion.clone()]);
+const hand = (R, s, to, k, right, dn = -1, out = .4) => { const B = R.B, H = B[s + 'Hand'], x = s === 'R' ? 1 : -1; if (!H || k < .01) return; for (const n of ['UpperArm', 'Forearm', 'Hand']) keep(R, s + n); w.lerpVectors(H.getWorldPosition(v), to, k); reach(B[s + 'UpperArm'], B[s + 'Forearm'], H, w.clone(), new T.Vector3(0, dn, 0).addScaledVector(right, x * out)); };
+// ───── ابزارها ─────
+const TL = {}; let mat; const tool = k => { if (TL[k]) return TL[k]; mat ||= new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .35 }); const g = new Geo(), W = 0x8a5a2e, I = 0x5e6468;
+  if (k === 'pick') { g.tube(0, -.42, 0, 0, .44, 0, .017, .02, 9, W); for (const s of [-1, 1]) { g.tube(0, .4, 0, 0, .39, s * .16, .024, .019, 8, I).tube(0, .39, s * .16, 0, .335, s * .3, .019, .004, 8, 0x8d9498); } g.box(-.026, .365, -.035, .026, .435, .035, 0x44494c, 1, true); }
+  if (k === 'wrench') { g.tube(0, -.13, 0, 0, .1, 0, .009, .009, 8, 0xb4b9bc).tube(0, .1, -.016, 0, .15, -.02, .009, .008, 8, 0xb4b9bc).tube(0, .1, .016, 0, .15, .02, .009, .008, 8, 0xb4b9bc).box(-.006, .085, -.022, .006, .115, .022, 0xb4b9bc, 1, true).tube(0, -.15, 0, 0, -.13, 0, .017, .017, 10, 0xb4b9bc); }
+  if (k === 'rod') { g.tube(0, -.25, 0, 0, .12, 0, .015, .013, 9, 0x2a2320).tube(0, .12, 0, 0, 1.3, .02, .009, .006, 8, 0x3f5d4c).tube(0, 1.3, .02, 0, 2.5, .09, .006, .0022, 7, 0x4d7560).tube(-.03, .05, .035, .035, .05, .035, .028, .028, 14, 0x9aa0a4).tube(.035, .05, .035, .06, .03, .035, .004, .004, 6, 0x9aa0a4); for (const y of [.5, .95, 1.4, 1.9, 2.4]) g.tube(0, y, .015, 0, y + .004, .035, .004, .004, 5, 0xc9cdd0); }
+  if (k === 'nozzle') { g.tube(0, -.16, 0, 0, .1, 0, .026, .022, 12, 0xc9a24a).tube(0, .1, 0, 0, .3, 0, .022, .014, 12, 0xd8dadb).tube(0, .3, 0, 0, .33, 0, .021, .021, 12, 0xb3262b).tube(0, -.6, -.35, 0, -.16, 0, .03, .03, 10, 0x9c2f22); }
+  const o = new T.Mesh(g.build(), mat); o.castShadow = true; o.visible = false; return TL[k] = o; };
+const DUM = new T.Object3D(), lay = (o, a, b, twist) => { o.position.copy(a); const d = b.clone().sub(a).normalize(), z = twist.clone().addScaledVector(d, -twist.dot(d)).normalize(), x = d.clone().cross(z); o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, d, z)); };
+export const hideTools = () => { for (const k in TL) TL[k].visible = false; };
+// kind، u پیشرفت ۰ تا ۱، H جسم دست، goal نقطه‌ی هدف در دنیا، time زمان بازی برای کارهای تکراری
+export function act(R, g, kind, u, H, goal, time, sc) {
+  const B = R.B; if (!B.LHand || !B.Neck) return; const h = goal.y - g.position.y, low = clamp((.8 - h) / .8, 0, 1), on = (o, a = 1) => { if (!sc) return DUM; if (o.parent !== sc) sc.add(o); o.visible = a > .5; return o; };
+  if (kind === 'put' || kind === 'pick') {
+    const P = kind === 'put', b = P ? smooth(.04, .5, u) * (1 - smooth(.58, .97, u)) : smooth(.02, .42, u) * (1 - smooth(.5, .96, u)); crouch(R, g, low * .56 * b, (.35 + low * .75) * b); const F = arms(R); H.goal = goal; H.gk = P ? smooth(.12, .5, u) : 1 - smooth(.5, .92, u); if (P && u > .54 && !H.k) { return; } R.carry(g, H); H.g.visible = !(P && u >= .55); if (P) blendArms(R, F, 1 - smooth(.55, .85, u)); else blendArms(R, F, smooth(.02, .4, u)); return;
+  }
+  const [right, fw] = axes(g), n = B.Neck.getWorldPosition(new T.Vector3());
+  if (kind === 'bell') { if (H?.k) { H.gk = 0; R.carry(g, H); } const k = smooth(.08, .36, u) * (1 - smooth(.66, .95, u)), p = smooth(.36, .44, u) * (1 - smooth(.58, .66, u)); hand(R, 'R', goal.clone().addScaledVector(fw, -.135 + p * .015).addScaledVector(UP, -.02), k, right, -1, .5); const H2 = B.RHand, f = H2?.children.find(o => /Finger1$/.test(o.name)); if (f && k > .05) { H2.getWorldPosition(v); f.getWorldPosition(w); spin(H2, q.setFromUnitVectors(w.sub(v).normalize(), new T.Vector3().copy(fw).lerp(w, 1 - k).normalize())); } return; }
+  const e = smooth(0, .12, u) * (1 - smooth(.9, 1, u));
+  if (kind === 'fix') { crouch(R, g, low * .5 * e, (.3 + low * .5) * e); const [r2, f2] = axes(g), t = time * 5.2, c = goal.clone(), o = on(tool('wrench'), e); hand(R, 'R', c.clone().addScaledVector(r2, .1 + Math.cos(t) * .05).addScaledVector(UP, Math.sin(t) * .07 - .02).addScaledVector(f2, -.12), e, r2); hand(R, 'L', c.clone().addScaledVector(r2, -.14).addScaledVector(f2, -.12), e, r2); const a = B.RHand.getWorldPosition(new T.Vector3()).addScaledVector(f2, .08); lay(o, a, c.clone().addScaledVector(f2, .05).addScaledVector(UP, .02), UP); return; }
+  if (kind === 'pickaxe') { const t = time * .82 % 1, s = t < .55 ? smooth(0, .5, t) : 1 - smooth(.55, .7, t), o = on(tool('pick'), e); crouch(R, g, .12 * e * (1 - s), (.55 - .7 * s) * e); const [r2, f2] = axes(g), N = B.Neck.getWorldPosition(new T.Vector3()), a = lerp(-.75, 1.75, s), C = N.clone().addScaledVector(UP, -.22 + .32 * s).addScaledVector(f2, .4 - .22 * s), d = new T.Vector3().copy(f2).multiplyScalar(Math.cos(a)).addScaledVector(UP, Math.sin(a)), R1 = C.clone().addScaledVector(d, .2), L1 = C.clone().addScaledVector(d, -.12); hand(R, 'R', R1, e, r2); hand(R, 'L', L1, e, r2); lay(o, C.clone().addScaledVector(d, .22), C.clone().addScaledVector(d, 1), new T.Vector3().copy(f2).cross(r2).cross(d).cross(r2)); return s; }
+  if (kind === 'rod') { const y = u < 0 ? 1 : 1, o = on(tool('rod')), C = n.clone().addScaledVector(fw, .36).addScaledVector(UP, -.42), k = Math.sin(time * 1.4) * .03 + (u > .5 ? Math.sin(time * 22) * .05 + .25 : 0), d = new T.Vector3().copy(fw).multiplyScalar(Math.cos(.75 + k)).addScaledVector(UP, Math.sin(.75 + k)); hand(R, 'R', C.clone().addScaledVector(d, -.1).addScaledVector(right, .02), y, right); hand(R, 'L', C.clone().addScaledVector(d, .14).addScaledVector(right, -.05), y, right); lay(o, C, C.clone().add(d), fw); return; }
+  if (kind === 'spray') { const o = on(tool('nozzle'), e), d = goal.clone().sub(n).normalize(), C = n.clone().addScaledVector(fw, .34).addScaledVector(UP, -.36).addScaledVector(right, .1).addScaledVector(UP, Math.sin(time * 17) * .006); crouch(R, g, .07 * e, .15 * e); hand(R, 'R', C.clone().addScaledVector(d, -.07), e, right); hand(R, 'L', C.clone().addScaledVector(d, .16), e, right); lay(o, C, C.clone().add(d), UP); return; }
+  if (kind === 'reap') { const t = time * 1.5 % 1, s = Math.sin(t * Math.PI); crouch(R, g, .4 * e, .95 * e); const [r2, f2] = axes(g), G = goal.clone(); hand(R, 'R', G.clone().addScaledVector(r2, .12).addScaledVector(UP, .1 + s * .25).addScaledVector(f2, -.1 - s * .16), e, r2); hand(R, 'L', G.clone().addScaledVector(r2, -.14).addScaledVector(UP, .16).addScaledVector(f2, -.12), e, r2); return; }
+  if (kind === 'aid') { crouch(R, g, .58 * e, .8 * e); const [r2, f2] = axes(g), t = time * 3.4; for (const s of ['L', 'R']) hand(R, s, goal.clone().addScaledVector(r2, (s === 'R' ? .06 : -.06)).addScaledVector(UP, .16 + Math.sin(t + (s === 'R' ? 0 : .7)) * .05).addScaledVector(f2, -.1), e, r2); return; }
+  if (kind === 'give') { const k = smooth(.05, .4, u) * (1 - smooth(.62, .95, u)); hand(R, 'R', n.clone().addScaledVector(fw, .52).addScaledVector(UP, -.22).addScaledVector(right, .06), k, right, -1, .4); }
+}
+// ثانیه‌ی هر کار و لحظه‌ای که جسم عوض می‌شود
+export const TIME = { put: 1.7, pick: 1.5, bell: 1.35, give: 1.2 }, AT = { put: .55, pick: .46, bell: .44, give: .5 };
