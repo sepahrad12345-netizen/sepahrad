@@ -31,15 +31,17 @@ const EX = [null,
   { L: .6, lp: 2.1, fb: .03, no: 1.5, me: .7, tr: 1.25, dr: 2, sub: .1, f: 1.22, q: 1.1, pop: 1 },
   { L: 1.2, lp: 1.25, fb: .07, no: 1, me: .7, tr: 1.15, dr: 1.9, sub: .3, f: .84, q: 1.3 },
   { L: 1.45, lp: 1.1, fb: .09, no: 1.15, me: .6, tr: 1.25, dr: 2.5, sub: .44, f: .7, q: 1.45, w: 1.25 },
-  { L: .42, lp: 2.6, fb: -.1, no: 1.9, me: .6, tr: 1.4, dr: 2.9, sub: .2, f: .95, q: .9, pop: 1 }];
+  { L: .42, lp: 2.6, fb: -.1, no: 1.9, me: .6, tr: 1.4, dr: 2.9, sub: .2, f: .95, q: .9, pop: 1 },
+  { L: 1.6, lp: 1.5, fb: .08, no: 1.25, me: .6, tr: 1.3, dr: 2.7, sub: .5, f: .74, q: 1.4, w: 1.2, pop: 1 }];
 // اگزوز ماشین‌ها: روی همان ضبط واقعی موتور؛ lp باز بودن صدا، lo بم، bd بدنه، gr خش، dd فشار، rt گام، tr بلندی
 const CX = [null,
   { lp: 1.5, lo: 2, bd: 3, gr: 3, dd: 1.35, rt: 1, tr: 1.06, pop: 1 },
   { lp: .8, lo: 8, bd: 6, gr: -2, dd: 1.5, rt: .86, tr: .96 },
   { lp: 2.3, lo: 4, bd: 5, gr: 8, dd: 2.5, rt: .96, tr: .98, pop: 2 },
   { lp: 2.6, lo: -1, bd: 1, gr: 6, dd: 1.7, rt: 1.14, tr: 1.02, pop: 1 },
-  { lp: 1.7, lo: 5, bd: 7, gr: 5, dd: 2, rt: .92, tr: .94, pop: 3 }];
-export const CEXH = ['Fabric', 'Sport', 'Bam', 'Loole Khali', 'Mosabeghei', 'Tir Zan'];
+  { lp: 1.7, lo: 5, bd: 7, gr: 5, dd: 2, rt: .92, tr: .94, pop: 3 },
+  { lp: 1.35, lo: 9, bd: 8, gr: 3, dd: 2.3, rt: .84, tr: 1.04, pop: 1 }];
+export const CEXH = ['Fabric', 'Sport', 'Bam', 'Loole Khali', 'Mosabeghei', 'Tir Zan', 'Baluchi'];
 const get = id => { if (PR[id]) return PR[id]; const [b, i] = id.split('#'), p = PR[b] || PR.s125, x = i?.[0] === 'x' && CX[+i[1]]; if (x) return PR[id] = { ...p, lp: p.lp * x.lp, tr: p.tr * x.tr, pop: x.pop ? Math.max(x.pop, p.pop || 0) : 0, x }; const e = EX[+i]; if (!e) return p; return PR[id] = { ...p, L: p.L * e.L, lp: p.lp * e.lp, fb: Math.min(.66, p.fb + e.fb), no: p.no * e.no, me: p.me * e.me, tr: p.tr * e.tr, dr: e.dr, sub: e.sub, w: p.w * (e.w || 1), pop: e.pop, fm: p.fm.map(([f, Q, g]) => [f * e.f, Q, g * e.q]) }; };
 export const redOf = p => get(p).red, idleOf = p => get(p).idle;
 // ضبط واقعی هر موتور: [حلقه، ضریب]؛ دور معادل = دور ضبط × سیلندر ÷ سیلندر این موتور × ضریب
