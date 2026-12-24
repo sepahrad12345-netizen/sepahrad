@@ -71,7 +71,7 @@ export function createWorld(scene, M, Q, progress) {
   function ground(x, z) { const pd = W.pad; if (pd && x > pd[0] && x < pd[2] && z > pd[1] && z < pd[3]) return pd[4];
     if (inCity(x, z)) return onRoad(x, z) ? W.bumpAt(x, z) : CURB;
     if (x > PORT.x0 && x < PORT.x1 && z >= PORT.z0 && z < PORT.z1) return CURB;
-    return terrain(x, z) + (onRoadTrail(x, z) ? .07 : 0);
+    const g = terrain(x, z) + (onRoadTrail(x, z) ? .07 : 0); if (z > 768 && z < 776 && W.ramps) for (const r of W.ramps) { const u = (x - r.x) * r.s / r.L; if (u > 0 && u < 1 && Math.abs(z - r.z) < r.w) return Math.max(g, r.y + r.H * u); } return g;
   }
   function onRoadTrail(x, z) { if (inCity(x, z)) return false; for (const t of trails) for (const p of t.P) if (Math.abs(p[0] - x) < 6 && Math.abs(p[2] - z) < 6) return true; return false; }
 

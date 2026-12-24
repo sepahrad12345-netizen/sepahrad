@@ -10,7 +10,7 @@ const mainTc = () => main ||= (async () => { for (const s of ['lib/basis/basis_t
 let wasm; async function boot(r) {
   wasm = await get(U('lib/basis/basis_transcoder.wasm'));
   R = r; gl = r.getContext(); ext = gl.getExtension('WEBGL_compressed_texture_etc'); fmt = ext ? 1 : 13;
-  await new Promise(y => { const t = setTimeout(() => { wk = null; y(); }, 25000); const no = () => { clearTimeout(t); wk = null; y(); }; try { wk = new Worker(U('src/tc.worker.js')); wk.postMessage({ wasm }); wk.onerror = e => { e.preventDefault?.(); no(); }; wk.onmessage = e => { const d = e.data; if (d.up) { clearTimeout(t); return y(); } if (d.dead) return no(); const j = jobs.get(d.id); jobs.delete(d.id); d.err ? j[1](new Error(d.err)) : j[0](d.L); }; } catch { no(); } });
+  await new Promise(y => { const t = setTimeout(() => { wk = null; y(); }, 9000); const no = () => { clearTimeout(t); wk = null; y(); }; try { wk = new Worker(U('src/tc.worker.js')); wk.postMessage({ wasm }); wk.onerror = e => { e.preventDefault?.(); no(); }; wk.onmessage = e => { const d = e.data; if (d.up) { clearTimeout(t); return y(); } if (d.dead) return no(); const j = jobs.get(d.id); jobs.delete(d.id); d.err ? j[1](new Error(d.err)) : j[0](d.L); }; } catch { no(); } });
 }
 const open = async u8 => { if (wk) return new Promise((y, x) => { const id = ++seq, b = u8.slice().buffer; jobs.set(id, [y, x]); wk.postMessage({ id, buf: b, fmt }, [b]); }); const m = await mainTc(); await new Promise(y => setTimeout(y)); return globalThis.transcode(m, u8, fmt); };
 const pack = b => { const n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); return Object.fromEntries(Object.entries(h).map(([k, [o, l]]) => [k, new Uint8Array(b, 4 + n + o, l)])); };
@@ -39,7 +39,7 @@ export async function sharpen() { for (const f of ['hi_city', 'hi_rest']) await 
 
 // ───── متغیرهای مشترک همه‌ی شیدرها ─────
 const v = x => ({ value: x });
-export const G = { uL: v(new T.Vector3(0, 1, 0)), uSun: v(new T.Color()), uAmb: v(Array.from({ length: 9 }, () => new T.Vector3())), uHs: v(new T.Color()), uHg: v(new T.Color()), uLp: v(new T.Vector4()), uLc: v(new T.Color()), uBp: v(new T.Vector4()), uBd: v(new T.Vector3(0, 0, 1)), uFog: v(new T.Color()), uFd: v(0), uN: v(0), uT: v(0), uSh: v(null), uSM: v(new T.Matrix4()), uEnv: v(null), uA: v(TX.city) };
+export const G = { uL: v(new T.Vector3(0, 1, 0)), uSun: v(new T.Color()), uAmb: v(Array.from({ length: 9 }, () => new T.Vector3())), uHs: v(new T.Color()), uHg: v(new T.Color()), uLp: v(new T.Vector4()), uLc: v(new T.Color()), uBp: v(new T.Vector4()), uBd: v(new T.Vector3(0, 0, 1)), uFog: v(new T.Color()), uFd: v(0), uN: v(0), uWet: v(0), uT: v(0), uSh: v(null), uSM: v(new T.Matrix4()), uEnv: v(null), uA: v(TX.city) };
 const VP = `
 uniform vec3 uAmb[9]; uniform vec3 uHs, uHg; uniform mat4 uSM; varying vec3 vW, vN, vAm, vS;
 vec3 amb(vec3 n){ return max(uAmb[0]+uAmb[1]*n.x+uAmb[2]*n.y+uAmb[3]*n.z+uAmb[4]*(n.x*n.y)+uAmb[5]*(n.y*n.z)+uAmb[6]*(n.z*n.x)+uAmb[7]*(n.x*n.x-n.z*n.z)+uAmb[8]*(n.y*n.y), vec3(0.))+mix(uHg,uHs,n.y*.5+.5); }
@@ -61,13 +61,13 @@ const base = (o, u, vs, fs) => { const m = new T.ShaderMaterial({ uniforms: { ..
 const cityVS = `attribute vec4 fx; attribute vec3 color; varying vec3 vU; varying vec3 vC, vE;
 ${VP}
 uniform float uN; void main(){ vC=color*color; vU=vec3(uv,fx.x); float k=fx.y, e=smoothstep(.25,.75,uN); vE=vec3(k==1.?e*1.15:0., k==4.?.04+uN*.42:k==5.?.15+e*2.4:k==6.?1.+uN*.5:0., k==4.?-1.-fx.z/255.:k==2.||k==3.?k:fx.z/255.); put(vec4(position,1.), normal); }`;
-const cityFS = `uniform sampler2DArray uA, uTx; varying vec3 vU; varying vec3 vC, vE;
+const cityFS = `uniform float uWet; uniform sampler2DArray uA, uTx; varying vec3 vU; varying vec3 vC, vE;
 ${FP}
 void main(){ vec4 t=texture(uTx,vU); vec3 c=t.rgb*vC;
 if(vE.z>1.5){ if(vE.z<2.5){ vec2 u=vU.xy*.1953; float k=texture(uA,vec3(vU.xy*.013,35.)).r, q=texture(uA,vec3(vU.xy*.047+.2,35.)).r; vec3 A=texture(uA,vec3(u,2.)).rgb, B=texture(uA,vec3(vec2(u.y,-u.x)*.83+.31,2.)).rgb; c*=mix(vec3(1.),mix(A,B,smoothstep(.52,.62,k))*2.,.85)*(.70+q*.5)*mix(vec3(1.03,1.,.96),vec3(.97,.99,1.02),k); }
- else c*=.62+texture(uA,vec3(vU.xy*.083,35.)).r*.28+texture(uA,vec3(vU.xy*.019+.3,35.)).r*.4; }
+ else c*=.62+texture(uA,vec3(vU.xy*.083,35.)).r*.28+texture(uA,vec3(vU.xy*.019+.3,35.)).r*.4; c*=1.-uWet*.38; }
 vec3 n=normalize(vN); float d=dot(n,uL), s=d>0.?shade():0.; vec3 l=vAm+uSun*(max(d,0.)*s)+lamps(n), o=c*l+c*vE.y+vec3(1.15,.80,.50)*(t.a*vE.x);
-float g=vE.z<-.5?(-vE.z-1.)*.5*t.a:vE.z<1.5?vE.z:0.; if(g>.02){ vec3 V=normalize(cameraPosition-vW), r=reflect(-V,n); float f=1.-max(dot(n,V),0.); f*=f; f=.05+.9*f*f; o+=textureLod(uEnv,r,3.5-3.*g).rgb*(f*g+g*g*.12)+uSun*(s*g*g*pow(max(dot(r,uL),0.),90.)*2.); }
+float g=vE.z<-.5?(-vE.z-1.)*.5*t.a:vE.z<1.5?vE.z:uWet*.55*n.y; if(g>.02){ vec3 V=normalize(cameraPosition-vW), r=reflect(-V,n); float f=1.-max(dot(n,V),0.); f*=f; f=.05+.9*f*f; o+=textureLod(uEnv,r,3.5-3.*g).rgb*(f*g+g*g*.12)+uSun*(s*g*g*pow(max(dot(r,uL),0.),90.)*2.); }
 done(o,1.); }`;
 export const cityMat = (k = 'city', o = {}) => base(o, { uTx: v(TX[k]) }, cityVS, cityFS);
 export function cityGeo(parts) { // parts: [{ g: Geo, m: متریال راهنما }]

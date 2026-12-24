@@ -5,7 +5,7 @@ import { SUN } from './sky.js';
 const C = (a, b, t, o) => o.set(a).lerp(tmp.set(b), t), tmp = new T.Color();
 export const nightOf = h => h < 12 ? 1 - smooth(4.8, 6.6, h) : smooth(18.4, 20.2, h);
 export const duskOf = h => Math.max(0, 1 - Math.abs(h - 19) / 1.5, 1 - Math.abs(h - 5.9) / 1.2);
-export const NU = { n: { value: 0 }, d: { value: 0 } };
+export const NU = { n: { value: 0 }, d: { value: 0 }, w: { value: 0 }, c: { value: new T.Color() } };
 export function makeNight({ sc, W, M, sun, env, low }) {
   const hemi = new T.HemisphereLight(0x9aa0dc, 0x5a4a52, 0); sc.add(hemi);
   const lamp = new T.PointLight(0xffb978, 0, 15, 1.7), beam = new T.SpotLight(0xfff0d8, 0, 46, .52, .75, 1.3); sc.add(lamp, beam, beam.target);

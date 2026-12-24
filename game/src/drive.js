@@ -26,7 +26,7 @@ export class Car {
   step(dt, W, inp) {
     const { gas = 0, brake = 0, turn = 0, hand = 0 } = inp, S = this.S; let s = Math.sin(this.h), c = Math.cos(this.h), vf = this.vx * s + this.vz * c, vl = this.vx * c - this.vz * s; const v0 = vf;
     const road = W.onRoad(this.x, this.z) || W.ground(this.x, this.z) < .3, grip = road ? 1 : .7;
-    if (gas) vf += (vf < -.5 ? 12 : S.a * Math.max(0, 1 - Math.pow(vf / (S.top * (road ? 1 : .55)), 1.6))) * gas * dt;
+    if (gas) vf += (vf < -.5 ? 12 : S.a * Math.max(0, 1 - Math.pow(Math.max(0, vf) / (S.top * (road ? 1 : .55)), 1.6))) * gas * dt;
     if (brake) { if (vf > .6) vf = Math.max(0, vf - 11.5 * grip * brake * dt); else vf = Math.max(-9, vf - 4 * brake * dt); }
     vf -= clamp(vf, -1, 1) * (gas ? .05 : .9 + Math.abs(vf) * .035) * dt * (road ? 1 : 2.2); if (hand) vf -= clamp(vf, -1, 1) * 6 * dt; if (!gas && !brake && Math.abs(vf) < .08) vf = 0;
     const max = lerp(.60, .055, clamp(Math.pow(Math.abs(vf) / 42, .6), 0, 1)); this.steer = damp(this.steer, turn * max, turn ? 7 : 10, dt);
@@ -41,7 +41,10 @@ export class Car {
     const s = Math.sin(this.h), c = Math.cos(this.h), b = this.base / 2, t = this.track, g = (f, l) => W.ground(this.x + s * f + c * l, this.z + c * f - s * l), a = g(b, t), d = g(b, -t), e = g(-b, t), f = g(-b, -t), k = dt >= 1 ? 1 : 1 - Math.exp(-26 * dt);
     // ضربه‌ی سرعت‌گیر و چاله روی فنر جلو و عقب
     { const F = (a + d) / 2, B = (e + f) / 2, S = (a + e - d - f) / 2, q = clamp(F - (this.lF ?? F), -.06, .06), p = clamp(B - (this.lB ?? B), -.06, .06), u = clamp(S - (this.lS ?? S), -.06, .06); this.lF = F; this.lB = B; this.lS = S; this.jolt = 0; if (dt < 1 && Math.abs(F) < .14) { this.sp += (p - q) * 4.5; this.sr += u * 5; this.jolt = Math.max(Math.abs(q), Math.abs(p)) * Math.min(20, Math.abs(this.vf)); } }
-    this.y += ((a + d + e + f) / 4 - this.y) * k; this.gp = (this.gp || 0) + (Math.atan2((e + f - a - d) / 2, this.base) - (this.gp || 0)) * k; this.gr = (this.gr || 0) + (Math.atan2((a + e - d - f) / 2, t * 2) - (this.gr || 0)) * k;
+    { const G = (a + d + e + f) / 4; if (dt < 1 && (this.air || G < this.y - .42)) { // چرخ‌ها از زمین کنده شد
+      if (!this.air) { this.air = 1; this.at = 0; this.ax = this.x; this.az = this.z; this.vy = clamp(this.vy || 0, -4, 11); } this.at += dt; this.vy -= 13 * dt; this.y += this.vy * dt; if (this.y > G) { this.gp = damp(this.gp || 0, .06, 1.2, dt); this.gr = damp(this.gr || 0, 0, 1.2, dt); this.root.position.set(this.x, this.y, this.z); this.root.rotation.set(this.gp, this.h, this.gr, 'YXZ'); for (const w of this.wheels) w.rotation.x = this.dist / this.wr % (Math.PI * 2); return; }
+      this.y = G; this.air = 0; this.flew = [Math.hypot(this.x - this.ax, this.z - this.az), this.at]; this.jolt = Math.max(this.jolt || 0, -this.vy * .09); this.sp += -this.vy * .12; this.vy = 0; }
+      const y0 = this.y; this.y += (G - this.y) * k; if (dt < 1 && dt > 0) this.vy = damp(this.vy || 0, (this.y - y0) / dt, 14, dt); else this.vy = this.air = 0; } this.gp = (this.gp || 0) + (Math.atan2((e + f - a - d) / 2, this.base) - (this.gp || 0)) * k; this.gr = (this.gr || 0) + (Math.atan2((a + e - d - f) / 2, t * 2) - (this.gr || 0)) * k;
     this.root.position.set(this.x, this.y, this.z); this.root.rotation.set(this.gp, this.h, this.gr, 'YXZ');
     const bd = this.body ||= this.model.getObjectByName('body'); if (bd) { bd.rotation.x = this.pitch; bd.rotation.z = this.roll; } for (const w of this.wheels) { w.rotation.x = this.dist / this.wr % (Math.PI * 2); if (w.name[6] === 'f') w.rotation.y = this.steer; }
   }
