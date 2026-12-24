@@ -39,15 +39,15 @@ export async function sharpen() { for (const f of ['hi_city', 'hi_rest']) await 
 
 // ───── متغیرهای مشترک همه‌ی شیدرها ─────
 const v = x => ({ value: x });
-export const G = { uL: v(new T.Vector3(0, 1, 0)), uSun: v(new T.Color()), uAmb: v(Array.from({ length: 9 }, () => new T.Vector3())), uHs: v(new T.Color()), uHg: v(new T.Color()), uLp: v(new T.Vector4()), uLc: v(new T.Color()), uBp: v(new T.Vector4()), uBd: v(new T.Vector3(0, 0, 1)), uFog: v(new T.Color()), uFd: v(0), uN: v(0), uWet: v(0), uT: v(0), uSh: v(null), uSM: v(new T.Matrix4()), uEnv: v(null), uA: v(TX.city) };
+export const G = { uL: v(new T.Vector3(0, 1, 0)), uSun: v(new T.Color()), uAmb: v(Array.from({ length: 9 }, () => new T.Vector3())), uHs: v(new T.Color()), uHg: v(new T.Color()), uLp: v(new T.Vector4()), uLc: v(new T.Color()), uBp: v(new T.Vector4()), uBd: v(new T.Vector3(0, 0, 1)), uFog: v(new T.Color()), uFd: v(0), uN: v(0), uWet: v(0), uT: v(0), uQ: v(0), uSh: v(null), uSM: v(new T.Matrix4()), uEnv: v(null), uA: v(TX.city) };
 const VP = `
 uniform vec3 uAmb[9]; uniform vec3 uHs, uHg; uniform mat4 uSM; varying vec3 vW, vN, vAm, vS;
 vec3 amb(vec3 n){ return max(uAmb[0]+uAmb[1]*n.x+uAmb[2]*n.y+uAmb[3]*n.z+uAmb[4]*(n.x*n.y)+uAmb[5]*(n.y*n.z)+uAmb[6]*(n.z*n.x)+uAmb[7]*(n.x*n.x-n.z*n.z)+uAmb[8]*(n.y*n.y), vec3(0.))+mix(uHg,uHs,n.y*.5+.5); }
 void put(vec4 w, vec3 n){ vW=w.xyz; vN=n; vAm=amb(n); vS=(uSM*w).xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const FP = `
 precision mediump sampler2DArray; precision highp sampler2DShadow; /* رنگ و نور با دقت نیمه: روی Mali تقریباً دو برابر سریع‌تر؛ مکان‌ها دقیق می‌مانند */
-uniform mediump vec3 uL, uSun, uLc, uBd, uFog; uniform vec4 uLp, uBp; uniform float uFd, uN; uniform sampler2DShadow uSh; uniform samplerCube uEnv; varying vec3 vW, vS; varying mediump vec3 vN, vAm;
-mediump float shade(){ vec2 e=abs(vS.xy-.5); float m=max(e.x,e.y); if(m>.495) return 1.; float s=texture(uSh,vec3(vS.xy+vec2(.00022,.00011),vS.z))*.5+texture(uSh,vec3(vS.xy-vec2(.00022,.00011),vS.z))*.5; return mix(s,1.,smoothstep(.42,.495,m)); }
+uniform mediump vec3 uL, uSun, uLc, uBd, uFog; uniform vec4 uLp, uBp; uniform float uFd, uN, uQ; uniform sampler2DShadow uSh; uniform samplerCube uEnv; varying vec3 vW, vS; varying mediump vec3 vN, vAm;
+mediump float shade(){ vec2 e=abs(vS.xy-.5); float m=max(e.x,e.y); if(m>.495) return 1.; float s=uQ>.5?texture(uSh,vS):texture(uSh,vec3(vS.xy+vec2(.00022,.00011),vS.z))*.5+texture(uSh,vec3(vS.xy-vec2(.00022,.00011),vS.z))*.5; return mix(s,1.,smoothstep(.42,.495,m)); }
 mediump vec3 lamps(mediump vec3 n){ mediump vec3 o=vec3(0.); if(uLp.w>0.){ vec3 d=uLp.xyz-vW; float q=dot(d,d), a=max(0.,1.-q*uLp.w); if(a>0.){ float l=sqrt(q); o+=uLc*(a*a*max(dot(n,d/l),0.)/(1.+q*.35)); } }
  if(uBp.w>0.){ vec3 d=vW-uBp.xyz; float l=length(d), c=dot(d/l,uBd); if(c>.86&&l<46.) o+=vec3(1.,.93,.82)*(uBp.w*smoothstep(.86,.97,c)*max(dot(n,-d/l),0.)*(1.-l/46.)/(1.+l*.22)); } return o; }
 void done(mediump vec3 c, mediump float a){ float q=dot(vW-cameraPosition,vW-cameraPosition); mediump float fg=exp(-uFd*uFd*q); gl_FragColor=vec4(mix(uFog,min(c,vec3(12.)),fg),a);
@@ -64,16 +64,20 @@ uniform float uN; void main(){ vC=color*color; vU=vec3(uv,fx.x); float k=fx.y, e
 const cityFS = `uniform float uWet; uniform sampler2DArray uA, uTx; varying vec3 vU; varying mediump vec3 vC, vE;
 ${FP}
 void main(){ mediump vec4 t=texture(uTx,vU); mediump vec3 c=t.rgb*vC;
-if(vE.z>1.5){ if(vE.z<2.5){ vec2 u=vU.xy*.1953; mediump float k=texture(uA,vec3(vU.xy*.013,35.)).r, q=texture(uA,vec3(vU.xy*.047+.2,35.)).r; mediump vec3 A=texture(uA,vec3(u,2.)).rgb, B=texture(uA,vec3(vec2(u.y,-u.x)*.83+.31,2.)).rgb; c*=mix(vec3(1.),mix(A,B,smoothstep(.52,.62,k))*2.,.85)*(.70+q*.5)*mix(vec3(1.03,1.,.96),vec3(.97,.99,1.02),k); }
+if(vE.z>1.5){ if(uQ>.5) c*=vE.z<2.5?mix(vec3(1.),texture(uA,vec3(vU.xy*.1953,2.)).rgb*2.,.85)*.93:vec3(.93); else if(vE.z<2.5){ vec2 u=vU.xy*.1953; mediump float k=texture(uA,vec3(vU.xy*.013,35.)).r, q=texture(uA,vec3(vU.xy*.047+.2,35.)).r; mediump vec3 A=texture(uA,vec3(u,2.)).rgb, B=texture(uA,vec3(vec2(u.y,-u.x)*.83+.31,2.)).rgb; c*=mix(vec3(1.),mix(A,B,smoothstep(.52,.62,k))*2.,.85)*(.70+q*.5)*mix(vec3(1.03,1.,.96),vec3(.97,.99,1.02),k); }
  else c*=.62+texture(uA,vec3(vU.xy*.083,35.)).r*.28+texture(uA,vec3(vU.xy*.019+.3,35.)).r*.4; c*=1.-uWet*.38; }
 mediump vec3 n=normalize(vN); mediump float d=dot(n,uL), s=d>0.?shade():0.; mediump vec3 l=vAm+uSun*(max(d,0.)*s)+lamps(n), o=c*l+c*vE.y+vec3(1.15,.80,.50)*(t.a*vE.x);
-mediump float g=vE.z<-.5?(-vE.z-1.)*.5*t.a:vE.z<1.5?vE.z:uWet*.55*n.y; if(g>.02){ mediump vec3 V=normalize(cameraPosition-vW), r=reflect(-V,n); mediump float f=1.-max(dot(n,V),0.); f*=f; f=.05+.9*f*f; o+=textureLod(uEnv,r,3.5-3.*g).rgb*(f*g+g*g*.12)+uSun*(s*g*g*pow(max(dot(r,uL),0.),90.)*2.); }
+mediump float g=vE.z<-.5?(-vE.z-1.)*.5*t.a:vE.z<1.5?vE.z:uWet*.55*n.y; if(g>.02+uQ*.12){ mediump vec3 V=normalize(cameraPosition-vW), r=reflect(-V,n); mediump float f=1.-max(dot(n,V),0.); f*=f; f=.05+.9*f*f; o+=textureLod(uEnv,r,3.5-3.*g).rgb*(f*g+g*g*.12)+uSun*(s*g*g*pow(max(dot(r,uL),0.),90.)*2.); }
 done(o,1.); }`;
+export const CUT = [1, .5, .34, .24, .17, .12, .08, .05]; // پهنای مثلث به متر
 export const cityMat = (k = 'city', o = {}) => base(o, { uTx: v(TX[k]) }, cityVS, cityFS);
 export function cityGeo(parts) { // parts: [{ g: Geo, m: متریال راهنما }]
   let n = 0, q = 0; for (const { g } of parts) { n += g.p.length / 3; q += g.i.length; } const P = new Float32Array(n * 3), N = new Int8Array(n * 4), Q = new Float32Array(n * 2), C = new Uint8Array(n * 4), F = new Uint8Array(n * 4), I = new (n > 65535 ? Uint32Array : Uint16Array)(q); let a = 0, b = 0; const c8 = x => Math.min(255, Math.max(0, Math.round(x * 255)));
   for (const { g, m } of parts) { const s = m.userData, [rx, ry] = s.rep || [1, 1], c = m.color, k = g.p.length / 3; P.set(g.p, a * 3); for (let i = 0; i < k; i++) { const j = a + i; for (let e = 0; e < 3; e++) N[j * 4 + e] = Math.round(g.n[i * 3 + e] * 127); Q[j * 2] = g.u[i * 2] * rx; Q[j * 2 + 1] = g.u[i * 2 + 1] * ry; C[j * 4] = c8(Math.sqrt(g.c[i * 3] * c.r)); C[j * 4 + 1] = c8(Math.sqrt(g.c[i * 3 + 1] * c.g)); C[j * 4 + 2] = c8(Math.sqrt(g.c[i * 3 + 2] * c.b)); F[j * 4] = s.L ? s.L[1] : 0; F[j * 4 + 1] = s.K || 0; F[j * 4 + 2] = c8(s.gloss || 0); } for (let i = 0; i < g.i.length; i++) I[b + i] = g.i[i] + a; a += k; b += g.i.length; }
-  const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 4, true)); G.setAttribute('uv', new T.BufferAttribute(Q, 2)); G.setAttribute('color', new T.BufferAttribute(C, 4, true)); G.setAttribute('fx', new T.BufferAttribute(F, 4)); G.setIndex(new T.BufferAttribute(I, 1)); G.computeBoundingSphere(); G.computeBoundingBox(); return G;
+  // مثلث‌ها از درشت به ریز: از دور، ریزه‌هایی که از یک پیکسل باریک‌ترند کشیده نمی‌شوند
+  const K = I.length / 3, bk = new Uint8Array(K), cn = new Uint32Array(CUT.length + 1); for (let t = 0; t < K; t++) { const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, d = I[t * 3 + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[a], vy = P[d + 1] - P[a + 1], vz = P[d + 2] - P[a + 2], wx = vx - ux, wy = vy - uy, wz = vz - uz, h = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / Math.sqrt(Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, wx * wx + wy * wy + wz * wz, 1e-9)); let k = 0; while (k < CUT.length && h < CUT[k]) k++; bk[t] = k; cn[k]++; }
+  const at = new Uint32Array(CUT.length + 1), cut = []; for (let k = 0, s = 0; k <= CUT.length; k++) { at[k] = s; s += cn[k]; cut.push(s * 3); } const J = new I.constructor(I.length); for (let t = 0; t < K; t++) { const o = at[bk[t]]++ * 3; J[o] = I[t * 3]; J[o + 1] = I[t * 3 + 1]; J[o + 2] = I[t * 3 + 2]; } I.set(J);
+  const G = new T.BufferGeometry(); G.userData.cut = cut; G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 4, true)); G.setAttribute('uv', new T.BufferAttribute(Q, 2)); G.setAttribute('color', new T.BufferAttribute(C, 4, true)); G.setAttribute('fx', new T.BufferAttribute(F, 4)); G.setIndex(new T.BufferAttribute(I, 1)); G.computeBoundingSphere(); G.computeBoundingBox(); return G;
 }
 export const terrainMat = () => base({}, {}, `attribute vec4 wt; varying vec4 vQ; varying vec2 vU;\n${VP}\nvoid main(){ vQ=wt; vU=uv; put(modelMatrix*vec4(position,1.),normal); }`, `uniform sampler2DArray uA; varying vec4 vQ; varying vec2 vU;
 ${FP}
@@ -205,7 +209,7 @@ const BI = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0
 const mkRT = () => { const d = new T.DepthTexture(2048, 2048, T.UnsignedIntType); d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; return new T.WebGLRenderTarget(2048, 2048, { depthTexture: d, generateMipmaps: false }); };
 // نقشه‌ی سایه‌ی تازه در شش فریم پشت صحنه کشیده و بعد یک‌باره جابه‌جا می‌شود. خروجی: هنوز کار مانده؟
 export function shadows(r, sc, x, y, z, dir) {
-  const g = SR * 2 / 2048 * 4; if (!job) { x = Math.round(x / g) * g; z = Math.round(z / g) * g; const o = shadows.at, all = !o || Math.hypot(o[0] - x, o[1] - z) > 34 || Math.abs(o[2] - y) > 12; job = { x, y, z, k: 0, n: all ? 1 : 6 }; rt2 ||= mkRT(); }
+  const g = SR * 2 / 2048 * 4; if (!job) { x = Math.round(x / g) * g; z = Math.round(z / g) * g; const o = shadows.at, all = !o || Math.hypot(o[0] - x, o[1] - z) > 34 || Math.abs(o[2] - y) > 12; job = { x, y, z, k: 0, n: all ? 1 : G.uQ.value ? 10 : 6 }; rt2 ||= mkRT(); }
   const J = job; sc2.position.set(J.x, J.y, J.z).addScaledVector(dir, 150); sc2.lookAt(J.x, J.y, J.z); sc2.updateMatrixWorld(); sc2.updateProjectionMatrix();
   const bg = r.getRenderTarget(), ac = r.autoClear, au = sc.matrixWorldAutoUpdate; mode = 1; part = J.k; parts = J.n; r.autoClear = J.k === 0; sc.matrixWorldAutoUpdate = J.k === 0; r.setRenderTarget(rt2); r.render(sc, sc2); r.setRenderTarget(bg); mode = 0; parts = 1; r.autoClear = ac; sc.matrixWorldAutoUpdate = au;
   if (++J.k < J.n) return true; job = null; [rt, rt2] = [rt2, rt]; G.uSM.value.multiplyMatrices(BI, sc2.projectionMatrix).multiply(sc2.matrixWorldInverse); G.uSM.value.elements[14] -= .0011; G.uSh.value = rt.depthTexture; shadows.at = [J.x, J.z, J.y]; return false;

@@ -6,13 +6,14 @@ import { openRoom } from './room.js';
 import { SEATS } from './seats.js';
 import { Rig, Rider, loadGait } from './gait.js';
 const num = (v, a, b, d = 0) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : d, str = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').slice(0, n) : '', hexc = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null, r2 = v => Math.round(v * 100) / 100;
+export const PUNCHLV = 5;
 const KIND = { say: 'say', me: 'me', ooc: 'info' };
 export function makeNet(X) {
-  const { sc, P, cars, cam, low } = X, R = new Map(), MAX = low ? 6 : 14, FAR = 260; let room = null, on = false, live = false, sendT = 0, lastS = '', chat = [], myId = '', kicks = [], acks = []; const pend = new Map(), done = new Set(); let seq = Date.now() % 1e6 * 1000 | 0, ownTime = false;
+  const { sc, P, cars, cam, low } = X, R = new Map(), most = () => low ? 6 : [14, 9, 6][X.lite()], FAR = 260; let room = null, on = false, live = false, sendT = 0, lastS = '', chat = [], myId = '', kicks = [], acks = []; const pend = new Map(), done = new Set(); let seq = Date.now() % 1e6 * 1000 | 0, ownTime = false, pun = [0, '', 1], hurt = 0;
   const seatsOf = c => c.group === 'sport' || c.group === 'work' || c.bike || c.id === 'gullwing' ? 1 : 3; // جای مسافر، بدون راننده
   const st = { get online() { return live; }, get count() { return R.size + 1; }, all: () => [...R.values()].filter(o => o.n), get onlineWith() { return st.all().length; } };
   // ───── فرستادن ─────
-  const me = () => { const c = P.car, w = c || cars.filter(o => o.brought && !o.net).at(-1), d = { n: X.name(), s: X.skin().id, l: X.S().lv, e: X.emo() || null, h: ownTime ? null : r2(X.hour()), p: c ? [r2(c.x), r2(c.z), r2(c.y), r2(c.h % (Math.PI * 2)), r2(c.vx), r2(c.vz), r2(c.vf), r2(c.steer)] : [r2(P.x), r2(P.z), r2(P.y), r2(P.h % (Math.PI * 2)), r2(P.v)], c: w ? { i: w.c.id, col: w.paint ? '#' + w.paint.color.getHexString() : null, l: c && X.lights() ? 1 : 0, ne: w.neon || null, k: P.lock ? 1 : 0, q: c ? null : [r2(w.x), r2(w.z), r2(w.h % (Math.PI * 2))] } : null, t: X.S().shirt, r: P.ride ? { of: P.ride.of, s: P.ride.s, t: P.ride.t } : null, x: kicks, g: [...pend].map(([id, a]) => [id, a.to, a.n]), a: acks }; return d; };
+  const me = () => { const c = P.car, w = c || cars.filter(o => o.brought && !o.net).at(-1), d = { n: X.name(), s: X.skin().id, l: X.S().lv, e: X.emo() || null, h: ownTime ? null : r2(X.hour()), p: c ? [r2(c.x), r2(c.z), r2(c.y), r2(c.h % (Math.PI * 2)), r2(c.vx), r2(c.vz), r2(c.vf), r2(c.steer)] : [r2(P.x), r2(P.z), r2(P.y), r2(P.h % (Math.PI * 2)), r2(P.v)], c: w ? { i: w.c.id, col: w.paint ? '#' + w.paint.color.getHexString() : null, l: c && X.lights() ? 1 : 0, ne: w.neon || null, k: P.lock ? 1 : 0, q: c ? null : [r2(w.x), r2(w.z), r2(w.h % (Math.PI * 2))] } : null, t: X.S().shirt, r: P.ride ? { of: P.ride.of, s: P.ride.s, t: P.ride.t } : null, x: kicks, g: [...pend].map(([id, a]) => [id, a.to, a.n]), a: acks, u: pun, w: hurt }; return d; };
   function send(dt) { sendT -= dt; if (sendT > 0 || !room || !on) return; const d = me(), mv = P.car ? Math.abs(P.car.vf) > .1 : P.v > .1; const h = d.h; d.h = null; const k = JSON.stringify(d); d.h = h; if (k === lastS && (send.n = (send.n || 0) + 1) < 100) return; send.n = 0; lastS = k; sendT = mv ? .09 : .2; room.presence(d).catch(() => {}); }
   st.chat = (text, kind = 'say') => { if (!room) return; chat = [...chat, [++seq, kind, String(text).slice(0, 160)]].slice(-4); room.presence({ m: chat }).catch(() => {}); };
   st.enter = () => { on = true; };
@@ -26,6 +27,7 @@ export function makeNet(X) {
     o.car = c ? { i: c.i, col: hexc(c.col), l: !!c.l, ne: hexc(c.ne), lock: !!c.k, q: Array.isArray(c.q) ? [num(c.q[0], -4000, 4000), num(c.q[1], -4000, 4000), num(c.q[2], -7, 7)] : null } : null; 
     const rd = d.r && typeof d.r === 'object' && typeof d.r.of === 'string' && Number.isInteger(d.r.s) && d.r.s > 0 && d.r.s < 4 ? { of: d.r.of.slice(0, 64), s: d.r.s } : null; if (o.ride?.of !== rd?.of && myId) { if (rd?.of === myId) X.log(`${o.n} سوار ماشینت شد.`, 'info', 'ماشین:'); else if (o.ride?.of === myId) X.log(`${o.n} پیاده شد.`, 'info', 'ماشین:'); } o.ride = rd;
     o.kicks = Array.isArray(d.x) ? d.x.slice(-6) : []; o.gives = Array.isArray(d.g) ? d.g.slice(-6) : []; o.acks = Array.isArray(d.a) ? d.a.slice(-16) : [];
+    const u = Array.isArray(d.u) && Number.isInteger(d.u[0]) ? d.u : null; if (u && u[0] !== o.us) { if (o.us !== undefined && u[0]) { o.pt = 0; o.ps = u[2] === -1 ? -1 : 1; const t = performance.now(); if (u[1] && u[1] === myId && o.lv >= PUNCHLV && t - (o.hitAt || 0) > 380) { o.hitAt = t; if (X.hit(o)) { hurt = hurt % 1e6 + 1; sendT = 0; } } } o.us = u[0]; } const w = Number.isInteger(d.w) ? d.w : 0; if (o.ws !== undefined && w !== o.ws && w) o.ht = 0; o.ws = w;
     const M = Array.isArray(d.m) ? d.m.slice(-4).filter(m => Array.isArray(m) && Number.isFinite(m[0]) && typeof m[2] === 'string') : []; if (fresh) { o.seen = M.reduce((a, m) => Math.max(a, m[0]), 0); X.log(`${o.n} وارد شهر شد.`, 'pay', 'آنلاین:'); }
     for (const m of M) if (m[0] > o.seen) { o.seen = m[0]; const t = str(m[2], 160).trim(), k = KIND[m[1]]; if (!t || !k) continue; if (m[1] === 'say') X.log(t, 'say', o.n + ':'); else X.log(t, k); if (m[1] !== 'ooc') o.bub = [t, performance.now() + 6500]; }
   }
@@ -35,6 +37,9 @@ export function makeNet(X) {
     for (const [id, a] of [...pend]) { const o = R.get(a.to); if (o?.acks?.includes(myId + ':' + id)) { pend.delete(id); X.paid(a, true); } else if (!o || now - a.at > 20000) { pend.delete(id); X.paid(a, false); } }
   }
   st.give = (o, n) => { if (!live || !R.has(o.id) || pend.size >= 4) return false; pend.set(++seq, { to: o.id, name: o.n, n, at: performance.now() }); sendT = 0; return true; };
+  st.punch = (id, s) => { pun = [pun[0] % 1e6 + 1, id, s]; sendT = 0; };
+  // جای خالی کنار آدم‌ها: بدن‌ها از هم رد نمی‌شوند
+  st.walkers = () => { const l = []; for (const o of R.values()) if (o.n && !o.ride && (!o.car || o.car.q) && o.d < 40) l.push(o); return l; };
   // ───── مسافر ─────
   st.host = id => { const o = R.get(id); return o ? { o, k: o.k, on: !!(o.k && o.car && !o.car.q), kicked: (o.kicks || []).some(x => Array.isArray(x) && x[0] === myId && x[1] === P.ride?.t) } : null; };
   st.seat = (id, not = 0) => { const h = st.host(id); if (!h?.on) return 0; for (let s = 1; s <= seatsOf(h.k.c); s++) if (s !== not && ![...R.values()].some(o => o.ride?.of === id && o.ride.s === s)) return s; return 0; };
@@ -60,7 +65,7 @@ export function makeNet(X) {
   const play = (o, n, f = .22, clip) => o.rig.play(n, f, clip);
   let near = 0; const v3 = new T.Vector3();
   st.update = dt => {
-    send(dt); const now = performance.now(); near -= dt; if (near < 0 && on) deals(); if (!R.size) { if (near < 0) near = .5; return; } if (near < 0) { near = .5; const L = [...R.values()].sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9)); L.forEach((o, i) => { const show = i < MAX && (o.d ?? 0) < FAR; if (o.retry > now) return; body(o, show ? o.s : null); const q = o.car?.q; wheels(o, q ? i < MAX && Math.hypot(q[0] - P.x, q[1] - P.z) < FAR ? o.car : null : show ? o.car : null); }); }
+    send(dt); const now = performance.now(); near -= dt; if (near < 0 && on) deals(); if (!R.size) { if (near < 0) near = .5; return; } if (near < 0) { near = .5; const L = [...R.values()].sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9)); L.forEach((o, i) => { const show = i < most() && (o.d ?? 0) < FAR; if (o.retry > now) return; body(o, show ? o.s : null); const q = o.car?.q; wheels(o, q ? i < most() && Math.hypot(q[0] - P.x, q[1] - P.z) < FAR ? o.car : null : show ? o.car : null); }); }
     for (const o of R.values()) {
       const t = o.T, age = Math.min(.45, (now - t.at) / 1000), tx = t.x + t.vx * age, tz = t.z + t.vz * age, jump = Math.hypot(tx - o.x, tz - o.z) > (o.car ? 25 : 8), run = now - t.at < 450 ? 1 : 0;
       if (jump) { o.x = tx; o.z = tz; o.y = t.y; o.h = t.h; } else { o.x = damp(o.x + t.vx * dt * run, tx, 9, dt); o.z = damp(o.z + t.vz * dt * run, tz, 9, dt); o.y = damp(o.y, t.y, 12, dt); o.h += angDiff(o.h, t.h) * (1 - Math.exp(-11 * dt)); }
@@ -71,7 +76,7 @@ export function makeNet(X) {
       if (V) { if (!dv) { o.x = V.x; o.z = V.z; o.y = V.y; } if (o.seat !== V || o.sn !== sn) { o.seat = V; o.sn = sn; V.root.add(g); X.sit(g, V, sn); g.visible = true; play(o, 'Sit', 0); } if (o.d < 60) { o.rider.undo(); o.rig.update(dt); if (V.bike) o.rider.pose(g, V); else if (o.d < 40) o.rider.drive(g, V, SEATS[V.c.id], sn); } continue; } o.rider.undo();
       if (o.seat !== 1) { o.seat = 1; sc.add(g); g.scale.setScalar(1); } g.visible = !o.car || !!o.car.q; g.position.set(o.x, o.y, o.z); g.rotation.set(0, o.h, 0);
       if (o.e && o.v < .3) { const f = X.SKINS.find(s => s.id === o.s)?.f ? 'f' : 'm', C = X.emotes(f); if (C.L) { const c = Object.hasOwn(C.L, o.e) && C.L[o.e]; if (c) play(o, 'em_' + o.e, .25, c); } } else if (o.v < .25) play(o, 'Idle'); else o.rig.move(o.v, dt);
-      if (o.d < 120) o.rig.update(dt);
+      if (o.d < 120) o.rig.update(dt); if (o.pt !== undefined) { o.pt += dt / .55; if (o.pt >= 1) o.pt = undefined; else if (o.d < 60) o.rider.punch(g, o.pt, o.ps); } if (o.ht !== undefined) { o.ht += dt / .5; if (o.ht >= 1) o.ht = undefined; else if (o.d < 60) o.rider.flinch(g, o.ht); }
     }
     const M = [...R.values()].filter(o => o.hr !== null).sort((a, b) => a.id < b.id ? -1 : 1)[0], mine = room?.peers().find(p => p.sameTab)?.peer; if (M && mine && M.id < mine && !ownTime && now - M.hrAt < 2500) X.setHour(M.hr);
   };

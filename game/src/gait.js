@@ -48,6 +48,21 @@ export class Rider {
       const H = B[s + 'Hand'], f = H.children.find(o => /Finger2$/.test(o.name)) || H.children[0]; if (f) { H.getWorldPosition(v1); f.getWorldPosition(v2); turn(H, v2.sub(v1), new T.Vector3().copy(fw).addScaledVector(up, -.42).addScaledVector(right, x * .3)); }
     }
   }
+  // مشت: گارد، ضربه، برگشت. u: صفر تا یک، s: دست ضربه (۱ راست، -۱ چپ)
+  punch(g, u, s) {
+    const B = this.B, L = this.saved; if (!B.LHand || !B.Neck) return; const fs = this.fing ||= ['L', 'R'].flatMap(k => { const l = []; B[k + 'Hand']?.traverse(o => { if (/Finger[1-4]\d?$/.test(o.name)) l.push(o); }); return l; });
+    for (const k of ['Spine', 'Spine1', 'LUpperArm', 'RUpperArm', 'LForearm', 'RForearm', 'LHand', 'RHand']) if (B[k]) L.push([B[k], B[k].quaternion.clone()]); for (const f of fs) L.push([f, f.quaternion.clone()]);
+    g.updateWorldMatrix(true, true); const e = g.matrixWorld.elements, right = new T.Vector3(-e[0], -e[1], -e[2]).normalize(), up = new T.Vector3(0, 1, 0), fw = new T.Vector3(e[8], e[9], e[10]).normalize(), r = new T.Quaternion(), a = smooth(0, .16, u) * (1 - smooth(.72, 1, u)), k = smooth(.12, .34, u) * (1 - smooth(.46, .74, u));
+    spin(B.Spine1, r.setFromAxisAngle(up, s * (k * .55 - a * .12))); if (B.Spine) spin(B.Spine, r.setFromAxisAngle(right, -.1 * a)); const n = B.Neck.getWorldPosition(new T.Vector3());
+    for (const c of ['L', 'R']) { const x = c === 'R' ? 1 : -1, on = x === s ? k : 0, H = B[c + 'Hand'], to = new T.Vector3().copy(n).addScaledVector(fw, .27 + .42 * on).addScaledVector(up, -.13 + .09 * on).addScaledVector(right, x * .15 * (1 - on)); to.lerpVectors(H.getWorldPosition(new T.Vector3()), to, a); reach(B[c + 'UpperArm'], B[c + 'Forearm'], H, to, new T.Vector3().copy(up).multiplyScalar(-1).addScaledVector(right, x * .55)); }
+    for (const c of ['L', 'R']) { const H = B[c + 'Hand'], F = n => fs.find(o => new RegExp('[_ ]?' + c + '[_ ]?Finger' + n + '$').test(o.name)), i = F(1), m = F(2) || i, p = F(4) || F(3); if (!i || !p) continue; // مچ در امتداد ساعد، انگشت‌ها جمع
+      const A = B[c + 'Forearm'].getWorldPosition(new T.Vector3()), W = H.getWorldPosition(new T.Vector3()), hq = H.quaternion.clone(); turn(H, m.getWorldPosition(new T.Vector3()).sub(W), W.clone().sub(A)); H.quaternion.slerpQuaternions(hq, H.quaternion.clone(), a); H.updateWorldMatrix(false, true);
+      const ax2 = i.getWorldPosition(new T.Vector3()).sub(p.getWorldPosition(new T.Vector3())).normalize(); if (c === 'L') ax2.negate(); for (const f of fs) if (f.name.includes(c + '_Finger') || f.name.includes(c + ' Finger') || f.name.includes(c + 'Finger')) spin(f, r.setFromAxisAngle(ax2, (/Finger\d$/.test(f.name) ? 1.25 : 1.45) * a)); }
+  }
+  // خوردن مشت: بالاتنه و سر یک لحظه عقب می‌رود
+  flinch(g, u) {
+    const B = this.B, L = this.saved; if (!B.Neck) return; g.updateWorldMatrix(true, true); const e = g.matrixWorld.elements, right = new T.Vector3(e[0], e[1], e[2]).normalize(), r = new T.Quaternion(), k = smooth(0, .2, u) * (1 - smooth(.35, 1, u)); for (const [n, a] of [['Spine', -.1], ['Spine1', -.12], ['Neck', -.38]]) if (B[n]) { L.push([B[n], B[n].quaternion.clone()]); spin(B[n], r.setFromAxisAngle(right, a * k)); }
+  }
   // نشستن توی ماشین. S: ردیف seats.js، n: ۰ راننده، ۱ کنار، ۲ و ۳ عقب
   drive(g, c, S, n = 0) {
     const B = this.B, L = this.saved; if (!B.LHand || !B.LFoot || !S) return; { const m = this.memo; if (m && m.c === c && m.n === n && m.S === S && Math.abs(m.st - (c.steer || 0)) < .012) { for (const [b, w] of m.Q) { L.push([b, b.quaternion.clone()]); b.quaternion.copy(w); } g.position.copy(m.p); return; } } for (const k of ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LThigh', 'RThigh', 'LCalf', 'RCalf', 'LFoot', 'RFoot', 'LUpperArm', 'RUpperArm', 'LForearm', 'RForearm', 'LHand', 'RHand']) if (B[k]) L.push([B[k], B[k].quaternion.clone()]);
