@@ -14,7 +14,7 @@ export const XS = [-900, -740, -600, -470, -340, -220, -100, 30, 160, 300, 440, 
 export const ZS = [-700, -560, -420, -300, -180, -60, 70, 200, 330, 470, 610, 740];
 const XM = new Set([2, 5, 8, 11, 14]), ZM = new Set([2, 5, 8, 11]);
 export const hwX = i => XM.has(i) ? 11 : 6, hwZ = j => ZM.has(j) ? 11 : 6;
-const NX = XS.length, NZ = ZS.length, WALK = 5, CURB = .16, SEA = -1.4;
+const NX = XS.length, NZ = ZS.length, WALK = 5, CURB = .16, CURBIN = 2.15, SEA = -1.4;
 export const EDGE = { x0: -906, x1: 1396, z0: -706, z1: 751 };
 const SUPER = [{ a: 5, b: 6, c: 3, d: 4, k: 'park' }, { a: 11, b: 12, c: 9, d: 10, k: 'port' }, { a: 10, b: 10, c: 5, d: 6, k: 'bazaar' }];
 const superAt = (i, j) => SUPER.find(s => i >= s.a && i <= s.b && j >= s.c && j <= s.d);
@@ -278,7 +278,7 @@ export function createWorld(scene, M, Q, progress) {
         if (n % 6 === 1) { prop('lamp', x, CURB, z, a); if (!mute) W.lampPos.push([x + Math.sin(a) * 2.4, 7, z + Math.cos(a) * 2.4]); cirCol(x, z, .14); prop('pool', x + Math.sin(a) * 2.6, CURB + .03, z + Math.cos(a) * 2.6, 0, 1); }
         else if (n % 2 === 0 && D !== 'indus' && D !== 'port' && R() < (D === 'north' ? .95 : D === 'ghetto' ? .35 : .72)) { const sc = R.range(.75, 1.2); if (D === 'beach') { prop('palmT', x, CURB, z, R() * 7, sc); prop('palmL', x, CURB, z, R() * 7, sc); } else R() < .68 ? tree('C', x, CURB, z, sc * .95 + .1) : tree('A', x, CURB, z, sc * .9 + .1); cirCol(x, z, .22); prop('pit', x, CURB + .01, z); }
         else if (R() < .3) { const u = R(), X = x - Math.sin(a) * 1.4, Z = z - Math.cos(a) * 1.4; if (u < .3) prop('bench', X, CURB, Z, a); else if (u < .5) prop('bin', X, CURB, Z, a + R()); else if (u < .62) prop('hydrant', x, CURB, z, a); else if (u < .74) prop('util' + R.int(1, 2), X, CURB, Z, a); else if (u < .9 && (D === 'mid' || D === 'north' || D === 'down')) prop('planter', X, CURB, Z, a, 1.7); else if (D === 'ghetto' || D === 'indus') prop('trash', X, CURB, Z, a + R()); } 
-        if (n % 3 === 2 && R() < .5 && L > 60 && !mute) W.parked.push([x + Math.sin(a) * 2.3, z + Math.cos(a) * 2.3, a + Math.PI / 2 + (R() < .5 ? 0 : 0), D]); else if (mute) mute = 0; } mute = 0; };
+        if (n % 3 === 2 && R() < .5 && L > 60 && !mute) W.parked.push([x + Math.sin(a) * CURBIN, z + Math.cos(a) * CURBIN, a + Math.PI / 2 + (R() < .5 ? 0 : 0), D]); else if (mute) mute = 0; } mute = 0; };
     const o = 1.1; run(x0 + o, z1 - o, x1 - o, z1 - o, 0); run(x1 - o, z1 - o, x1 - o, z0 + o, Math.PI / 2); run(x1 - o, z0 + o, x0 + o, z0 + o, Math.PI); run(x0 + o, z0 + o, x0 + o, z1 - o, -Math.PI / 2);
   }
   STY = {

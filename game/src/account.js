@@ -28,4 +28,6 @@ export async function signup(u, p, name, age) {
   if (first) try { const s = localStorage.getItem(OLD); if (s) { localStorage.setItem(OLD + '_' + u, s); localStorage.removeItem(OLD); } } catch { /* ذخیره بسته است */ } // پیشرفت قبل از حساب‌دار شدن بازی
   vip = false; enter(u); return ok;
 }
+// برگشت بعد از به‌روز شدن بازی؛ رئیس باید دوباره رمز بزند چون کلید امضا هیچ‌جا نمی‌ماند
+export const resume = u => { if (!own(u) || all[u].vip) return false; vip = false; enter(u); return true; };
 export const keepName = () => { if (own(cur)) { all[cur].name = SET.name; put(); } }, testUser = () => { cur = 'test'; };
