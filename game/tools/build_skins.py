@@ -16,10 +16,11 @@ def img(n,a): f=f'{S}/{n}.png'; a.save(f); return f
 for arg in sys.argv[4:]:
     ID,path=arg.split('='); n=path.split('/')[-1]; sex='f' if 'Female' in n else 'm'; D=f'{R}/Avatars/{path}'
     bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; bpy.ops.import_scene.fbx(filepath=f'{D}/Export/{n}.fbx'); arm=[o for o in bpy.data.objects if o.type=='ARMATURE'][0]; ME=[o for o in bpy.data.objects if o.type=='MESH']
-    T=lambda k,c:(glob.glob(f'{D}/Textures/*_{k}_{c}.tga')+[None])[0]
+    T=lambda k,c:(glob.glob(f'{D}/Textures/{PX}_{k}_{c}.tga')+glob.glob(f'{D}/Textures/*_{k}_{c}*.tga')+[None])[0]
     for m in bpy.data.materials:
-        k=next((k for k in('head','opacity','body') if k in m.name.lower()),'body'); m.name=k; m.use_nodes=True; t=m.node_tree; t.nodes.clear(); o=t.nodes.new('ShaderNodeOutputMaterial'); p=t.nodes.new('ShaderNodeBsdfPrincipled'); t.links.new(p.outputs[0],o.inputs[0])
-        sz={'head':1536,'body':2048,'opacity':1024}[k]; c=Image.open(T(k,'color')); c=c.convert('RGBA' if k=='opacity' else 'RGB').resize((sz,sz),Image.LANCZOS); a=np.asarray(c).astype('f4')
+        k=next((k for k in('head','opacity','equipment','pistol','hat','helmet','body') if k in m.name.lower()),'body'); PX=m.name.lower().split('_')[0]; m.name=k; m.use_nodes=True; t=m.node_tree; t.nodes.clear(); o=t.nodes.new('ShaderNodeOutputMaterial'); p=t.nodes.new('ShaderNodeBsdfPrincipled'); t.links.new(p.outputs[0],o.inputs[0])
+        print('MAT',PX,k,flush=True)
+        sz={'head':1536,'body':2048,'opacity':1024}.get(k,512); c=Image.open(T(k,'color')); c=c.convert('RGBA' if k=='opacity' else 'RGB').resize((sz,sz),Image.LANCZOS); a=np.asarray(c).astype('f4')
         g=a[...,:3].mean(2,keepdims=True); a[...,:3]=np.clip((g+(a[...,:3]-g)*1.04)*np.array([1.0,.985,.945]),0,255); c=Image.fromarray(a.astype('u1'),c.mode)
         def tex(f,data):
             i=t.nodes.new('ShaderNodeTexImage'); i.image=bpy.data.images.load(f); 
@@ -29,7 +30,7 @@ for arg in sys.argv[4:]:
         if k=='opacity': r=t.nodes.new('ShaderNodeMath'); r.operation='GREATER_THAN'; r.inputs[1].default_value=.45; t.links.new(i.outputs[1],r.inputs[0]); t.links.new(r.outputs[0],p.inputs['Alpha']); m.use_backface_culling=False
         if T(k,'normal'): j=tex(img(f'{ID}_{k}_n',Image.open(T(k,'normal')).convert('RGB').resize((1024,1024),Image.LANCZOS)),True); q=t.nodes.new('ShaderNodeNormalMap'); t.links.new(j.outputs[0],q.inputs['Color']); t.links.new(q.outputs[0],p.inputs['Normal'])
         if T(k,'specular') and k!='opacity':
-            s=np.asarray(Image.open(T(k,'specular')).convert('L').resize((512,512),Image.LANCZOS)).astype('f4')/255; lo,hi=np.percentile(s,5),np.percentile(s,97); s=np.clip((s-lo)/max(hi-lo,.05),0,1); r=(.72-.26*s) if k=='head' else (.98-.2*s); j=tex(img(f'{ID}_{k}_r',Image.fromarray((np.stack([r*0+1,r,r*0],2)*255).astype('u1'))),True); z=t.nodes.new('ShaderNodeSeparateColor'); t.links.new(j.outputs[0],z.inputs[0]); t.links.new(z.outputs['Green'],p.inputs['Roughness'])
+            s=np.asarray(Image.open(T(k,'specular')).convert('L').resize((512,512),Image.LANCZOS)).astype('f4')/255; lo,hi=np.percentile(s,5),np.percentile(s,97); s=np.clip((s-lo)/max(hi-lo,.05),0,1); r=(.72-.26*s) if k in('head','hat','helmet') else (.98-.2*s); j=tex(img(f'{ID}_{k}_r',Image.fromarray((np.stack([r*0+1,r,r*0],2)*255).astype('u1'))),True); z=t.nodes.new('ShaderNodeSeparateColor'); t.links.new(j.outputs[0],z.inputs[0]); t.links.new(z.outputs['Green'],p.inputs['Roughness'])
         else: p.inputs['Roughness'].default_value=.62
     # حرکت‌ها
     sc.render.fps=30; arm.animation_data_clear(); arm.animation_data_create(); info=[]; Wi=arm.matrix_world.inverted()

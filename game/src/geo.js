@@ -19,6 +19,9 @@ export class Geo {
   }
   // جعبه‌ی چرخیده حول محور y
   rbox(cx, y0, cz, w, h, d, a, col) { const g = new Geo().box(-w / 2, 0, -d / 2, w / 2, h, d / 2, col, 1, true); return this.add(g, new T.Matrix4().makeRotationY(a).setPosition(cx, y0, cz)); }
+  // جعبه با لبه‌ی پخ‌خورده، و سطح دوار در یک نقطه
+  bbox(x0, y0, z0, x1, y1, z1, r, col) { r = Math.min(r, (x1 - x0) / 2.1, (y1 - y0) / 2.1, (z1 - z0) / 2.1); const R = (y, i) => { const a = x0 + i, b = x1 - i, c = z0 + i, d = z1 - i; return [[a + r, y, d], [b - r, y, d], [b, y, d - r], [b, y, c + r], [b - r, y, c], [a + r, y, c], [a, y, c + r], [a, y, d - r]]; }, L = [R(y0, r * .6), R(y0 + r, 0), R(y1 - r, 0), R(y1, r * .6)]; for (let k = 0; k < 3; k++) for (let i = 0; i < 8; i++) this.quad(L[k][i], L[k][(i + 1) % 8], L[k + 1][(i + 1) % 8], L[k + 1][i], undefined, col); const t = L[3], b = L[0]; for (const [p, q, u, v] of [[0, 1, 2, 7], [7, 2, 3, 6], [6, 3, 4, 5]]) { this.quad(t[p], t[q], t[u], t[v], undefined, col); this.quad(b[v], b[u], b[q], b[p], undefined, col); } return this; }
+  latheAt(pr, seg, col, x, y, z) { return this.add(new Geo().lathe(pr, seg, col), new T.Matrix4().makeTranslation(x, y, z)); }
   tube(ax, ay, az, bx, by, bz, r0, r1, seg = 6, col = 0xffffff) {
     const a = new T.Vector3(ax, ay, az), b = new T.Vector3(bx, by, bz), d = b.clone().sub(a), l = d.length(); const g = new Geo().lathe([[r0, 0], [r1, l]], seg, col, true);
     return this.add(g, new T.Matrix4().compose(a, new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()), new T.Vector3(1, 1, 1)));

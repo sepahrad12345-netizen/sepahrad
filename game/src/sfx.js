@@ -22,6 +22,9 @@ export function makeSfx(getAc, on) {
     metal(a, t, v) { nz(a, t, 'lowpass', 1300, .7, .34, 1.2 * v, 160); tn(a, t, 'sine', 84, .26, .7 * v, 38); for (const f of [231, 377, 541, 823, 1290]) tn(a, t + Math.random() * .02, 'triangle', f * (.92 + Math.random() * .16), .16 + Math.random() * .3, .07 * v); nz(a, t + .04, 'bandpass', 2300, 1.5, .24, .22 * v, 900); },
     clank(a, t, v) { for (const d of [0, .13, .22]) { nz(a, t + d, 'bandpass', 1700, 2, .07, .3 * v * (1 - d * 2)); tn(a, t + d, 'triangle', 480 + Math.random() * 300, .13, .09 * v * (1 - d * 2)); } },
     scrape(a, t, v) { nz(a, t, 'bandpass', 2700, 3, .22, .16 * v, 1900, .04); },
+    shot(a, t, v) { nz(a, t, 'highpass', 1400, .5, .035, 1.5 * v, 0, .0006); nz(a, t, 'lowpass', 2600, .7, .16, 2.1 * v, 170, .0008); tn(a, t, 'sine', 165, .13, 1.2 * v, 42, .001); nz(a, t + .035, 'bandpass', 900, .6, .5, .34 * v, 240, .01); nz(a, t + .14, 'lowpass', 520, .6, .9, .16 * v, 120, .05); nz(a, t + .05, 'bandpass', 3400, 5, .02, .12 * v); },
+    tone(a, t, v) { tn(a, t, 'sine', 425, 1, .05 * v, 0, .02); },
+    ring(a, t, v) { [[880, 0], [1175, .13], [1319, .26], [1760, .39], [1319, .62], [1175, .75], [1760, .88]].forEach(([f, d]) => { tn(a, t + d, 'triangle', f, .2, .13 * v, 0, .004); tn(a, t + d, 'sine', f * 2, .12, .035 * v, 0, .004); }); },
     kick(a, t, v) { nz(a, t, 'lowpass', 700, .8, .07, .35 * v, 200); nz(a, t + .05, 'bandpass', 2600, 3, .03, .14 * v); }
   };
   const api = {

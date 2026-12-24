@@ -27,6 +27,16 @@ const TL = {}; let mat; const tool = k => { if (TL[k]) return TL[k]; mat ||= new
 const DUM = new T.Object3D(), lay = (o, a, b, twist) => { o.position.copy(a); const d = b.clone().sub(a).normalize(), z = twist.clone().addScaledVector(d, -twist.dot(d)).normalize(), x = d.clone().cross(z); o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, d, z)); };
 export const hideTools = () => { for (const k in TL) TL[k].visible = false; };
 // kind، u پیشرفت ۰ تا ۱، H جسم دست، goal نقطه‌ی هدف در دنیا، time زمان بازی برای کارهای تکراری
+// اسکوات با هالتر روی شانه؛ u وزن ورود و خروج
+export function squat(R, g, k, time, sc) {
+  let m = R.bar; if (!m) { const b = new Geo().tube(-1.05, 0, 0, 1.05, 0, 0, .014, .014, 10, 0xb9bfc4); for (const s of [-1, 1]) for (const [d, r, c] of [[.93, .225, 0x17191c], [.87, .215, 0x8c1f28], [.82, .15, 0x17191c]]) b.tube(s * (d - .024), 0, 0, s * (d + .024), 0, 0, r, r, 28, c).tube(s * (d + .024), 0, 0, s * (d + .025), 0, 0, r, .02, 28, c).tube(s * (d - .024), 0, 0, s * (d - .025), 0, 0, r, .02, 28, c); mat ||= new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .35 }); m = R.bar = new T.Mesh(b.build(), mat); m.castShadow = true; m.frustumCulled = false; }
+  m.visible = k > .05; if (k < .01) return; if (m.parent !== sc) sc.add(m); const B = R.B; if (!B.LFoot || !B.LHand) return; for (const n of ['LThigh', 'RThigh', 'LCalf', 'RCalf', 'LFoot', 'RFoot', 'Spine', 'Spine1', 'Neck']) keep(R, n);
+  const [right, fw] = axes(g), s = (.5 - .5 * Math.cos(time * 2.35)) ** 1.15, d = .46 * s * k, F = ['L', 'R'].map(c => [B[c + 'Foot'].getWorldPosition(new T.Vector3()), B[c + 'Foot'].getWorldQuaternion(new T.Quaternion())]), mid = F[0][0].clone().add(F[1][0]).multiplyScalar(.5); g.position.y -= d; g.position.addScaledVector(fw, -d * .5); g.updateWorldMatrix(true, true);
+  ['L', 'R'].forEach((c, i) => { const x = i ? 1 : -1, to = mid.clone().addScaledVector(right, x * (.1 + .12 * k)); to.y = F[i][0].y; reach(B[c + 'Thigh'], B[c + 'Calf'], B[c + 'Foot'], to, new T.Vector3().copy(fw).addScaledVector(right, x * .42).addScaledVector(UP, .1)); footQ(B[c + 'Foot'], new T.Quaternion().setFromAxisAngle(UP, -x * .25 * k).multiply(F[i][1])); });
+  spin(B.Spine, q.setFromAxisAngle(right, -.62 * s * k)); spin(B.Spine1, q.setFromAxisAngle(right, -(.1 + .12 * s) * k)); spin(B.Neck, q.setFromAxisAngle(right, .5 * s * k)); g.updateWorldMatrix(true, true);
+  const up = B.Neck.getWorldPosition(new T.Vector3()).sub(B.Spine1.getWorldPosition(new T.Vector3())).normalize(), bk = new T.Vector3().crossVectors(up, right).normalize(); if (bk.dot(fw) > 0) bk.negate(); const at = B.Neck.getWorldPosition(new T.Vector3()).addScaledVector(bk, .1).addScaledVector(up, -.015); for (const c of ['L', 'R']) hand(R, c, at.clone().addScaledVector(right, (c === 'R' ? 1 : -1) * .36).addScaledVector(bk, .02), k, right, -1, .15);
+  m.position.copy(at); const X = right.clone(), Z = X.clone().cross(UP).normalize(); m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X, UP, Z));
+}
 export function act(R, g, kind, u, H, goal, time, sc) {
   const B = R.B; if (!B.LHand || !B.Neck) return; const h = goal.y - g.position.y, low = clamp((.8 - h) / .8, 0, 1), on = (o, a = 1) => { if (!sc) return DUM; if (o.parent !== sc) sc.add(o); o.visible = a > .5; return o; };
   if (kind === 'put' || kind === 'pick') {

@@ -14,17 +14,17 @@ export function makeBoss(X) {
   // ───── گرفتن دستور: فقط با امضای درست و از همان نشستی که امضا شده ─────
   function read(d, o) {
     const L = [...(Array.isArray(d.ad) ? d.ad.slice(-3) : []), ...(d.bo ? [d.bo] : [])].filter(e => Array.isArray(e) && typeof e[0] === 'string' && e[0].length < 700 && typeof e[1] === 'string' && e[1].length < 120);
-    for (const e of L) { const k = o.id + e[1]; if (checked.has(k)) continue; checked.set(k, 1); if (checked.size > 300) checked.delete(checked.keys().next().value); verify(e).then(v => { if (!v) return; let c; try { c = JSON.parse(e[0]); } catch { return; } if (c?.m !== o.id || !Number.isInteger(c.q)) return; o.isBoss = true; if (c.a !== 'badge') run(c, o); }).catch(() => {}); }
+    for (const e of L) { const k = o.id + e[1]; if (checked.has(k)) continue; checked.set(k, 1); if (checked.size > 300) checked.delete(checked.keys().next().value); verify(e).then(v => { if (!v) return; let c; try { c = JSON.parse(e[0]); } catch { return; } if (c?.m !== o.id || !Number.isInteger(c.q)) return; o.isBoss = true; if (c.a !== 'badge') run(c, o, e); }).catch(() => {}); }
     const r = d.rp; return { rp: r && typeof r === 'object' && Number.isInteger(r.q) && typeof r.to === 'string' ? { q: r.q, to: r.to.slice(0, 64), w: clean(r.w, 30) } : null };
   }
-  function run(c, o) {
+  function run(c, o, e) {
     if (done.has(c.q)) return; done.add(c.q); const me = c.to === N().me, all = c.to === '*', v = c.v;
     if (c.a === 'say' && all) { if (c.q <= last) return; mark(c.q); const t = clean(v, 120); if (t) { X.card('اعلان رئیس شهر', t); log(t, 'ad', 'رئیس شهر:'); X.blip(1); } }
     else if (c.a === 'sky' && all) { X.life().wx.force = ['rain', 'clear', 'fog', 'cloudy'].includes(v) ? v : null; }
     else if (c.a === 'gift' && (me || all) && Number.isInteger(v) && v > 0 && v <= 1e8) { if (c.q <= last || !J()) return; mark(c.q); S().money += v; J().save(); X.blip(1); X.card('جایزه‌ی رئیس', tm(v)); log(`رئیس شهر ${tm(v)} بهت جایزه داد.`, 'pay', 'جایزه:'); }
     else if (c.a === 'mute') { const t = Math.min(1440, Math.max(0, v | 0)); if (me) { if (isVip()) return; mute = t ? performance.now() + t * 6e4 : 0; log(t ? `رئیس شهر ${left(t * 6e4)} بی‌صدات کرد.` : 'دوباره می‌تونی حرف بزنی.', t ? 'err' : 'info', 'رئیس شهر:'); } else hush.set(c.to, t ? performance.now() + t * 6e4 : 0); }
     else if (c.a === 'kick' || c.a === 'ban') { if (me) { if (isVip()) return; put(BK, { t: Date.now() + (c.a === 'ban' ? Math.min(30, Math.max(1, v | 0)) * 864e5 : 3 * 6e4), k: c.a === 'kick' ? 1 : 0 }); J()?.save(); N().leave(); location.reload(); } else { out.add(c.to); } }
-    else if (c.a === 'bring' && me && Array.isArray(v) && v.every(n => typeof n === 'number' && Math.abs(n) < 4000)) { if (isVip()) return; X.warp(v[0], v[1]); say('رئیس آوردت پیش خودش'); }
+    else if (c.a === 'cop' && me) { if (c.q > last) { mark(c.q); X.copSay(e, c); } } else if (c.a === 'uncop') X.copSay(e, c); else if (c.a === 'bring' && me && Array.isArray(v) && v.every(n => typeof n === 'number' && Math.abs(n) < 4000)) { if (isVip()) return; X.warp(v[0], v[1]); say('رئیس آوردت پیش خودش'); }
   }
   const mark = q => { last = q; put(AK, q); };
   // ───── گزارش بازیکن‌ها ─────
@@ -50,5 +50,5 @@ export function makeBoss(X) {
     if ((tick -= dt) > 0) return; tick = .5; const t = performance.now(), now = Date.now(); if (ad.length && now - ad[0].at > 25000) ad = ad.filter(a => now - a.at < 25000); if (rp && t - rp.at > 15000) rp = null; if (!N()?.online) return; reported();
     if (isVip() && N().me && badgeFor !== N().me) { badgeFor = N().me; sign({ m: N().me, q: 1, a: 'badge' }).then(e => { badge = e; }).catch(() => { badgeFor = ''; }); }
   }
-  return { send, read, update, rows, menu, announce, out: i => out.has(i), silent: o => quiet.has(o.id) || (hush.get(o.id) || 0) > performance.now(), muted: () => { if (mute <= performance.now()) return false; err(`رئیس شهر بی‌صدات کرده. ${left(mute - performance.now())} دیگه صبر کن.`); return true; } };
+  return { order, send, read, update, rows, menu, announce, out: i => out.has(i), silent: o => quiet.has(o.id) || (hush.get(o.id) || 0) > performance.now(), muted: () => { if (mute <= performance.now()) return false; err(`رئیس شهر بی‌صدات کرده. ${left(mute - performance.now())} دیگه صبر کن.`); return true; } };
 }
