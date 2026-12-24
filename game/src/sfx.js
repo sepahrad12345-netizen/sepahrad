@@ -37,7 +37,20 @@ export function makeSfx(getAc, on) {
       if (t > M.horn && o.town > .5 && !o.inside) { M.horn = t + 9 + Math.random() * 22; if (!o.night || Math.random() < .3) { const f = 330 + Math.random() * 120, l = .12 + Math.random() * .3, n = Math.random() < .4 ? 2 : 1, k = a.createBiquadFilter(), p = a.createStereoPanner(); k.type = 'lowpass'; k.frequency.value = 900; p.pan.value = Math.random() * 1.6 - .8; k.connect(p).connect(b); for (let i = 0; i < n; i++) for (const m of [1, 1.26]) tn(a, t + i * (l + .1), 'square', f * m, l, .008, 0, .01, k); setTimeout(() => k.disconnect(), 2500); } }
     },
     // لاستیک: جیغ ترمز و سُر خوردن
-    skid(x, v) { const a = ac(); if (!a) return; const b = bus(a), t = a.currentTime; let k = api.sk; if (!k || k.a !== a) { const g = a.createGain(), f = a.createBiquadFilter(), n = a.createBufferSource(), nf = a.createBiquadFilter(), ng = a.createGain(), os = [1, 1.013, 2.02].map((m, i) => { const o = a.createOscillator(), e = a.createGain(); o.type = i === 2 ? 'sine' : 'sawtooth'; o.m = m; e.gain.value = i === 2 ? .3 : .5; o.connect(e).connect(f); o.start(); return o; }), l = a.createOscillator(), lg = a.createGain(); l.frequency.value = 23; lg.gain.value = 24; l.connect(lg); os.forEach(o => lg.connect(o.frequency)); l.start(); f.type = 'bandpass'; f.frequency.value = 1050; f.Q.value = 1.6; n.buffer = N; n.loop = true; nf.type = 'bandpass'; nf.frequency.value = 1300; nf.Q.value = .9; g.gain.value = 0; ng.gain.value = .5; f.connect(g); n.connect(nf).connect(ng).connect(g); g.connect(b); n.start(); k = api.sk = { a, g, os }; } k.g.gain.setTargetAtTime(x * .1, t, x > .02 ? .04 : .07); for (const o of k.os) o.frequency.setTargetAtTime((610 + v * 6 + x * 90) * o.m, t, .06); }
+    // جیغ واقعی یک نت بلند و لرزان است، نه خش‌خش؛ برای همین تقریباً همه‌اش نوسان‌ساز است و نویز فقط ته‌صدا
+    skid(x, v) {
+      const a = ac(); if (!a) return; const b = bus(a), t = a.currentTime; let k = api.sk;
+      if (!k || k.a !== a) {
+        const g = a.createGain(), hp = a.createBiquadFilter(), p1 = a.createBiquadFilter(), p2 = a.createBiquadFilter(), sh = a.createWaveShaper(), jit = a.createBufferSource(), jf = a.createBiquadFilter(), n = a.createBufferSource(), nf = a.createBiquadFilter(), ng = a.createGain();
+        g.gain.value = 0; hp.type = 'highpass'; hp.frequency.value = 620; p1.type = 'peaking'; p1.frequency.value = 1150; p1.Q.value = 3; p1.gain.value = 9; p2.type = 'peaking'; p2.frequency.value = 2700; p2.Q.value = 2; p2.gain.value = 7;
+        const cv = new Float32Array(257); for (let i = 0; i < 257; i++) cv[i] = Math.tanh((i / 128 - 1) * 2.2); sh.curve = cv;
+        jit.buffer = N; jit.loop = true; jf.type = 'lowpass'; jf.frequency.value = 13; jit.connect(jf); // لرزش نامنظم زیر و بمی
+        const os = [[1, .42, 'sawtooth'], [1.017, .34, 'sawtooth'], [1.262, .2, 'triangle'], [2.01, .16, 'sine']].map(([m, w, ty]) => { const o = a.createOscillator(), e = a.createGain(), j = a.createGain(); o.type = ty; o.m = m; o.frequency.value = 1000 * m; e.gain.value = w; j.gain.value = 900 * m; jf.connect(j).connect(o.frequency); o.connect(e).connect(sh); o.start(); return o; });
+        n.buffer = N; n.loop = true; nf.type = 'bandpass'; nf.frequency.value = 2300; nf.Q.value = 1.5; ng.gain.value = .05; n.connect(nf).connect(ng).connect(g);
+        sh.connect(hp).connect(p1).connect(p2).connect(g); g.connect(b); jit.start(); n.start(); k = api.sk = { a, g, os };
+      }
+      k.g.gain.setTargetAtTime(x > .02 ? .035 + x * .085 : 0, t, x > .02 ? .025 : .05); const f = 820 + Math.min(40, v) * 9 + x * 130; for (const o of k.os) o.frequency.setTargetAtTime(f * o.m, t, .09);
+    }
   };
   return api;
 }
