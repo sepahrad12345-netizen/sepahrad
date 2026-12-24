@@ -71,8 +71,9 @@ export function createWorld(scene, M, Q, progress) {
   // سرعت‌گیر و چاله: ارتفاع واقعی زیر چرخ
   const BUMPS = new Map(), bk = (x, z) => Math.floor(x / 20) * 4096 + Math.floor(z / 20), addBump = b => { const r = b.r || Math.max(b.w, b.l); for (let a = Math.floor((b.x - r) / 20); a <= Math.floor((b.x + r) / 20); a++) for (let c = Math.floor((b.z - r) / 20); c <= Math.floor((b.z + r) / 20); c++) { const k = a * 4096 + c; (BUMPS.get(k) || BUMPS.set(k, []).get(k)).push(b); } };
   W.bumpAt = (x, z) => { const l = BUMPS.get(bk(x, z)); let h = 0; if (l) for (const b of l) { if (b.r) { const d = Math.hypot(x - b.x, z - b.z) / b.r; if (d < 1) h += b.h * Math.min(1, (1 - d) * 2.5); } else { const u = Math.abs(b.ew ? x - b.x : z - b.z) / b.w, v = Math.abs(b.ew ? z - b.z : x - b.x); if (u < 1 && v < b.l) h = Math.max(h, b.h * .5 * (1 + Math.cos(Math.PI * u))); } } return h; };
+  const MED = new Map(), MH = .22; W.med = (x, z) => { const l = MED.get(bk(x, z)); if (l) for (const m of l) { const d = Math.min(x - m[0], m[2] - x, z - m[1], m[3] - z); if (d > 0) return Math.min(1, d / .16); } return 0; }; // جدول وسط بلوار؛ چرخ از لبه‌اش بالا می‌رود
   function ground(x, z) { const pd = W.pad; if (pd && x > pd[0] && x < pd[2] && z > pd[1] && z < pd[3]) return pd[4];
-    if (inCity(x, z)) return onRoad(x, z) ? W.bumpAt(x, z) : CURB;
+    if (inCity(x, z)) return onRoad(x, z) ? Math.max(W.bumpAt(x, z), MH * W.med(x, z)) : CURB;
     if (x > PORT.x0 && x < PORT.x1 && z >= PORT.z0 && z < PORT.z1) return CURB;
     const g = terrain(x, z) + (onRoadTrail(x, z) ? .07 : 0); if (z > 768 && z < 776 && W.ramps) for (const r of W.ramps) { const u = (x - r.x) * r.s / r.L; if (u > 0 && u < 1 && Math.abs(z - r.z) < r.w) return Math.max(g, r.y + r.H * u); } return g;
   }
@@ -128,7 +129,7 @@ export function createWorld(scene, M, Q, progress) {
   const PT = {}, inst = new Map(), PC = 40;
   const defProp = (n, geo, mat, far = 230, cast = true, near = 45, lod = null, fix = 0) => PT[n] = { fix, geo: geo.build ? geo.build() : geo, mat: mat || propMat, far, cast, near: Math.min(near, far), lod, inn: far === 60 ? 2 : far === 95 ? 1 : 0 };
   // تنه‌ی درخت و نیمکت و… رد شدنی نیستند؛ در پایان ساخت شهر برخوردشان ثبت می‌شود
-  const sol = [], SOL = { wA: 1, wB: 1, wC: 1, wF: 1, palmT: .22, lY: .34, bench: 2, bin: .27, post: .1, umbrella: .07, flag: .1 };
+  const sol = [], SOL = { wA: 1, wB: 1, wC: 1, wF: 1, palmT: .22, lY: .34, lamp2: .14, bench: 2, bin: .27, post: .1, umbrella: .07, flag: .1 };
   const trunk = n => { const p = PT[n].geo.attributes.position, L = []; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > .35 && y < 1.5) L.push(Math.hypot(p.getX(i), p.getZ(i))); } L.sort((a, b) => a - b); return Math.max(.16, Math.min(.6, L[L.length * .6 | 0] || .25)); };
   const solids = () => { const Q = Object.values(W.pois); for (const [n, x, y, z, a, s] of sol) { if (Math.abs(y - ground(x, z)) > .6 || n === 'umbrella' && z < 782) continue; /* راه سکوهای پرش باز بماند */ if (n === 'bench') { for (const k of [-.55, 0, .55]) addCol({ x: x + Math.cos(a) * k, z: z - Math.sin(a) * k, r: .3, h: .5, y: ground(x, z) }); continue; } if (SOL[n] === 1) SOL[n] = trunk(n); if (!solidAt(x, z, .04) && !(n === 'bin' && Q.some(p => Math.hypot(p.x - x, p.z - z) < 1))) addCol({ x, z, r: SOL[n] * s, h: n === 'bin' ? 1 : 4, y: ground(x, z) }); } W.solidN = sol.length; sol.length = 0; };
   const mt = new T.Matrix4(), qt = new T.Quaternion(), YA = new T.Vector3(0, 1, 0);
@@ -245,7 +246,7 @@ export function createWorld(scene, M, Q, progress) {
   }
   function median(x0, z0, x1, z1, ew) {
     if ((ew ? x1 - x0 : z1 - z0) < 4) return; const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; G('walk', cx, cz).box(x0, 0, z0, x1, .22, z1, 0xd8d4c9, 3); G('grass', cx, cz).flat(x0 + .3, z0 + .3, x1 - .3, z1 - .3, .235, 3);
-    boxCol(x0, z0, x1, z1, .5); const L = ew ? x1 - x0 : z1 - z0; for (let k = 6; k < L - 3; k += 15) { const x = ew ? x0 + k : cx, z = ew ? cz : z0 + k; if (ZS[11] === cz) lit(x, .2, z); else tree('Y', x, .2, z, R.range(.7, .9)); }
+    for (let a = Math.floor(x0 / 20); a <= Math.floor(x1 / 20); a++) for (let b = Math.floor(z0 / 20); b <= Math.floor(z1 / 20); b++) { const k = a * 4096 + b; (MED.get(k) || MED.set(k, []).get(k)).push([x0, z0, x1, z1]); } const L = ew ? x1 - x0 : z1 - z0; for (let k = 6; k < L - 3; k += 15) { const x = ew ? x0 + k : cx, z = ew ? cz : z0 + k; if (ZS[11] === cz) lit(x, .2, z); else tree('Y', x, .2, z, R.range(.7, .9)); }
     for (let k = 13; k < L - 3; k += 32) { const x = ew ? x0 + k : cx, z = ew ? cz : z0 + k; prop('lamp2', x, .2, z, ew ? 0 : Math.PI / 2); W.lampPos.push([x, 8.6, z]); }
   }
   function signal(x, z, a, axis) { (W.sigPos ||= []).push({ x, z, a, axis }); prop('signal', x, CURB, z, a); cirCol(x, z, .18); const s = Math.sin(a), c = Math.cos(a); for (const l of ['R', 'Y', 'G']) prop('sig' + axis + l, x, CURB, z, a); }
