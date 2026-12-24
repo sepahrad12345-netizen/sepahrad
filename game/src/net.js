@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { glb } from './load.js';
 import { clamp, damp, angDiff } from './util.js';
+import { openRoom } from './room.js';
 import { Rig, Rider, loadGait } from './gait.js';
 const num = (v, a, b, d = 0) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : d, str = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').slice(0, n) : '', hexc = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null, r2 = v => Math.round(v * 100) / 100;
 const KIND = { say: 'say', me: 'me', ooc: 'info' };
@@ -41,7 +42,7 @@ export function makeNet(X) {
   st.kick = o => { kicks = [...kicks, [o.id, o.raw?.r?.t ?? 0]].slice(-4); sendT = 0; };
   function lose(id) { const o = R.get(id); if (!o) return; o.dead = 1; body(o, null); wheels(o, null); o.tag?.remove(); R.delete(id); X.log(`${o.n} از شهر رفت.`, 'info', 'آنلاین:'); }
   st.start = async () => {
-    try { room = await (self.claude?.use?.('room') ?? null); } catch { room = null; } if (!room) { X.status(0); return; } const end = () => { live = false; room = null; for (const id of [...R.keys()]) lose(id); deals(); X.status(0); };
+    try { const t = location.hostname === 'localhost' && new URLSearchParams(location.search).get('room'); room = self.claude?.use ? await self.claude.use('room') : t ? openRoom(t.split(',')) : location.protocol === 'https:' ? openRoom() : null; } catch { room = null; } if (!room) { X.status(0); return; } const end = () => { live = false; room = null; for (const id of [...R.keys()]) lose(id); deals(); X.status(0); };
     room.onConnection(c => { live = c; X.status(c ? st.count : 0); }, end);
     room.onPeers(c => { myId ||= c.peers.find(p => p.sameTab)?.peer || ''; for (const p of c.left) lose(p.peer); for (const p of c.peers) take(p); if (live) X.status(st.count); }, end);
   };
