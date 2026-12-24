@@ -102,6 +102,6 @@ export function makeJobs(X) {
     water.visible = !!(acting && step?.spray); if (water.visible) { P.h = Math.atan2(step.at[0] - P.x, step.at[1] - P.z); water.children.forEach((s, k) => { const f = (time * 1.7 + k / 16) % 1; s.position.set(P.x + (step.at[0] - P.x) * f, P.y + 1.25 + Math.sin(f * 3.14) * .9 - f * .6, P.z + (step.at[1] - P.z) * f); s.scale.setScalar(.2 + f * .7); }); }
     if (job?.car?.bl) { const on = time * 5 % 2 < 1; job.car.bl[0].material.emissiveIntensity = on ? 4 : .1; job.car.bl[1].material.emissiveIntensity = on ? .1 : 4; }
   }
-  function pose() { if (P.car || !inHand && !acting) return; const w = acting && !inHand ? .75 + Math.sin(time * 9) * .25 : 1; for (const [b, q] of arms) b.quaternion.slerp(q, w); }
+  function pose() { if (P.car || P.air || !inHand && !acting) return; const w = acting && !inHand ? .75 + Math.sin(time * 9) * .25 : 1; for (const [b, q] of arms) b.quaternion.slerp(q, w); }
   const J2 = { S, save, load: () => { restore(); dress(); }, spend, reward, reskin: c => { arms = armsOf(c); dress(); }, JOBS, update, pose, end, begin, open, pois, setGps, toman, goal, col, get job() { return job; }, get step() { return step; }, get act() { return act; }, get prog() { return prog; }, get path() { return path; } }; return J2;
 }

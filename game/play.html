@@ -36,7 +36,7 @@ button,input{font:600 14px Vazirmatn,sans-serif;color:inherit;border:0;margin:0}
 #log{position:fixed;top:calc(8px + var(--t));left:calc(138px + var(--l));width:min(430px,calc(100vw - 390px));height:79px;overflow:hidden auto;scrollbar-width:none;direction:ltr;font-size:10.5px;line-height:15.500px;font-weight:600;text-shadow:0 1px 2px #000,0 0 3px #000c;transition:opacity 1.2s;pointer-events:none}#log.old{opacity:.5}#log p{direction:rtl;text-align:left;unicode-bidi:plaintext;overflow-wrap:anywhere}#log i{font-style:normal;color:#dfe2ee;font-weight:500;margin-inline-end:4px}#log b{margin-inline-end:4px;font-weight:800;color:var(--amber)}
 .k-info span{color:#f1f2f8}.k-pay span,.k-pay b{color:#57e592!important}.k-err b,.k-err span{color:#ff6d6d!important}.k-ad span,.k-ad b{color:#f4e04a!important}.k-me span{color:#d9a8ff}.k-say b{color:#8fc7ff!important}.k-sys span{color:#8fe6dd}
 #keys{position:fixed;top:calc(132px + var(--t));left:calc(14px + var(--l));display:flex;gap:5px;direction:ltr}#keys button{height:32px;min-width:38px;padding:0 9px;background:#05070f9c;border-radius:5px;font-size:12px;font-weight:700;display:grid;place-items:center}
-#rt{position:fixed;top:calc(10px + var(--t));right:calc(14px + var(--r));display:grid;grid-template-columns:auto 58px;gap:2px 10px;align-items:start}#money{font-size:20px;font-weight:900;line-height:24px;color:#4fdc86;-webkit-text-stroke:3.500px #04140b;paint-order:stroke fill;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}#money small{font-size:11px;font-weight:700}
+#rt{direction:ltr;position:fixed;top:calc(10px + var(--t));right:calc(14px + var(--r));display:grid;grid-template-columns:auto 58px;gap:2px 10px;align-items:start}#money{font-size:20px;font-weight:900;line-height:24px;color:#4fdc86;-webkit-text-stroke:3.500px #04140b;paint-order:stroke fill;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}#money small{font-size:11px;font-weight:700}
 #lv{grid-row:1/4;grid-column:2;width:58px;height:58px;border-radius:12px;border:3px solid #05070f;box-shadow:0 0 0 1px #ffffff30;overflow:hidden;position:relative;background:#1a1f33}#lv img{width:100%;height:100%;object-fit:cover;object-position:50% 10%}#lvh{position:absolute;inset:auto 0 0;background:#05070fd4;font-size:10px;font-weight:800;line-height:16px;text-align:center}
 .gb{height:9px;border:2px solid #05070f;background:#3a0b12;justify-self:end;width:104px;direction:ltr}.gb i{display:block;height:100%;background:var(--red)}.gb.xp{height:6px;border-width:1.500px;background:#33240c}.gb.xp i{background:var(--amber)}
 #labs{position:fixed;inset:0;pointer-events:none;overflow:hidden}#labs div{position:absolute;left:0;top:0;text-align:center;font-size:12px;font-weight:700;line-height:1.45;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 4px #000}#labs b{display:block;color:var(--amber);font-weight:800}#labs small{font-size:11px;color:#e9ebf4;font-weight:600}#labs .car small{letter-spacing:0;color:#ffffffb8}#labs .pl b{color:#fff;font-size:13px}#labs .pl small{color:#8ff0ff}#labs .pl p{color:#e4c2ff;font-size:13px;white-space:normal;width:max-content;max-width:220px;margin:0 auto 2px;background:#080b16b8;border-radius:8px;padding:2px 8px}#labs .pl p[hidden]{display:none}.pill.off{background:#1c2236d9;border-color:#5b6482}.pill.off:before{background:#9aa3bf}#brand .off{color:#aab2cc}#labs .bub{color:#e4c2ff;font-size:13px;white-space:normal;width:220px;margin-left:-110px}
@@ -79,8 +79,47 @@ dialog{border:0;color:var(--ink);background:none;padding:0;max-width:none;max-he
 @media (max-height:365px){#hornb,#camb{bottom:calc(200px + var(--b))}#lf{margin-bottom:8px}#go{height:46px}}
 @media (orientation:portrait){#seg{width:100%}#reg.up .rg{grid-template-columns:repeat(12,minmax(0,1fr))}#reg.up .rg label{grid-column:span 6}#reg.up .rg label:nth-child(n+3){grid-column:span 5}#reg.up .rg label.ag{grid-column:span 2}#reg.up .rg .ag input{padding:0 6px;text-align:center}#reg.up .ck2{flex-wrap:wrap}#reg .rw:first-child{flex-wrap:wrap}#re{order:3;width:100%;text-align:right!important}#log{width:calc(100vw - 150px - var(--l));top:calc(82px + var(--t));height:52px}#task{top:calc(176px + var(--t));width:calc(100vw - 24px)}#speed{bottom:calc(262px + var(--b))}#act{bottom:calc(200px + var(--b))}.drv #act{bottom:calc(384px + var(--b))}#place{right:0;left:0;bottom:calc(250px + var(--b));text-align:center}#dsk{height:94vh}#dsk[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,46%) minmax(0,1fr)}#dinv[open]{grid-template-columns:120px minmax(0,1fr)}#ivg{grid-template-columns:repeat(4,minmax(0,1fr))}#launch{background-position:52% 40%}#lb{gap:8px}#lt0 h1{font-size:18px}.pill{padding:0 9px}#mbar button{min-width:0;flex:1}#stick{left:calc(22px + var(--l))}.key{top:calc(48px + var(--t))}.mz{top:calc(48px + var(--t))}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* صفحه‌ی کوتاه (گوشی افقی داخل برنامه): هیچ دکمه‌ای روی دکمه‌ی دیگر نمی‌افتد */
+@media (max-height:430px){
+#mapb{width:104px;height:104px}#mapb canvas{width:100%;height:100%}#log{left:calc(124px + var(--l));height:47px;width:min(400px,calc(100vw - 350px))}
+#keys{top:calc(61px + var(--t));left:calc(124px + var(--l))}#keys button{height:34px;min-width:40px}#gz{top:calc(62px + var(--t));left:calc(312px + var(--l))}#fps{top:calc(100px + var(--t));left:calc(126px + var(--l))}
+#stick{width:116px;height:116px;left:calc(26px + var(--l));bottom:calc(20px + var(--b))}#brand{left:calc(168px + var(--l))}
+#runb{bottom:calc(26px + var(--b))}#use{right:calc(92px + var(--r));bottom:calc(36px + var(--b))}#menu{right:calc(26px + var(--r));bottom:calc(102px + var(--b))}#bring{right:calc(82px + var(--r));bottom:calc(92px + var(--b))}
+#gas{bottom:calc(26px + var(--b))}#brk{bottom:calc(26px + var(--b))}#hand{right:calc(24px + var(--r));bottom:calc(100px + var(--b))}.drv #use{right:calc(78px + var(--r));bottom:calc(100px + var(--b))}.drv #menu{right:calc(132px + var(--r));bottom:calc(100px + var(--b))}#hornb{right:calc(24px + var(--r));bottom:calc(154px + var(--b))}#camb{right:calc(78px + var(--r));bottom:calc(154px + var(--b))}
+#place{right:calc(150px + var(--r));bottom:calc(30px + var(--b))}.drv #place{right:calc(190px + var(--r));bottom:calc(116px + var(--b))}#task{top:calc(62px + var(--t));left:auto;right:calc(110px + var(--r));transform:none;width:min(250px,calc(100vw - 460px));font-size:12px;padding:5px 10px 7px}
+}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/"}}</script>
+<link rel="modulepreload" href="./src/account.js">
+<link rel="modulepreload" href="./src/bus.js">
+<link rel="modulepreload" href="./src/carkit.js">
+<link rel="modulepreload" href="./src/carlist.js">
+<link rel="modulepreload" href="./src/drive.js">
+<link rel="modulepreload" href="./src/fast.js">
+<link rel="modulepreload" href="./src/geo.js">
+<link rel="modulepreload" href="./src/jobs.js">
+<link rel="modulepreload" href="./src/lite.js">
+<link rel="modulepreload" href="./src/load.js">
+<link rel="modulepreload" href="./src/move.js">
+<link rel="modulepreload" href="./src/net.js">
+<link rel="modulepreload" href="./src/night.js">
+<link rel="modulepreload" href="./src/places.js">
+<link rel="modulepreload" href="./src/play.js">
+<link rel="modulepreload" href="./src/props.js">
+<link rel="modulepreload" href="./src/rp.js">
+<link rel="modulepreload" href="./src/skins.js">
+<link rel="modulepreload" href="./src/sky.js">
+<link rel="modulepreload" href="./src/small.js">
+<link rel="modulepreload" href="./src/tex.js">
+<link rel="modulepreload" href="./src/ui.js">
+<link rel="modulepreload" href="./src/util.js">
+<link rel="modulepreload" href="./src/ver.js">
+<link rel="modulepreload" href="./src/world.js">
+<link rel="modulepreload" href="./lib/three.module.min.js">
+<link rel="modulepreload" href="./lib/three.core.min.js">
+<link rel="modulepreload" href="./lib/jsm/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="./lib/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="./lib/jsm/libs/meshopt_decoder.module.js">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="e1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a24"/><stop offset=".62" stop-color="#ffb13c"/></linearGradient><linearGradient id="e2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bff6ff"/><stop offset=".5" stop-color="#35a8d6"/><stop offset="1" stop-color="#123f86"/></linearGradient>

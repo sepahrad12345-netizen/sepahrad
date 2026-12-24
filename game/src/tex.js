@@ -1,6 +1,7 @@
 // بافت‌های شهر: نماهای رندرشده و زمینِ اسکن‌شده؛ فایل‌ها با tools/pack_tex.py ساخته می‌شوند
 import * as T from 'three';
 import { texture } from './props.js';
+import { LAYER, STRIP, TX } from './fast.js';
 import { get } from './load.js';
 import { rng, clamp, noise2, pause } from './util.js';
 
@@ -19,7 +20,9 @@ const tn = (x, y, n) => { const u = x * n, v = y * n, a = clamp(x, 0, 1), b = cl
 export async function makeMaterials(q, an, progress) {
   aniso = an; const m = {}, all = [];
   const rep = (t, x, y = x) => { t.repeat.set(x, Math.sign(t.repeat.y) * y); if (t.repeat.y < 0) t.offset.y = y; return t; };
-  const set = (k, f, { r = [1, 1], lit, glow = false, n = 1, ...o } = {}) => all.push((async () => {
+  // گوشی: متریال فقط یک راهنماست (لایه‌ی بافت، نوع، براقی)؛ رسم با src/fast.js
+  const KIND = { asphalt: 2, walk: 3, paver: 3, yard: 3, grass: 3, roof: 3, concreteFloor: 4, tile: 4, woodFloor: 4, inwall: 4, wBrick: 4, wWhite: 4, wTile: 4, wConc: 4, wWalnut: 4, parquet: 4, polished: 4 }, GLOSS = { glass: .92, bronze: .8, marble: 0, polished: .9, tile: .6, parquet: .5, woodFloor: .4 };
+  const set = (k, f, { r = [1, 1], lit, glow = false, n = 1, ...o } = {}) => q.fast ? (() => { const s = m[k] = new T.MeshStandardMaterial({ roughness: 1, metalness: 0, ...o }); s.userData = { L: f in STRIP ? ['strip', STRIP[f]] : ['city', LAYER[f]], rep: r, K: lit ? 1 : KIND[k] || 0, gloss: GLOSS[k] || 0 }; if (lit) { s.emissive.set(0xffffff); s.emissiveIntensity = 0; } })() : all.push((async () => {
     const p = `tex/${f}`, w = f.startsWith('f_shop') || f === 'f_doors', cm = w ? Math.max(q.c, 3072) : q.c, mm = w ? q.m * 2 : q.m;
     const [c, nr, orm, e] = await Promise.all([texture(p + '.webp', { max: cm, aniso }), texture(p + '_nor.webp', { srgb: false, max: mm, aniso: 4 }), texture(p + '_orm.webp', { srgb: false, max: mm, aniso: 4 }), lit ? texture(p + '_lit.webp', { aniso: 4 }) : null]);
     for (const t of [c, nr, orm, e]) if (t) rep(t, ...r);
@@ -33,23 +36,25 @@ export async function makeMaterials(q, an, progress) {
   set('roof', 'g_roof', { color: 0xa9a7a2 }); set('grass', 'g_grass'); set('asphalt', 'g_asphalt', { r: [3.2, 3.2], color: 0xa3a39f, n: 1.4 }); set('tile', 'g_tile', { color: 0xddd0ba, envMapIntensity: .8 }); set('concreteFloor', 'g_floor', { color: 0xc4b9a6, envMapIntensity: .8 }); set('woodFloor', 'g_wood'); set('inwall', 'g_inwall', { color: 0xfff4e4, emissive: 0xffe9cc, emissiveIntensity: .1, n: .6 });
 { const c = 0xfff0dc, w = { emissive: 0xffe4c4, emissiveIntensity: .03 }; set('wBrick', 'w_brick', { n: 1.3, color: c, ...w }); set('wWhite', 'w_white', { color: c }); set('wTile', 'w_tile', { color: 0xf0e4d2 }); set('wConc', 'w_conc', { color: 0xfff4e2, emissive: 0xffe4c4, emissiveIntensity: .05 }); set('wWalnut', 'w_walnut', { n: .7, color: c }); set('parquet', 'g_parquet', { color: 0xf0dcc0 }); set('polished', 'g_marble', { r: [1.6, 1.6], color: 0xd9ccb8, envMapIntensity: .9 }); }
   set('palmBark', 'g_palm', { r: [2, 3] });
+  if (q.fast) { Object.assign(m, { leafT: TX.t_leaf, palm: TX.t_palm, bark: new T.MeshStandardMaterial({ roughness: .95, vertexColors: true }), water: new T.MeshStandardMaterial({ color: 0x1a4a55 }), decal: new T.MeshStandardMaterial({ map: TX.road_decal, roughness: .88, transparent: true, depthWrite: false, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }) }); m.bark.userData.L = ['city', LAYER.t_bark]; m.water.userData.K = 'water'; } else {
   all.push(Promise.all(['rock', 'dry', 'sand', 'dirt'].map(k => texture(`tex/g_${k}.webp`, { max: q.c, aniso }).then(t => { m['t_' + k] = t; progress(); }))));
   all.push(Promise.all([texture('tex/t_leaf.webp', { max: q.c, aniso: 4, flip: false }), texture('tex/t_bark.webp', { max: q.c, aniso: 4, flip: false }), texture('tex/t_bark_nor.webp', { srgb: false, max: q.m, flip: false })]).then(([l, b, n]) => { m.leafT = l; m.bark = new T.MeshStandardMaterial({ map: b, normalMap: n, roughness: .95, vertexColors: true }); progress(); }));
   all.push(Promise.all([texture('tex/g_road_macro.webp', { srgb: false, max: Math.max(q.c, 1536), aniso }), texture('tex/road_decal.webp', { max: 2048, aniso, flip: false }), texture('tex/road_decal_nor.webp', { srgb: false, max: q.c, aniso: 4, flip: false })]).then(([a, d, n]) => { m.roadMacro = a; m.decal = new T.MeshStandardMaterial({ map: d, normalMap: n, normalScale: new T.Vector2(1.6, 1.6), roughness: .88, transparent: true, depthWrite: false, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); progress(); }));
-  all.push(texture('tex/t_palm.webp', { max: q.c, aniso: 4, flip: false, clamp: true }).then(t => { m.palm = t; progress(); }));
+  all.push(texture('tex/t_palm.webp', { max: q.c, aniso: 4, flip: false, clamp: true }).then(t => { m.palm = t; progress(); })); }
   await Promise.all([...all, document.fonts.load('900 40px Vazirmatn', 'سلام').catch(() => {})]);
-  const S = 512;
+  const S = 512; if (!q.fast) {
   { const h = perPixel(S, (x, y) => { const v = 255 * (tn(x, y, 6) * .45 + tn(x, y, 14) * .33 + tn(x, y, 34) * .22); return [v, v, v]; }), n = tx(normalFrom(h, 5), false); m.water = new T.MeshStandardMaterial({ color: 0x1a4a55, roughness: .1, metalness: .35, normalMap: n, normalScale: new T.Vector2(.55, .55) }); } await pause();
   const R = rng(77); m.groundDetail = tx(perPixel(S, (x, y) => { const v = 150 + (tn(x, y, 8) - .5) * 90 + (tn(x, y, 40) - .5) * 70 + (R() - .5) * 50; return [v, v, v]; }), false);
   // ساییدگی خط‌کشی خیابان
-  { const Q = rng(12), c = perPixel(256, (x, y) => { const v = 205 + (tn(x, y, 5) - .5) * 60 + (Q() - .5) * 46 - (tn(x, y, 22) > .63 ? 95 * Q() : 0) - (Q() < .05 ? 90 : 0); return [v, v, v]; }); m.wear = tx(c); }
+  { const Q = rng(12), c = perPixel(256, (x, y) => { const v = 205 + (tn(x, y, 5) - .5) * 60 + (Q() - .5) * 46 - (tn(x, y, 22) > .63 ? 95 * Q() : 0) - (Q() < .05 ? 90 : 0); return [v, v, v]; }); m.wear = tx(c); } } else { const c = cv(64), d = c.createImageData(64, 64), H = rng(5); for (let i = 0; i < d.data.length; i += 4) { const v = 120 + H() * 110; d.data.set([v, v, v, 255], i); } c.putImageData(d, 0, 0); m.groundDetail = tx(c, false); }
   const gl = cv(128); { const g = gl.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); gl.fillStyle = g; gl.fillRect(0, 0, 128, 128); } m.glow = tx(gl);
   m.facades = ['brick', 'ybrick', 'cream', 'stone', 'concrete', 'plaster', 'glass', 'bronze', 'shop0', 'shop1', 'shop2'].map(k => m[k]);
   return m;
 }
+export const SK = { v: 2 };
 // تابلوی مغازه: وزیر، یک زمینه‌ی تخت و قاب باریک
 export function signTexture(text, bg, fg, w = 512, h = 128, border) {
-  const k = 2, c = cv(w * k, h * k); c.scale(k, k); c.fillStyle = bg; c.fillRect(0, 0, w, h); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.18)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  const k = SK.v, c = cv(w * k, h * k); c.scale(k, k); c.fillStyle = bg; c.fillRect(0, 0, w, h); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.18)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
   if (border) { c.strokeStyle = fg; c.globalAlpha = .55; c.lineWidth = Math.max(1, h / 60); c.strokeRect(h / 12, h / 12, w - h / 6, h - h / 6); c.globalAlpha = 1; }
   c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl'; let fs = h * .6; const f = () => c.font = `900 ${fs}px Vazirmatn`; f(); while (c.measureText(text).width > w * .86) { fs *= .95; f(); } c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = h / 24; c.shadowOffsetY = h / 50; c.fillText(text, w / 2, h * .52); return tx(c);
 }

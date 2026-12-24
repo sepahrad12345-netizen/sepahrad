@@ -1,0 +1,197 @@
+// موتور سبک گوشی: یک شیدر کوتاه برای همه چیز، بافت‌های آرایه‌ای فشرده، سایه‌ی ثابت با یک نمونه و بازتاب از یک مکعب کوچک
+import * as T from 'three';
+import { get } from './load.js';
+const U = f => new URL('../' + f, import.meta.url).href;
+export const LAYER = Object.fromEntries('white wear g_road_macro f_brick f_bronze f_concrete f_cream f_glass f_plaster f_stone f_stucco g_asphalt g_floor g_grass g_inwall g_marble g_metal g_parquet g_paver g_roof g_tile g_walk g_wood g_yard w_brick w_conc w_tile w_walnut w_white g_palm g_dirt g_dry g_rock g_sand t_bark detail water_n'.split(' ').map((n, i) => [n, i]));
+export const STRIP = { f_shop0: 0, f_shop1: 1, f_shop2: 2, f_doors: 3 };
+// ───── باز کردن بافت ─────
+let R, gl, ext, fmt, wk, seq = 0; const jobs = new Map(); let main;
+const mainTc = () => main ||= (async () => { for (const s of ['lib/basis/basis_transcoder.js', 'src/tc.js']) await new Promise((y, x) => { const e = document.createElement('script'); e.src = U(s); e.onload = y; e.onerror = () => x(new Error(s)); document.head.append(e); }); const m = await window.BASIS({ wasmBinary: wasm }); m.initializeBasis(); return m; })();
+let wasm; async function boot(r) {
+  wasm = await get(U('lib/basis/basis_transcoder.wasm'));
+  R = r; gl = r.getContext(); ext = gl.getExtension('WEBGL_compressed_texture_etc'); fmt = ext ? 1 : 13;
+  await new Promise(y => { const t = setTimeout(() => { wk = null; y(); }, 25000); const no = () => { clearTimeout(t); wk = null; y(); }; try { wk = new Worker(U('src/tc.worker.js')); wk.postMessage({ wasm }); wk.onerror = e => { e.preventDefault?.(); no(); }; wk.onmessage = e => { const d = e.data; if (d.up) { clearTimeout(t); return y(); } if (d.dead) return no(); const j = jobs.get(d.id); jobs.delete(d.id); d.err ? j[1](new Error(d.err)) : j[0](d.L); }; } catch { no(); } });
+}
+const open = async u8 => { if (wk) return new Promise((y, x) => { const id = ++seq, b = u8.slice().buffer; jobs.set(id, [y, x]); wk.postMessage({ id, buf: b, fmt }, [b]); }); const m = await mainTc(); await new Promise(y => setTimeout(y)); return globalThis.transcode(m, u8, fmt); };
+const pack = b => { const n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); return Object.fromEntries(Object.entries(h).map(([k, [o, l]]) => [k, new Uint8Array(b, 4 + n + o, l)])); };
+// ───── بافت‌های خام WebGL ─────
+const IF = () => ext ? 0x9279 : gl.SRGB8_ALPHA8, AN = () => { const e = gl.getExtension('EXT_texture_filter_anisotropic'); return e ? [e.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT))] : null; };
+// بافت‌ها دو بار ساخته می‌شوند: اول نصف اندازه، بعد کامل؛ عوض کردنشان فقط یک اشاره‌گر است
+function make(target, w, h, n, clamp) {
+  const x = gl.createTexture(), lv = Math.floor(Math.log2(Math.max(w, h))) + 1; R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(target, x); const c = clamp ? gl.CLAMP_TO_EDGE : gl.REPEAT; for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, c], [gl.TEXTURE_WRAP_T, c]]) gl.texParameteri(target, k, v); const a = AN(); if (a) gl.texParameterf(target, a[0], a[1]);
+  if (n) gl.texStorage3D(target, lv, IF(), w, h, n); else gl.texStorage2D(target, lv, IF(), w, h); return { x, target, w, h, n };
+}
+function put(o, L, z) {
+  R.state.activeTexture(gl.TEXTURE0); R.state.bindTexture(o.target, o.x); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  L.forEach((l, i) => { if (o.n) ext ? gl.compressedTexSubImage3D(o.target, i, 0, 0, z, l.w, l.h, 1, IF(), l.d) : gl.texSubImage3D(o.target, i, 0, 0, z, l.w, l.h, 1, gl.RGBA, gl.UNSIGNED_BYTE, l.d); else ext ? gl.compressedTexSubImage2D(o.target, i, 0, 0, l.w, l.h, IF(), l.d) : gl.texSubImage2D(o.target, i, 0, 0, l.w, l.h, gl.RGBA, gl.UNSIGNED_BYTE, l.d); });
+}
+const bind = (t, o) => { const p = R.properties.get(t), old = p.__webglTexture; p.__webglInit = true; p.__webglTexture = o.x; if (old) gl.deleteTexture(old); R.state.unbindTexture?.(); };
+export const TX = { city: new T.DataArrayTexture(), strip: new T.DataArrayTexture(), props: new T.DataArrayTexture(), t_leaf: new T.Texture(), t_palm: new T.Texture(), road_decal: new T.Texture() };
+const SET = { city: [1024, 1024, 37], strip: [4096, 512, 4], props: [2048, 2048, 2] }, ONE = { t_leaf: [1024, 1024], t_palm: [512, 1024, 0, 1], road_decal: [2048, 1024] };
+async function upload(P, k, slow) {
+  for (const [name, [w, h, n]] of Object.entries(SET)) { const q = Object.keys(P).filter(f => f.startsWith(name + '_')); if (!q.length) continue; const o = make(gl.TEXTURE_2D_ARRAY, w / k, h / k, n); await Promise.all(q.map(async f => { const L = await open(P[f]); if (slow) await slow(); put(o, L, +f.slice(name.length + 1)); })); bind(TX[name], o); }
+  for (const [name, [w, h, , c]] of Object.entries(ONE)) if (P[name]) { const o = make(gl.TEXTURE_2D, w / k, h / k, 0, c), L = await open(P[name]); if (slow) await slow(); put(o, L); bind(TX[name], o); }
+}
+export async function loadFast(r, tick) { const b = get(U('assets/fast/boot.bin')); await boot(r); await upload(pack(await b), 2); tick?.(); }
+// بعد از ورود، نسخه‌ی کامل آرام‌آرام می‌آید؛ هر فریم حداکثر یک لایه
+let turn = Promise.resolve(); const slow = () => turn = turn.then(() => new Promise(y => setTimeout(() => requestAnimationFrame(y), 60)));
+export async function sharpen() { for (const f of ['hi_city', 'hi_rest']) await upload(pack(await get(U(`assets/fast/${f}.bin`))), 1, slow); if (wk) { wk.terminate(); wk = null; } }
+
+// ───── متغیرهای مشترک همه‌ی شیدرها ─────
+const v = x => ({ value: x });
+export const G = { uL: v(new T.Vector3(0, 1, 0)), uSun: v(new T.Color()), uAmb: v(Array.from({ length: 9 }, () => new T.Vector3())), uHs: v(new T.Color()), uHg: v(new T.Color()), uLp: v(new T.Vector4()), uLc: v(new T.Color()), uBp: v(new T.Vector4()), uBd: v(new T.Vector3(0, 0, 1)), uFog: v(new T.Color()), uFd: v(0), uN: v(0), uT: v(0), uSh: v(null), uSM: v(new T.Matrix4()), uEnv: v(null), uA: v(TX.city) };
+const VP = `
+uniform vec3 uAmb[9]; uniform vec3 uHs, uHg; uniform mat4 uSM; varying vec3 vW, vN, vAm, vS;
+vec3 amb(vec3 n){ return max(uAmb[0]+uAmb[1]*n.x+uAmb[2]*n.y+uAmb[3]*n.z+uAmb[4]*(n.x*n.y)+uAmb[5]*(n.y*n.z)+uAmb[6]*(n.z*n.x)+uAmb[7]*(n.x*n.x-n.z*n.z)+uAmb[8]*(n.y*n.y), vec3(0.))+mix(uHg,uHs,n.y*.5+.5); }
+void put(vec4 w, vec3 n){ vW=w.xyz; vN=n; vAm=amb(n); vS=(uSM*w).xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
+const FP = `
+precision mediump sampler2DArray; precision highp sampler2DShadow;
+uniform vec3 uL, uSun, uLc, uBd, uFog; uniform vec4 uLp, uBp; uniform float uFd, uN; uniform sampler2DShadow uSh; uniform samplerCube uEnv; varying vec3 vW, vN, vAm, vS;
+float shade(){ vec2 e=abs(vS.xy-.5); float m=max(e.x,e.y); if(m>.495) return 1.; float s=texture(uSh,vec3(vS.xy+vec2(.00022,.00011),vS.z))*.5+texture(uSh,vec3(vS.xy-vec2(.00022,.00011),vS.z))*.5; return mix(s,1.,smoothstep(.42,.495,m)); }
+vec3 lamps(vec3 n){ vec3 o=vec3(0.); if(uLp.w>0.){ vec3 d=uLp.xyz-vW; float q=dot(d,d), a=max(0.,1.-q*uLp.w); if(a>0.){ float l=sqrt(q); o+=uLc*(a*a*max(dot(n,d/l),0.)/(1.+q*.35)); } }
+ if(uBp.w>0.){ vec3 d=vW-uBp.xyz; float l=length(d), c=dot(d/l,uBd); if(c>.86&&l<46.) o+=vec3(1.,.93,.82)*(uBp.w*smoothstep(.86,.97,c)*max(dot(n,-d/l),0.)*(1.-l/46.)/(1.+l*.22)); } return o; }
+void done(vec3 c, float a){ float q=dot(vW-cameraPosition,vW-cameraPosition); gl_FragColor=vec4(mix(uFog,c,exp(-uFd*uFd*q)),a);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`;
+const base = (o, u, vs, fs) => { const m = new T.ShaderMaterial({ uniforms: { ...G, ...u }, vertexShader: vs, fragmentShader: fs, ...o }); m.fast = 1; return m; };
+
+// ───── شهر یکپارچه: هر تکه یک یا دو فراخوان رسم ─────
+// fx: لایه، نوع، براقی، -   نوع: 0 ساده 1 نما با پنجره‌ی روشن 2 آسفالت 3 زمین 4 داخل مغازه 5 نئون 6 نور سقف
+const cityVS = `attribute vec4 fx; attribute vec3 color; varying vec3 vU; varying vec3 vC, vE;
+${VP}
+uniform float uN; void main(){ vC=color*color; vU=vec3(uv,fx.x); float k=fx.y, e=smoothstep(.25,.75,uN); vE=vec3(k==1.?e*1.15:0., k==4.?.04+uN*.42:k==5.?.15+e*2.4:k==6.?1.+uN*.5:0., k==4.?-1.-fx.z/255.:k==2.||k==3.?k:fx.z/255.); put(vec4(position,1.), normal); }`;
+const cityFS = `uniform sampler2DArray uA, uTx; varying vec3 vU; varying vec3 vC, vE;
+${FP}
+void main(){ vec4 t=texture(uTx,vU); vec3 c=t.rgb*vC;
+if(vE.z>1.5){ if(vE.z<2.5){ vec2 u=vU.xy*.1953; float k=texture(uA,vec3(vU.xy*.013,35.)).r, q=texture(uA,vec3(vU.xy*.047+.2,35.)).r; vec3 A=texture(uA,vec3(u,2.)).rgb, B=texture(uA,vec3(vec2(u.y,-u.x)*.83+.31,2.)).rgb; c*=mix(vec3(1.),mix(A,B,smoothstep(.52,.62,k))*2.,.85)*(.70+q*.5)*mix(vec3(1.03,1.,.96),vec3(.97,.99,1.02),k); }
+ else c*=.62+texture(uA,vec3(vU.xy*.083,35.)).r*.28+texture(uA,vec3(vU.xy*.019+.3,35.)).r*.4; }
+vec3 n=normalize(vN); float d=dot(n,uL), s=d>0.?shade():0.; vec3 l=vAm+uSun*(max(d,0.)*s)+lamps(n), o=c*l+c*vE.y+vec3(1.15,.80,.50)*(t.a*vE.x);
+float g=vE.z<-.5?(-vE.z-1.)*.5*t.a:vE.z<1.5?vE.z:0.; if(g>.02){ vec3 V=normalize(cameraPosition-vW), r=reflect(-V,n); float f=1.-max(dot(n,V),0.); f*=f; f=.05+.9*f*f; o+=textureLod(uEnv,r,3.5-3.*g).rgb*(f*g+g*g*.12)+uSun*(s*g*g*pow(max(dot(r,uL),0.),90.)*2.); }
+done(o,1.); }`;
+export const cityMat = (k = 'city', o = {}) => base(o, { uTx: v(TX[k]) }, cityVS, cityFS);
+export function cityGeo(parts) { // parts: [{ g: Geo, m: متریال راهنما }]
+  let n = 0, q = 0; for (const { g } of parts) { n += g.p.length / 3; q += g.i.length; } const P = new Float32Array(n * 3), N = new Int8Array(n * 4), Q = new Float32Array(n * 2), C = new Uint8Array(n * 4), F = new Uint8Array(n * 4), I = new (n > 65535 ? Uint32Array : Uint16Array)(q); let a = 0, b = 0; const c8 = x => Math.min(255, Math.max(0, Math.round(x * 255)));
+  for (const { g, m } of parts) { const s = m.userData, [rx, ry] = s.rep || [1, 1], c = m.color, k = g.p.length / 3; P.set(g.p, a * 3); for (let i = 0; i < k; i++) { const j = a + i; for (let e = 0; e < 3; e++) N[j * 4 + e] = Math.round(g.n[i * 3 + e] * 127); Q[j * 2] = g.u[i * 2] * rx; Q[j * 2 + 1] = g.u[i * 2 + 1] * ry; C[j * 4] = c8(Math.sqrt(g.c[i * 3] * c.r)); C[j * 4 + 1] = c8(Math.sqrt(g.c[i * 3 + 1] * c.g)); C[j * 4 + 2] = c8(Math.sqrt(g.c[i * 3 + 2] * c.b)); F[j * 4] = s.L ? s.L[1] : 0; F[j * 4 + 1] = s.K || 0; F[j * 4 + 2] = c8(s.gloss || 0); } for (let i = 0; i < g.i.length; i++) I[b + i] = g.i[i] + a; a += k; b += g.i.length; }
+  const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 4, true)); G.setAttribute('uv', new T.BufferAttribute(Q, 2)); G.setAttribute('color', new T.BufferAttribute(C, 4, true)); G.setAttribute('fx', new T.BufferAttribute(F, 4)); G.setIndex(new T.BufferAttribute(I, 1)); G.computeBoundingSphere(); G.computeBoundingBox(); return G;
+}
+export const terrainMat = () => base({}, {}, `attribute vec4 wt; varying vec4 vQ; varying vec2 vU;\n${VP}\nvoid main(){ vQ=wt; vU=uv; put(modelMatrix*vec4(position,1.),normal); }`, `uniform sampler2DArray uA; varying vec4 vQ; varying vec2 vU;
+${FP}
+vec3 two(float l, vec2 u){ return texture(uA,vec3(u,l)).rgb*.55+texture(uA,vec3(u*.173+.37,l)).rgb*.45; }
+void main(){ float m=texture(uA,vec3(vU*.021,35.)).r, k=texture(uA,vec3(vU*.13,35.)).r; vec3 q=two(31.,vU*.9)*mix(vec3(1.05,1.,.84),vec3(.72,.86,.62),smoothstep(.45,.7,m)); float w=smoothstep(.3,.7,vQ.x+(k-.6)*.5);
+if(w>.01) q=mix(q,two(32.,vU*.32)*1.05,w); if(vQ.y>.01) q=mix(q,two(33.,vU*1.6),vQ.y); if(vQ.z>.01) q=mix(q,two(30.,vU*1.2),vQ.z); if(vQ.w>.01) q=mix(q,vec3(.86,.9,.95)*(.8+k*.3),smoothstep(.35,.65,vQ.w+(k-.6)*.6)); q*=.62+m*.6;
+vec3 n=normalize(vN); done(q*(vAm+uSun*(max(dot(n,uL),0.)*shade())+lamps(n)),1.); }`);
+
+// ───── بقیه‌ی مدل‌ها: هر متریال معمولی خودکار به نسخه‌ی سبک تبدیل می‌شود ─────
+const objVS = `uniform float uT; varying vec2 vU; ${'\n'}#include <common>
+#include <color_pars_vertex>
+#include <skinning_pars_vertex>
+${VP}
+void main(){ vU=uv;
+#include <color_vertex>
+#include <beginnormal_vertex>
+#include <begin_vertex>
+#include <skinbase_vertex>
+#include <skinnormal_vertex>
+#include <skinning_vertex>
+mat4 mm=modelMatrix;
+#ifdef USE_INSTANCING
+mm=modelMatrix*instanceMatrix;
+#ifdef WIND
+float ph=mm[3].x*.31+mm[3].z*.17; transformed.xz+=vec2(sin(uT*1.3+ph+position.y),cos(uT*1.1+ph))*.012*position.y;
+#endif
+#endif
+put(mm*vec4(transformed,1.),normalize(mat3(mm)*objectNormal)); }`;
+const objFS = `#include <common>
+#include <color_pars_fragment>
+varying vec2 vU; uniform vec3 uC, uE; uniform float uEi, uO, uR, uM, uAt, uKn; uniform sampler2D uMap, uNor, uEm; uniform sampler2DArray uTx; uniform float uLy; uniform vec4 uUv;
+${FP}
+void main(){ vec2 u=vU*uUv.xy+uUv.zw; vec4 t=vec4(1.);
+#ifdef MAP
+t=texture(uMap,u);
+#endif
+#ifdef ARR
+t=texture(uTx,vec3(u,uLy));
+#endif
+float a=uO;
+#if defined(MAP)
+a*=t.a;
+#endif
+#ifdef CUT
+#ifdef THIN
+{ float q=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(smoothstep(2.2,5.5,length(vW-cameraPosition))<q*.98+.01) discard; }
+#endif
+if(a<uAt) discard; a=uO;
+#endif
+vec3 c=t.rgb*uC;
+#if defined(USE_COLOR) || defined(USE_INSTANCING_COLOR) || defined(USE_COLOR_ALPHA)
+c*=vColor.rgb;
+#endif
+#ifdef FLAT
+vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));
+#else
+vec3 n=normalize(vN);
+#endif
+#if defined(TWO) && !defined(WIND) && !defined(FLAT)
+if(!gl_FrontFacing) n=-n;
+#endif
+#ifdef NOR
+{ vec3 p=dFdx(vW), q=dFdy(vW); vec2 s=dFdx(vU), r=dFdy(vU); vec3 x=cross(q,n), y=cross(n,p), A=x*s.x+y*r.x, B=x*s.y+y*r.y; float d=max(dot(A,A),dot(B,B)); float k=d==0.?0.:inversesqrt(d); vec3 m=texture(uNor,u).xyz*2.-1.; m.xy*=uKn; n=normalize(A*(m.x*k)+B*(m.y*k)+n*m.z); }
+#endif
+float d=dot(n,uL); 
+#ifdef WIND
+d=abs(d)*.6+.25;
+#endif
+float s=d>0.?shade():0.; vec3 l=vAm+uSun*(max(d,0.)*s)+lamps(n); float g=1.-uR, me=uM;
+#ifdef ARR
+g=t.a*.55; me=0.;
+#endif
+vec3 o=c*l*(1.-me*.85);
+#ifdef SHINY
+{ vec3 V=normalize(cameraPosition-vW), r=reflect(-V,n); float nv=max(dot(n,V),0.), f=1.-nv; f*=f; f*=f; vec3 F=mix(vec3(.045),c,me); F+=(1.-F)*f*(.25+.75*g); float rg=clamp(1.-g,0.,1.);
+#ifdef COAT
+o+=textureLod(uEnv,r,.3).rgb*(.05+.8*f)*uKn; o+=uSun*(s*pow(max(dot(r,uL),0.),420.)*5.);
+#endif
+o+=textureLod(uEnv,r,rg*5.).rgb*F*(g*g); o+=uSun*F*(s*g*pow(max(dot(r,uL),0.),6.+g*g*160.)*(1.+g*3.)); }
+#endif
+#ifdef EMAP
+o+=uE*uEi*texture(uEm,u).rgb;
+#else
+#ifdef ARR
+o+=uE*uEi*t.rgb;
+#else
+o+=uE*uEi;
+#endif
+#endif
+done(o,a); }`;
+const live = f => ({ get value() { return f(); }, set value(_) {} }), NONE = new T.Vector4(1, 1, 0, 0);
+const cache = new WeakMap(); export function fastOf(m) {
+  let f = cache.get(m); if (f) return f; if (m.userData.K === 'terrain') f = terrainMat(); else if (m.userData.K === 'water') f = waterMat(); else {
+    const D = {}, L = m.userData.L, map = m.map, rep = m.userData.rep; if (L) D.ARR = 1; else if (map) D.MAP = 1; if (m.alphaTest > 0 && map) D.CUT = 1; if (m.userData.wind) D.WIND = 1; if (m.userData.thin) D.THIN = 1; if (m.flatShading) D.FLAT = 1; if (m.side === T.DoubleSide) D.TWO = 1; if (m.normalMap && m.userData.nor) D.NOR = 1; if (L || m.roughness < .75 || m.metalness > .3) D.SHINY = 1; if (m.clearcoat > 0) D.COAT = 1; if (m.emissiveMap && m.emissiveMap !== map && !L) D.EMAP = 1; if (m.emissiveMap && m.emissiveMap === map) D.EMAP = 1;
+    f = base({ defines: D, transparent: m.transparent, depthWrite: m.depthWrite, depthTest: m.depthTest, side: m.side, vertexColors: m.vertexColors, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, blending: m.blending, forceSinglePass: true, toneMapped: m.toneMapped }, {
+      uC: v(m.color), uE: v(m.emissive), uEi: live(() => m.emissiveIntensity), uO: live(() => m.transparent ? m.opacity : 1), uR: live(() => m.roughness), uM: live(() => m.metalness), uAt: v(m.alphaTest), uKn: live(() => D.COAT ? m.clearcoat : m.normalScale.x), uMap: live(() => m.map), uNor: live(() => m.normalMap), uEm: live(() => m.emissiveMap), uTx: v(L ? TX[L[0]] : TX.city), uLy: v(L ? L[1] : 0), uUv: live(() => { if (rep) return NONE2(rep); const t = m.map; if (!t || t.repeat.x === 1 && t.repeat.y === 1 && !t.offset.x && !t.offset.y) return NONE; const w = t.userData.uv4 ||= new T.Vector4(); return w.set(t.repeat.x, t.repeat.y, t.offset.x, t.offset.y); }) }, objVS, objFS);
+  }
+  f.name = m.name; cache.set(m, f); m.addEventListener('dispose', () => { f.dispose(); cache.delete(m); }); return f;
+}
+const reps = new Map(), NONE2 = r => reps.get(r) || reps.set(r, new T.Vector4(r[0], r[1], 0, 0)).get(r);
+const waterMat = () => base({}, {}, `varying vec2 vU;\n${VP}\nvoid main(){ vU=uv; put(modelMatrix*vec4(position,1.),vec3(0.,1.,0.)); }`, `uniform sampler2DArray uA; uniform float uT; varying vec2 vU;
+${FP}
+void main(){ vec3 a=texture(uA,vec3(vU+vec2(uT*.021,uT*.013),36.)).xyz*2.-1., b=texture(uA,vec3(vU*.37+vec2(-uT*.009,uT*.016),36.)).xyz*2.-1., e=texture(uA,vec3(vU*.07+vec2(uT*.004,0.),36.)).xyz*2.-1.; float q=length(cameraPosition-vW), k=clamp(1.-q/1500.,.12,1.); vec2 w=(a.xy*.5+b.xy*.7+e.xy*.6)*.55*k; vec3 n=normalize(vec3(w.x,1.,-w.y)), V=(cameraPosition-vW)/q, r=reflect(-V,n); r.y=abs(r.y); float f=1.-max(dot(n,V),0.); f*=f; f=.04+.8*f*f; done(vec3(.010,.068,.082)*(vAm*1.4+uSun*.5)+textureLod(uEnv,r,1.).rgb*f+uSun*(pow(max(dot(r,uL),0.),260.)*3.),1.); }`);
+
+// ───── سایه‌ی شهر ─────
+const SR = 60, sc2 = new T.OrthographicCamera(-SR, SR, SR, -SR, 1, 300); let rt, mode = 0; const dV = `#include <common>\n#include <skinning_pars_vertex>\nvarying vec2 vU; void main(){ vU=uv; vec3 transformed=position; mat4 mm=modelMatrix;\n#ifdef USE_INSTANCING\nmm=modelMatrix*instanceMatrix;\n#endif\ngl_Position=projectionMatrix*viewMatrix*mm*vec4(transformed,1.); }`;
+const dep = new T.ShaderMaterial({ side: T.DoubleSide, vertexShader: dV, fragmentShader: 'void main(){gl_FragColor=vec4(1.);}' }), depA = new Map(), depOf = m => { const t = m.alphaTest > 0 && m.map; if (!t) return dep; if (!depA.has(t)) depA.set(t, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { t: v(t) }, vertexShader: dV, fragmentShader: 'varying vec2 vU;uniform sampler2D t;void main(){if(texture2D(t,vU).a<.4)discard;gl_FragColor=vec4(1.);}' })); return depA.get(t); };
+const BI = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
+export function shadows(r, sc, x, y, z, dir) {
+  if (!rt) { const d = new T.DepthTexture(2048, 2048, T.UnsignedIntType); d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; rt = new T.WebGLRenderTarget(2048, 2048, { depthTexture: d, generateMipmaps: false }); G.uSh.value = d; }
+  const g = SR * 2 / 2048 * 4; x = Math.round(x / g) * g; z = Math.round(z / g) * g; sc2.position.set(x, y, z).addScaledVector(dir, 150); sc2.lookAt(x, y, z); sc2.updateMatrixWorld(); sc2.updateProjectionMatrix(); G.uSM.value.multiplyMatrices(BI, sc2.projectionMatrix).multiply(sc2.matrixWorldInverse); const e = G.uSM.value.elements; e[14] -= .0011;
+  const bg = r.getRenderTarget(), ac = r.autoClear; mode = 1; r.autoClear = true; G.uSh.value = null; r.setRenderTarget(rt); r.render(sc, sc2); r.setRenderTarget(bg); mode = 0; r.autoClear = ac; G.uSh.value = rt.depthTexture;
+}
+// ───── بازتاب: عکس مکعبی واقعی از خود شهر، یک بار روز و یک بار شب ─────
+const ENV = []; export function capture(r, sc, i, p) { const c = new T.WebGLCubeRenderTarget(128, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), k = new T.CubeCamera(.5, 3000, c); k.position.copy(p); G.uEnv.value = blank(); k.updateMatrixWorld(true); k.update(r, sc); ENV[i] = c.texture; }
+let bl; const blank = () => { if (!bl) { const c = document.createElement('canvas'); c.width = c.height = 4; const x = c.getContext('2d'); x.fillStyle = '#8fa0b4'; x.fillRect(0, 0, 4, 4); bl = new T.CubeTexture([c, c, c, c, c, c]); bl.colorSpace = T.SRGBColorSpace; bl.needsUpdate = true; } return bl; };
+export const envAt = n => { G.uEnv.value = ENV[n > .5 ? 1 : 0] || ENV[0] || blank(); };
+// همه‌ی رسم‌ها از اینجا رد می‌شوند
+export function hook(r) {
+  const o = r.renderBufferDirect; r.renderBufferDirect = function (cam, sc, geo, m, ob, gr) { if (mode) { if (!ob.castShadow) return; return o.call(r, cam, sc, geo, depOf(m), ob, gr); } return o.call(r, cam, sc, geo, m.isMeshStandardMaterial ? fastOf(m) : m, ob, gr); };
+}

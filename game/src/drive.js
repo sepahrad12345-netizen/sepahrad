@@ -4,11 +4,15 @@ import { clamp, lerp, damp, angDiff } from './util.js';
 const SPEC = { city: { a: 5.2, top: 46 }, germ: { a: 7, top: 62 }, suv: { a: 6, top: 52 }, sport: { a: 10, top: 80 }, work: { a: 3.6, top: 32 } };
 export class Car {
   constructor(kit, c) {
-    this.c = c; this.root = new T.Group(); this.model = kit.root.clone(true); this.root.add(this.model); this.wheels = []; let paint;
-    this.model.traverse(o => { if (/^wheel_..$/.test(o.name)) { o.rotation.order = 'YXZ'; this.wheels.push(o); } if (o.isMesh && o.material.name === 'paint') { o.material = paint ||= o.material.clone(); } });
-    this.paint = paint; if (kit.lod) { this.lod = kit.lod.clone(true); this.lod.visible = false; this.lod.traverse(o => { if (/^wheel_..$/.test(o.name)) { o.rotation.order = 'YXZ'; this.wheels.push(o); } if (o.isMesh && o.material.name === 'paint') o.material = paint; }); this.root.add(this.lod); } const s = kit.bb.getSize(new T.Vector3()); this.L = s.z; this.W = Math.min(s.x, c.group === 'work' ? 2.5 : 1.95); this.H = s.y; const f = this.wheels.find(w => w.name === 'wheel_fl'), r = this.wheels.find(w => w.name === 'wheel_rl');
-    this.base = f && r ? f.position.z - r.position.z : 2.6; this.wr = f?.position.y || .31; this.track = f ? Math.abs(f.position.x) : .75; this.S = SPEC[c.group]; this.m = c.group === 'work' ? 3 : c.group === 'suv' ? 1.5 : 1; this.fuel = .55 + Math.random() * .45; this.hp = 1;
+    this.c = c; this.root = new T.Group(); this.dress(kit); this.S = SPEC[c.group]; this.m = c.group === 'work' ? 3 : c.group === 'suv' ? 1.5 : 1; this.fuel = .55 + Math.random() * .45; this.hp = 1;
     this.x = this.z = this.y = this.h = this.vx = this.vz = this.steer = this.dist = this.pitch = this.roll = this.sp = this.sr = this.spin = 0; this.vf = 0; this.hit = 0;
+  }
+  // مدل ماشین؛ وقتی مدل کامل رسید دوباره صدا زده می‌شود و رنگ می‌ماند
+  dress(kit) {
+    const c = this.c, old = this.paint; for (const o of [this.model, this.lod]) o?.removeFromParent(); this.lod = null; this.body = null; this.near = undefined; this.model = kit.root.clone(true); this.root.add(this.model); this.wheels = []; let paint;
+    this.model.traverse(o => { if (/^wheel_..$/.test(o.name)) { o.rotation.order = 'YXZ'; this.wheels.push(o); } if (o.isMesh && o.material.name === 'paint') { o.material = paint ||= o.material.clone(); } });
+    if (old && paint) { paint.color.copy(old.color); old.dispose(); } this.paint = paint; if (kit.lod) { this.lod = kit.lod.clone(true); this.lod.visible = false; this.lod.traverse(o => { if (/^wheel_..$/.test(o.name)) { o.rotation.order = 'YXZ'; this.wheels.push(o); } if (o.isMesh && o.material.name === 'paint') o.material = paint; }); this.root.add(this.lod); } const s = kit.bb.getSize(new T.Vector3()); this.L = s.z; this.W = Math.min(s.x, c.group === 'work' ? 2.5 : 1.95); this.H = s.y; const f = this.wheels.find(w => w.name === 'wheel_fl'), r = this.wheels.find(w => w.name === 'wheel_rl');
+    this.base = f && r ? f.position.z - r.position.z : 2.6; this.wr = f?.position.y || .31; this.track = f ? Math.abs(f.position.x) : .75;
   }
   setColor(x) { if (this.c.color) this.paint?.color.set(x); }
   place(x, z, h, W) { this.x = x; this.z = z; this.h = h; this.y = W.ground(x, z); this.vx = this.vz = 0; this.sync(W, 1); }

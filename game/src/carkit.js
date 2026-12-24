@@ -14,7 +14,7 @@ export async function loadCar(c, base = './assets/models/cars/', lod = false) {
     if (k.name === 'glass' || k.name === 'lens') { k.depthWrite = false; k.envMapIntensity = 1.5; o.renderOrder = 2; }
     for (const t of [k.map, k.normalMap]) if (t) t.anisotropy = 8;
   });
-  if (lod) return m; m.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(m); plates(m, c, bb);
+  if (lod === true) return m; m.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(m); plates(m, c, bb);
   return { root: m, wheels, bb, setColor: x => c.color && paint?.color.set(x) };
 }
 export function plateTexture(code = ['۱۲', 'ب', '۳۴۵', '۱۱']) {
