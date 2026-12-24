@@ -95,7 +95,9 @@ export function makeLife(X) {
   const near = () => W.tower && !P.car && !P.air && P.y > W.tower.y - 1 && D(P.x, P.z, W.tower.cx, W.tower.cz) < 3;
   const acts = { chute: { t: 'چتر رو باز کن', hot: 1, f: open }, down: { t: 'با آسانسور برگرد پایین', f: () => { P.pack = 0; X.warp(W.tower.x, W.tower.z); } } };
   const wst = $('wst'); let ws = -1;
-  return { wx, crime, clearHeat, stunt, wasted, biz, radio, radioMenu, fun, weather, startRace, GEMS, cops, svc: { race: raceMenu, tower }, get stars() { return stars; }, get race() { return race; }, get racing() { return race && race.t < 0; },
+  // مهارت‌ها از کارکرد خود بازیکن می‌آیند: هر چه بیشتر، بهتر
+  const SK = { run: ['walk', 20], drive: ['km', 100], swim: ['swim', 2000] }, skill = k => Math.min(1, (S().q?.[SK[k][0]] || 0) / SK[k][1]);
+  return { skill, wx, crime, clearHeat, stunt, wasted, biz, radio, radioMenu, fun, weather, startRace, GEMS, cops, svc: { race: raceMenu, tower }, get stars() { return stars; }, get race() { return race; }, get racing() { return race && race.t < 0; },
     quit: () => race ? (endRace(), say('مسابقه لغو شد')) : 0, addHeat: v => { calm = 0; crime(v); },
     act: () => P.air && P.pack && !P.chute && P.vy < -2 && high() > 9 ? acts.chute : near() ? acts.down : null,
     tryChute: () => { if (P.air && P.pack && !P.chute && high() > 5) { open(); return true; } return false; },
