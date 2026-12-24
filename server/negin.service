@@ -1,0 +1,17 @@
+[Unit]
+Description=Negin Shahr game server
+After=network.target
+
+[Service]
+User=negin
+WorkingDirectory=/srv/sepahrad/server
+Environment=NODE_ENV=production PORT=8080 HOST=127.0.0.1 PROXY=1 MAX=100
+ExecStart=/usr/bin/node server.mjs
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

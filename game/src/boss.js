@@ -52,5 +52,5 @@ export function makeBoss(X) {
     if ((tick -= dt) > 0) return; tick = .5; const t = performance.now(), now = Date.now(); if (ad.length && now - ad[0].at > 25000) ad = ad.filter(a => now - a.at < 25000); if (rp && t - rp.at > 15000) rp = null; if (!N()?.online) return; reported(); if (!isVip()) { if (N().all().some(o => o.isBoss)) lead = 1; else if (lead) { lead = 0; applyWorld(null); } }
     if (isVip() && N().me && badgeFor !== N().me) { badgeFor = N().me; sign({ m: N().me, q: Date.now(), a: 'badge', v: [getOffset(), X.life().wx.force] }).then(e => { badge = e; }).catch(() => { badgeFor = ''; }); }
   }
-  return { order, world, send, read, update, rows, menu, announce, out: i => out.has(i), silent: o => quiet.has(o.id) || (hush.get(o.id) || 0) > performance.now(), muted: () => { if (mute <= performance.now()) return false; err(`Raees shahr bi sedat karde. ${left(mute - performance.now())} dige sabr kon.`); return true; } };
+  return { order, world, send, read, update, rows, menu, announce, out: i => out.has(i), hushed: () => mute > performance.now(), silent: o => quiet.has(o.id) || (hush.get(o.id) || 0) > performance.now(), muted: () => { if (mute <= performance.now()) return false; err(`Raees shahr bi sedat karde. ${left(mute - performance.now())} dige sabr kon.`); return true; } };
 }

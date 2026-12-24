@@ -5,7 +5,7 @@ export class Geo {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; }
   v(x, y, z, nx, ny, nz, u, v, c, k = 1) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.u.push(u, v); this.c.push(c.r * k, c.g * k, c.b * k); return this.p.length / 3 - 1; }
   quad(a, b, c, d, uv = [0, 0, 1, 1], col = 0xffffff, k0 = 1, k1 = 1) {
-    const q = tmp.set(col), ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
+    const q = tmp.set(col), ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], w = d[0] === a[0] && d[1] === a[1] && d[2] === a[2] ? c : d, vx = w[0] - a[0], vy = w[1] - a[1], vz = w[2] - a[2]; // مثلث: گوشه‌ی چهارم روی اولی
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     const s = this.v(...a, nx, ny, nz, uv[0], uv[1], q, k0); this.v(...b, nx, ny, nz, uv[2], uv[1], q, k0); this.v(...c, nx, ny, nz, uv[2], uv[3], q, k1); this.v(...d, nx, ny, nz, uv[0], uv[3], q, k1);
     this.i.push(s, s + 1, s + 2, s, s + 2, s + 3); return this;

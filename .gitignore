@@ -11,3 +11,6 @@ game/assets/models/cars/peugeot207.mid.glb
 game/assets/models/cars/pars.mid.glb
 game/assets/models/cars/peugeot207.near.glb
 game/assets/models/cars/pars.near.glb
+server/node_modules/
+server/*.db*
+server/backup/

@@ -61,13 +61,14 @@ const base = (o, u, vs, fs) => { const m = new T.ShaderMaterial({ uniforms: { ..
 const cityVS = `attribute vec4 fx; attribute vec3 color; varying vec3 vU; varying vec3 vC, vE;
 ${VP}
 uniform float uN; void main(){ vC=color*color; vU=vec3(uv,fx.x); float k=fx.y, e=smoothstep(.25,.75,uN); vE=vec3(k==1.?e*1.15:0., k==4.?.04+uN*.42:k==5.?.15+e*2.4:k==6.?1.+uN*.5:0., k==4.?-1.-fx.z/255.:k==2.||k==3.?k:fx.z/255.); put(vec4(position,1.), normal); }`;
-const cityFS = `uniform float uWet; uniform sampler2DArray uA, uTx; varying vec3 vU; varying mediump vec3 vC, vE;
+const cityFS = `uniform float uWet, uT; uniform sampler2DArray uA, uTx; varying vec3 vU; varying mediump vec3 vC, vE;
 ${FP}
 void main(){ mediump vec4 t=texture(uTx,vU); mediump vec3 c=t.rgb*vC;
 if(vE.z>1.5){ if(uQ>.5) c*=vE.z<2.5?mix(vec3(1.),texture(uA,vec3(vU.xy*.1953,2.)).rgb*2.,.85)*.93:vec3(.93); else if(vE.z<2.5){ vec2 u=vU.xy*.1953; mediump float k=texture(uA,vec3(vU.xy*.013,35.)).r, q=texture(uA,vec3(vU.xy*.047+.2,35.)).r; mediump vec3 A=texture(uA,vec3(u,2.)).rgb, B=texture(uA,vec3(vec2(u.y,-u.x)*.83+.31,2.)).rgb; c*=mix(vec3(1.),mix(A,B,smoothstep(.52,.62,k))*2.,.85)*(.70+q*.5)*mix(vec3(1.03,1.,.96),vec3(.97,.99,1.02),k); }
- else c*=.62+texture(uA,vec3(vU.xy*.083,35.)).r*.28+texture(uA,vec3(vU.xy*.019+.3,35.)).r*.4; c*=1.-uWet*.38; }
-mediump vec3 n=normalize(vN); mediump float d=dot(n,uL), s=d>0.?shade():0.; mediump vec3 l=vAm+uSun*(max(d,0.)*s)+lamps(n), o=c*l+c*vE.y+vec3(1.15,.80,.50)*(t.a*vE.x);
-mediump float g=vE.z<-.5?(-vE.z-1.)*.5*t.a:vE.z<1.5?vE.z:uWet*.55*n.y; if(g>.02+uQ*.12){ mediump vec3 V=normalize(cameraPosition-vW), r=reflect(-V,n); mediump float f=1.-max(dot(n,V),0.); f*=f; f=.05+.9*f*f; o+=textureLod(uEnv,r,3.5-3.*g).rgb*(f*g+g*g*.12)+uSun*(s*g*g*pow(max(dot(r,uL),0.),90.)*2.); }
+ else c*=.62+texture(uA,vec3(vU.xy*.083,35.)).r*.28+texture(uA,vec3(vU.xy*.019+.3,35.)).r*.4; }
+mediump vec3 n=normalize(vN); mediump float wg=0.; if(uWet>.01&&vE.z>1.5&&n.y>.7){ mediump float pd=smoothstep(.47,.60,texture(uA,vec3(vW.xz*.043+.13,35.)).r); wg=uWet*(vE.z<2.5?mix(.55,1.,pd):mix(.30,.7,pd)); c*=1.-wg*.5;
+  vec2 q=vW.xz-cameraPosition.xz; float dd=dot(q,q); if(uQ<.5&&dd<260.){ vec2 p=vW.xz*2.6, i=floor(p), f=fract(p)-.5; float h=fract(sin(dot(i,vec2(12.9898,78.233)))*4375.85), a=fract(uT*(.8+h*.5)+h*7.); f+=vec2(h-.5,fract(h*9.7)-.5)*.35; float l=length(f), e=l-a*.42; n.xz+=f/max(l,.02)*(sin(e*55.)*smoothstep(.09,0.,abs(e))*(1.-a)*.21*uWet*(1.-dd/260.)); n=normalize(n); } } mediump float d=dot(n,uL), s=d>0.?shade():0.; mediump vec3 l=vAm+uSun*(max(d,0.)*s)+lamps(n), o=c*l+c*vE.y+vec3(1.15,.80,.50)*(t.a*vE.x);
+mediump float g=vE.z<-.5?(-vE.z-1.)*.5*t.a:vE.z<1.5?vE.z:wg; if(g>.02+uQ*.12){ mediump vec3 V=normalize(cameraPosition-vW), r=reflect(-V,n); mediump float f=1.-max(dot(n,V),0.); f*=f; f=.05+.9*f*f; o+=textureLod(uEnv,r,3.5-3.*g).rgb*(f*g+g*g*.12)+uSun*(s*g*g*pow(max(dot(r,uL),0.),90.)*2.); }
 done(o,1.); }`;
 export const CUT = [4, 2.6, 1.7, 1, .5, .34, .24, .17, .12, .08, .05]; // پهنای مثلث به متر
 export const cityMat = (k = 'city', o = {}) => base(o, { uTx: v(TX[k]) }, cityVS, cityFS);

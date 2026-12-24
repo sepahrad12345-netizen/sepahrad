@@ -1,0 +1,1 @@
+{ "name": "negin-shahr-server", "private": true, "type": "module", "main": "server.mjs", "scripts": { "start": "node server.mjs" }, "engines": { "node": ">=22.13" }, "dependencies": { "ws": "^8.18.0" } }

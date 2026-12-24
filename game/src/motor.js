@@ -4,12 +4,12 @@ import { clamp, damp, smooth } from './util.js';
 const TOP = { city: 46, germ: 62, suv: 52, sport: 80, work: 32 }, GR = [.17, .3, .45, .62, .81, 1.02];
 export function makeMotor(X) { // X: { P, cars, SFX, ac, yaw, host, slim, gas }
   const { P, cars, SFX } = X; let E = null, own = null, oth = [], last = null; const bus = a => { const c = a.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 3; c.connect(a.destination); return c; };
-  const up = () => { const a = X.ac(); if (!a) return null; if (!E) { E = makeEngine(a, bus(a)); own = E.voice(); oth = Array.from({ length: X.slim ? 1 : 2 }, () => E.voice()); } return E; };
+  const up = () => { const a = X.ac(); if (!a) return null; if (!E) { E = makeEngine(a, bus(a), () => SFX.bank('engine'), (n, v, d) => SFX.play(n, v, d)); own = E.voice(); oth = Array.from({ length: X.slim ? 1 : 2 }, () => E.voice()); } return E; };
   // استارت: تا روشن نشود گاز کار نمی‌کند
   function start(o, dt) {
     if (o.on) return; const m = o.c.mk, b = o.bike; if (!o.sq) { o.sq = { t: -.25, n: m?.kick ? 1 + (Math.random() < .4 ? 1 : 0) : 0, k: 0, e: 0 }; up()?.warm(profOf(o.c)); } const q = o.sq, on = () => { o.on = 1; o.sq = null; o.rp = .42; if (b) b.kick = 0; }; q.t += dt; if (q.t < 0) return;
-    if (m?.kick) { const u = q.t / .82; if (!q.e && u > .34) { q.e = 1; SFX.play('lever', .8); up()?.chuff(q.k + 1 < q.n ? .16 : .24); } if (b) b.kick = u < 1 ? .01 + smooth(.22, .5, u) * (1 - smooth(.62, .98, u)) : 0; if (u >= 1) { q.k++; q.t = -.12; q.e = 0; if (q.k >= q.n) on(); } return; }
-    if (!q.e) { q.e = 1; if (m) up()?.crank(.62, .1); else SFX.play('carstart', .75); } if (q.t > (m ? .62 : .95)) on();
+    if (m?.kick) { const u = q.t / .82; if (!q.e && u > .34) { q.e = 1; SFX.play('lever', .8); SFX.play('pop', q.k + 1 < q.n ? .1 : .16, .05); } if (b) b.kick = u < 1 ? .01 + smooth(.22, .5, u) * (1 - smooth(.62, .98, u)) : 0; if (u >= 1) { q.k++; q.t = -.12; q.e = 0; if (q.k >= q.n) on(); } return; }
+    if (!q.e) { q.e = 1; SFX.play(m ? 'crank' : 'carstart', m ? .45 : .7); } if (q.t > (m ? .62 : .95)) on();
   }
   // دور موتور ماشین‌ها از روی سرعت و دنده
   function car(o, dt, gas) {
