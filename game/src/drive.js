@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { clamp, lerp, damp, angDiff } from './util.js';
 import * as BK from './bike.js';
-import * as MT from './moto.js';
+import * as MT from './bikes.js';
 import { fit, ride, rigid } from './mods.js';
 const SPEC = { city: { a: 5.2, top: 46 }, germ: { a: 7, top: 62 }, suv: { a: 6, top: 52 }, sport: { a: 10, top: 80 }, work: { a: 3.6, top: 32 }, bike: { a: 3.4, top: 13 }, moto: { a: 5.4, top: 27 } };
 const own = m => { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; return c; };
@@ -16,7 +16,7 @@ export class Car {
     const c = this.c, old = this.paint; for (const o of [this.model, this.lod]) o?.removeFromParent(); this.lod = null; this.body = null; this.near = undefined; this.model = kit.root.clone(true); this.root.add(this.model); this.wheels = []; let paint, solid;
     this.model.traverse(o => { if (/^wheel_..$/.test(o.name)) { o.rotation.order = 'YXZ'; this.wheels.push(o); } if (o.isMesh && o.material.name === 'paint') { o.material = paint ||= o.material.clone(); } if (o.isMesh && o.material.name === 'solid') o.material = solid ||= own(o.material); });
     if (solid) { if (paint) solid.color = paint.color; else paint = solid; if (this.solid && this.solid !== old) this.solid.dispose(); this.solid = solid; } if (old && paint) { paint.color.copy(old.color); old.dispose(); } this.paint = paint; if (kit.lod) { this.lod = kit.lod.clone(true); this.lod.visible = false; this.lod.traverse(o => { if (/^wheel_..$/.test(o.name)) { o.rotation.order = 'YXZ'; this.wheels.push(o); } if (o.isMesh && o.material.name === 'paint') o.material = paint; if (o.isMesh && o.material.name === 'solid') { if (!solid) { solid = own(o.material); if (paint) solid.color = paint.color; this.solid = solid; } o.material = solid; } }); this.root.add(this.lod); } const s = kit.bb.getSize(new T.Vector3()); this.L = s.z; this.W = Math.min(s.x, c.group === 'work' ? 2.5 : 1.95); this.H = s.y; const f = this.wheels.find(w => w.name === 'wheel_fl'), r = this.wheels.find(w => w.name === 'wheel_rl');
-    this.base = f && r ? f.position.z - r.position.z : 2.6; this.wr = f?.position.y || .31; this.track = f ? Math.abs(f.position.x) : .75; if (c.bike) { const m = c.moto; this.base = m ? 1.23 : 1.07; this.wr = m ? .3 : .345; this.track = .12; this.W = m ? .66 : .56; this.L = m ? 1.98 : 1.72; (m ? MT : BK).rig(this); } else { for (const w of this.wheels) w.rotation.order = 'YZX'; rigid(this.model); if (this.lod) rigid(this.lod); if (this.mod) fit(this); } if (this.dmg) { this.dmg.map.clear(); this.dmg.x = []; this.dmg.build(); }
+    this.base = f && r ? f.position.z - r.position.z : 2.6; this.wr = f?.position.y || .31; this.track = f ? Math.abs(f.position.x) : .75; if (c.bike) { const m = c.moto && c.mk; this.base = m ? m.wb : 1.07; this.wr = m ? m.wr : .345; this.track = .12; this.W = m ? m.W : .56; this.L = m ? m.L : 1.72; (m ? MT : BK).rig(this); } else { for (const w of this.wheels) w.rotation.order = 'YZX'; rigid(this.model); if (this.lod) rigid(this.lod); if (this.mod) fit(this); } if (this.dmg) { this.dmg.map.clear(); this.dmg.x = []; this.dmg.build(); }
   }
   setColor(x) { if (this.c.color) this.paint?.color.set(x); }
   place(x, z, h, W) { this.x = x; this.z = z; this.h = h; this.y = W.ground(x, z); this.vx = this.vz = 0; this.sync(W, 1); }
@@ -28,6 +28,7 @@ export class Car {
     this.vx -= nx * vn * (1 + e); this.vz -= nz * vn * (1 + e); this.spin += clamp(off * (Math.cos(this.h) * nx - Math.sin(this.h) * nz) * -vn * .05, -1.6, 1.6); return -vn;
   }
   step(dt, W, inp) {
+    if (this.c.moto) return MT.step(this, dt, W, inp);
     const { gas = 0, brake = 0, turn = 0, hand = 0, nos = 0, sk = 0, dead = 0 } = inp, S = this.S, U = this.tn || {}, A = S.a * (1 + .13 * (U.e || 0)) * (nos ? 1.7 : 1), TP = S.top * (1 + .045 * (U.e || 0)) * (nos ? 1.14 : 1); let s = Math.sin(this.h), c = Math.cos(this.h), vf = this.vx * s + this.vz * c, vl = this.vx * c - this.vz * s; const v0 = vf;
     const road = W.onRoad(this.x, this.z) || W.ground(this.x, this.z) < .3, grip = (road ? 1 : .7) * (1 + .07 * (U.g || 0) + .10 * sk);
     if (gas) vf += (vf < -.5 ? 18 : A * Math.max(0, 1 - Math.pow(Math.max(0, vf) / (TP * (road ? 1 : .55)), 1.6))) * gas * dt;
@@ -44,9 +45,9 @@ export class Car {
   sync(W, dt) {
     const s = Math.sin(this.h), c = Math.cos(this.h), b = this.base / 2, t = this.track, g = (f, l) => W.ground(this.x + s * f + c * l, this.z + c * f - s * l), a = g(b, t), d = g(b, -t), e = g(-b, t), f = g(-b, -t), k = dt >= 1 ? 1 : 1 - Math.exp(-26 * dt);
     // ضربه‌ی سرعت‌گیر و چاله روی فنر جلو و عقب
-    { const F = (a + d) / 2, B = (e + f) / 2, S = (a + e - d - f) / 2, q = clamp(F - (this.lF ?? F), -.06, .06), p = clamp(B - (this.lB ?? B), -.06, .06), u = clamp(S - (this.lS ?? S), -.06, .06); this.lF = F; this.lB = B; this.lS = S; this.jolt = 0; if (dt < 1 && Math.abs(F) < .3) { this.sp += (p - q) * 4.5; this.sr += u * 5; this.jolt = Math.max(Math.abs(q), Math.abs(p)) * Math.min(20, Math.abs(this.vf)); } }
+    { const F = (a + d) / 2, B = (e + f) / 2, S = (a + e - d - f) / 2, q = clamp(F - (this.lF ?? F), -.06, .06), p = clamp(B - (this.lB ?? B), -.06, .06), u = clamp(S - (this.lS ?? S), -.06, .06); this.lF = F; this.lB = B; this.lS = S; this.jolt = 0; if (this.c.moto) { if (dt < 1) { MT.bumps(this, q, p); this.jolt = Math.max(Math.abs(q), Math.abs(p)) * Math.min(20, Math.abs(this.vf)) * .5; } } else if (dt < 1 && Math.abs(F) < .3) { this.sp += (p - q) * 4.5; this.sr += u * 5; this.jolt = Math.max(Math.abs(q), Math.abs(p)) * Math.min(20, Math.abs(this.vf)); } }
     { const G = (a + d + e + f) / 4; if (dt < 1 && (this.air || G < this.y - .42)) { // چرخ‌ها از زمین کنده شد
-      if (!this.air) { this.air = 1; this.at = 0; this.ax = this.x; this.az = this.z; this.vy = clamp(this.vy || 0, -4, 11); } this.at += dt; this.vy -= 13 * dt; this.y += this.vy * dt; if (this.y > G) { this.gp = damp(this.gp || 0, .06, 1.2, dt); this.gr = damp(this.gr || 0, 0, 1.2, dt); this.root.position.set(this.x, this.y, this.z); this.root.rotation.set(this.gp, this.h, this.gr, 'YXZ'); for (const w of this.wheels) w.rotation.x = this.dist / this.wr % (Math.PI * 2); return; }
+      if (!this.air) { this.air = 1; this.at = 0; this.ax = this.x; this.az = this.z; this.vy = clamp(this.vy || 0, -4, 11); } this.at += dt; this.vy -= 13 * dt; this.y += this.vy * dt; if (this.y > G) { this.gp = damp(this.gp || 0, .06, 1.2, dt); this.gr = damp(this.gr || 0, 0, 1.2, dt); this.root.position.set(this.x, this.y, this.z); this.root.rotation.set(this.gp, this.h, this.gr, 'YXZ'); for (const w of this.wheels) w.rotation.x = this.dist / this.wr % (Math.PI * 2); if (this.c.moto) this.root.rotation.z = MT.animate(this, dt); return; }
       this.y = G; this.air = 0; this.flew = [Math.hypot(this.x - this.ax, this.z - this.az), this.at]; this.jolt = Math.max(this.jolt || 0, -this.vy * .09); this.sp += -this.vy * .12; this.vy = 0; }
       const y0 = this.y; this.y += (G - this.y) * k; if (dt < 1 && dt > 0) this.vy = damp(this.vy || 0, (this.y - y0) / dt, 14, dt); else this.vy = this.air = 0; } this.gp = (this.gp || 0) + (Math.atan2((e + f - a - d) / 2, this.base) - (this.gp || 0)) * k; this.gr = (this.gr || 0) + (Math.atan2((a + e - d - f) / 2, t * 2) - (this.gr || 0)) * k;
     this.root.position.set(this.x, this.y, this.z); this.root.rotation.set(this.gp, this.h, this.gr, 'YXZ');

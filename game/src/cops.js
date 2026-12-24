@@ -78,5 +78,5 @@ export function makeCops(X) {
     if (seen.size > 400) seen.clear();
   }
   const task = () => S().jail ? ['زندان', `${S().jail.w}، ${mmss(S().jail.t - Date.now())} مونده`, ''] : cuffed() ? ['دستبند', `${mmss(S().cuff - Date.now())} تا باز شدن`, ''] : null;
-  return { send, read, update, act, rows, menu, task, help, hired, fired, jailed, cuffed, wanted, begin, end, get duty() { return duty; }, want: min => { if (duty || isVip()) return; const was = wanted(); S().want = Math.max(S().want || 0, Date.now() + min * 6e4); J().save(); if (!was) log('تحت تعقیبی. پلیس‌ها جات رو روی نقشه می‌بینن.', 'err', 'پلیس:'); }, sosList: () => duty ? N().all().filter(o => o.law?.so?.k === 'p').map(o => o.law.so) : [], pin: o => o.cop ? '#3f7bff' : duty && o.law?.want ? '#ff3b47' : null };
+  return { lock, send, read, update, act, rows, menu, task, help, hired, fired, jailed, cuffed, wanted, begin, end, get duty() { return duty; }, want: min => { if (duty || isVip()) return; const was = wanted(); S().want = Math.max(S().want || 0, Date.now() + min * 6e4); J().save(); if (!was) log('تحت تعقیبی. پلیس‌ها جات رو روی نقشه می‌بینن.', 'err', 'پلیس:'); }, sosList: () => duty ? N().all().filter(o => o.law?.so?.k === 'p').map(o => o.law.so) : [], pin: o => o.cop ? '#3f7bff' : duty && o.law?.want ? '#ff3b47' : null };
 }

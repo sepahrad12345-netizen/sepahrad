@@ -53,3 +53,7 @@ pride.glb came from the public mirror ali12p8e-star/IranCarSim2. Its title names
 - Pars: 0AlirezaRamezani0/kilometer-2, `assets/vehicle/replacements/pars_tu5/pars_tu5.glb`
 
 `*.lod.glb` files are light versions of the same models for distant traffic (`LOD=1` in build_cars.mjs).
+
+- cls500: Black Snow, https://sketchfab.com/3d-models/none-3b11611c6d06415b82b96495f5f249ce (CC BY 4.0)
+- m3e92: Black Snow, https://sketchfab.com/3d-models/none-c35a14d811b042d792a6da69381f7f80 (CC BY 4.0)
+- s500: Black Snow, https://sketchfab.com/3d-models/none-6b1c0ad55406406a8cf8177dc0a4f2b9 (CC BY 4.0)

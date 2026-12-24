@@ -42,6 +42,10 @@ export const CARS = [
   { id: 'aventador', group: 'sport', name: "Lamborghini Aventador", color: "#e0a400", plate: [0, 0.42], credit: by("BlackCube", "Lamborghini Aventador", "none-2263b49846d840618046538012720c59") },
 ];
 // ماشین‌های کار؛ seat: جای راننده (x, y, z). اتوبوس مدل خودمان است (bus.js)
+CARS.push(
+  { id: 'm3e92', group: 'germ', name: 'BMW M3', color: '#12244a', plate: [.36, .58], credit: by('Black Snow', 'BMW M3 E92', 'none-c35a14d811b042d792a6da69381f7f80') },
+  { id: 'cls500', group: 'germ', name: 'Benz CLS500', color: '#0b0c0e', plate: [.4, .72], credit: by('Black Snow', 'Mercedes-Benz CLS', 'none-3b11611c6d06415b82b96495f5f249ce') },
+  { id: 's500', group: 'germ', name: 'Benz S500', color: '#aeb2b5', plate: [.4, .72], credit: by('Black Snow', 'Mercedes-Benz S-Class', 'none-6b1c0ad55406406a8cf8177dc0a4f2b9') });
 export const WORKS = [
   { id: 'bus', group: 'work', name: 'Otoboos Shahri', color: '#1d6b57', plate: [.55, .72], seat: [.62, .54, 4.0], base: 5.9, credit: { author: 'Negin Shahr', title: 'City bus' } },
   { id: 'titan', group: 'work', name: 'Vanet Bari', color: '#e9e9e4', plate: [.45, .62], seat: [.38, .42, 1.18], credit: by('kekis69', 'Mazda Titan 92 Lowpoly', 'mazda-titan-92-lowpoly-d1496fb911e749f89f07ec1e9e7e2445') },
