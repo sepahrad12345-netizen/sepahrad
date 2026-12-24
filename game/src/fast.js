@@ -69,7 +69,7 @@ if(vE.z>1.5){ if(uQ>.5) c*=vE.z<2.5?mix(vec3(1.),texture(uA,vec3(vU.xy*.1953,2.)
 mediump vec3 n=normalize(vN); mediump float d=dot(n,uL), s=d>0.?shade():0.; mediump vec3 l=vAm+uSun*(max(d,0.)*s)+lamps(n), o=c*l+c*vE.y+vec3(1.15,.80,.50)*(t.a*vE.x);
 mediump float g=vE.z<-.5?(-vE.z-1.)*.5*t.a:vE.z<1.5?vE.z:uWet*.55*n.y; if(g>.02+uQ*.12){ mediump vec3 V=normalize(cameraPosition-vW), r=reflect(-V,n); mediump float f=1.-max(dot(n,V),0.); f*=f; f=.05+.9*f*f; o+=textureLod(uEnv,r,3.5-3.*g).rgb*(f*g+g*g*.12)+uSun*(s*g*g*pow(max(dot(r,uL),0.),90.)*2.); }
 done(o,1.); }`;
-export const CUT = [1, .5, .34, .24, .17, .12, .08, .05]; // پهنای مثلث به متر
+export const CUT = [4, 2.6, 1.7, 1, .5, .34, .24, .17, .12, .08, .05]; // پهنای مثلث به متر
 export const cityMat = (k = 'city', o = {}) => base(o, { uTx: v(TX[k]) }, cityVS, cityFS);
 export function cityGeo(parts) { // parts: [{ g: Geo, m: متریال راهنما }]
   let n = 0, q = 0; for (const { g } of parts) { n += g.p.length / 3; q += g.i.length; } const P = new Float32Array(n * 3), N = new Int8Array(n * 4), Q = new Float32Array(n * 2), C = new Uint8Array(n * 4), F = new Uint8Array(n * 4), I = new (n > 65535 ? Uint32Array : Uint16Array)(q); let a = 0, b = 0; const c8 = x => Math.min(255, Math.max(0, Math.round(x * 255)));

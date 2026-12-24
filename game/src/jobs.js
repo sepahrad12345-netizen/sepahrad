@@ -82,7 +82,8 @@ export function makeJobs(X) {
   // ───── نشانگرها و مسیر ─────
   const pois = Object.values(W.pois).filter(p => p.svc), ring = new T.CylinderGeometry(1, 1, 1, 28, 1, true); { const u = ring.attributes.uv, c = []; for (let i = 0; i < u.count; i++) { const k = u.getY(i) > .5 ? 0 : 1; c.push(k, k, k); } ring.setAttribute('color', new T.Float32BufferAttribute(c, 3)); }
   const mk = () => new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false, opacity: .34, fog: false }), rings = new T.InstancedMesh(ring, mk(), pois.length), mt = new T.Matrix4(), C = new T.Color(); const col = p => p.svc.startsWith('job:') ? '#f2b81c' : p.car ? '#35c97a' : '#3d8bff';
-  pois.forEach((p, i) => { const r = p.car ? 2.6 : 1; rings.setMatrixAt(i, mt.makeScale(r, .42, r).setPosition(p.x, W.ground(p.x, p.z) + .24, p.z)); rings.setColorAt(i, C.set(col(p))); p.r = p.car ? 4.5 : 1.9; }); rings.frustumCulled = false; sc.add(rings);
+  for (const p of pois) { p.r = p.car ? 4.5 : 1.9; p.gy = W.ground(p.x, p.z) + .24; } rings.count = 0; rings.frustumCulled = false; sc.add(rings); rings.setColorAt(0, C);
+  let rt = 0; const ringsNear = dt => { if ((rt -= dt) > 0) return; rt = .4; let n = 0; for (const p of pois) if (Math.hypot(p.x - P.x, p.z - P.z) < 120) { const r = p.car ? 2.6 : 1; rings.setMatrixAt(n, mt.makeScale(r, .42, r).setPosition(p.x, p.gy, p.z)); rings.setColorAt(n++, C.set(col(p))); } rings.count = n; rings.visible = n > 0; rings.instanceMatrix.needsUpdate = rings.instanceColor.needsUpdate = true; }; // فقط حلقه‌های نزدیک کشیده می‌شوند
   const mark = new T.Mesh(ring, mk()); mark.material.color.set('#ff5a2c'); mark.visible = false; sc.add(mark); let gps = null, path = [], pt = 0;
   const goal = () => step?.at ? { x: step.at[0], z: step.at[1] } : gps;
   const guide = p => { gps = p; pt = 0; if (!p) path = []; };
@@ -91,7 +92,7 @@ export function makeJobs(X) {
   // ───── هر فریم ─────
   const armsOf = clip => clip.tracks.filter(t => /(UpperArm|Forearm|Hand)\.quaternion$/.test(t.name)).map(t => [hero.getObjectByName(t.name.split('.')[0]), new T.Quaternion().fromArray(t.values)]).filter(a => a[0]); let arms = armsOf(clip), time = 0, bankT = 0, fishT = 0;
   function complete() { if (step.give) hands(step.give); S.energy = Math.max(0, S.energy - (step.by === 'foot' ? 1.6 : .4)); next(); }
-  function update(dt) {
+  function update(dt) { ringsNear(dt);
     time += dt; bankT += dt; if (bankT > 300) { bankT = 0; if (S.bank) { S.bank = Math.round(S.bank * 1.01); save(); } } act = null; const c = P.car, sp = c ? Math.abs(c.vf) : 0;
     if (P.v > 3) S.energy = Math.max(0, S.energy - dt * .16);
     if (step) {
