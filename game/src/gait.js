@@ -23,7 +23,8 @@ export class Rider {
     const th = at(0), t1 = at(0, 1), t2 = at(0, 2), dn = new T.Vector3().crossVectors(a, dir).normalize(); if (th && t1) { turn(th, t1.getWorldPosition(new T.Vector3()).sub(th.getWorldPosition(new T.Vector3())), new T.Vector3().copy(dir).multiplyScalar(.75).addScaledVector(out, -.35).addScaledVector(dn, .55)); if (t2) turn(t1, t2.getWorldPosition(new T.Vector3()).sub(t1.getWorldPosition(new T.Vector3())), new T.Vector3().copy(dir).multiplyScalar(.7).addScaledVector(dn, .7).addScaledVector(out, .1)); }
   }
   undo() { for (const [b, r] of this.saved) b.quaternion.copy(r); this.saved = []; }
-  pose(g, c) { // g: گروه شخصیت، c: دوچرخه
+  pose(g, c, n = 0) { // g: گروه شخصیت، c: دوچرخه یا موتور، n: ۱ یعنی ترک، پشت راننده
+    if (n && c.bike?.seat2) return this.pillion(g, c);
     const B = this.B, L = this.saved, K = c.bike; if (!K || !B.LHand || !B.LFoot) return; for (const k of ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'LThigh', 'RThigh', 'LCalf', 'RCalf', 'LFoot', 'RFoot', 'LUpperArm', 'RUpperArm', 'LForearm', 'RForearm', 'LHand', 'RHand']) if (B[k]) L.push([B[k], B[k].quaternion.clone()]); const FG = this.fingers(); for (const f of FG.all) L.push([f, f.quaternion.clone()]);
     c.root.updateWorldMatrix(true, true); const m = K.m, e = (K.body || c.root).matrixWorld.elements, right = new T.Vector3(e[0], e[1], e[2]).normalize(), up = new T.Vector3(e[4], e[5], e[6]).normalize(), fw = new T.Vector3(e[8], e[9], e[10]).normalize(), lean = new T.Quaternion();
     K.rid = 4; const hn = (m?.hunch ?? 1) + (K.tuck || 0) * 1.6; for (const [k, a] of [['Pelvis', .2 * (.55 + .45 * hn)], ['Spine', .1 * hn], ['Spine1', .1 * hn], ['Spine2', .08 * hn], ['Neck', -.34 * (.35 + .65 * hn) + (K.tuck || 0) * .3]]) if (B[k]) spin(B[k], lean.setFromAxisAngle(right, a));
@@ -38,6 +39,17 @@ export class Rider {
       const H = B[s + 'Hand'], tq = s === 'R' ? (m ? .92 * (K.tw || 0) : .34 * (c.th || 0)) : 0, dir = new T.Vector3().copy(fw).multiplyScalar(Math.cos(.3 - tq)).addScaledVector(up, -Math.sin(.3 - tq)).addScaledVector(right, -x * .1).normalize(), out = new T.Vector3().copy(right).multiplyScalar(x).addScaledVector(fw, -.12); out.addScaledVector(dir, -out.dot(dir)).normalize(); const nrm = new T.Vector3().crossVectors(dir, out).multiplyScalar(-x).normalize(); if (nrm.dot(up) < 0) nrm.negate();
       const wrist = hand.clone().addScaledVector(dir, -.082).addScaledVector(nrm, .03); reach(B[s + 'UpperArm'], B[s + 'Forearm'], H, wrist, new T.Vector3().copy(up).multiplyScalar(m ? m.off > .9 ? -.55 : -1 : -1).addScaledVector(right, x * (m ? m.off > .9 ? .75 : (m.hunch > 1.5 ? .62 : .42) : .4)).addScaledVector(fw, -.3)); this.grab(s, H, dir, out, right, 1);
     }
+  }
+  // ترک‌نشین: پشت راننده روی ادامه‌ی زین، پا روی جاپای خودش، دست‌ها دو طرف کمر راننده
+  pillion(g, c) {
+    const B = this.B, L = this.saved, K = c.bike, m = K.m; if (!B.LHand || !B.LFoot) return; for (const k of ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'LThigh', 'RThigh', 'LCalf', 'RCalf', 'LFoot', 'RFoot', 'LUpperArm', 'RUpperArm', 'LForearm', 'RForearm', 'LHand', 'RHand']) if (B[k]) L.push([B[k], B[k].quaternion.clone()]); for (const f of this.fingers().all) L.push([f, f.quaternion.clone()]);
+    c.root.updateWorldMatrix(true, true); const e = (K.body || c.root).matrixWorld.elements, right = new T.Vector3(e[0], e[1], e[2]).normalize(), up = new T.Vector3(e[4], e[5], e[6]).normalize(), fw = new T.Vector3(e[8], e[9], e[10]).normalize(), r = new T.Quaternion(), hn = .25 + ((m?.hunch ?? 1) > 1.5 ? .5 : 0) + (K.tuck || 0) * 1.5, ph = K.phi || 0;
+    for (const [k, a] of [['Pelvis', .1 + .05 * hn], ['Spine', .1 * hn], ['Spine1', .1 * hn], ['Spine2', .06 * hn], ['Neck', -.1 - .2 * hn]]) if (B[k]) spin(B[k], r.setFromAxisAngle(right, a)); for (const [k, a] of [['Spine', -.05], ['Spine1', -.05], ['Neck', .4]]) if (B[k]) spin(B[k], r.setFromAxisAngle(fw, ph * a));
+    { const hip = B.LThigh.getWorldPosition(new T.Vector3()).add(B.RThigh.getWorldPosition(v1)).multiplyScalar(.5), to = K.seat2.getWorldPosition(new T.Vector3()).addScaledVector(up, .088).addScaledVector(fw, .02); g.parent.worldToLocal(hip); g.parent.worldToLocal(to); g.position.add(to.sub(hip)); g.updateWorldMatrix(false, true); }
+    const ws = K.seat.getWorldPosition(new T.Vector3()).addScaledVector(up, .2).addScaledVector(fw, .02 + .1 * hn);
+    for (const s of ['L', 'R']) { const x = s === 'L' ? 1 : -1, foot = B[s + 'Foot'], H = B[s + 'Hand'], fr = foot.getWorldQuaternion(wq).clone();
+      reach(B[s + 'Thigh'], B[s + 'Calf'], foot, K.peg2[s].getWorldPosition(new T.Vector3()).addScaledVector(up, .1).addScaledVector(fw, -.085), new T.Vector3().copy(fw).addScaledVector(up, .3).addScaledVector(right, x * .42)); foot.parent.getWorldQuaternion(pq); foot.quaternion.copy(pq.invert()).multiply(q.setFromAxisAngle(right, .1)).multiply(fr); foot.updateWorldMatrix(false, true);
+      reach(B[s + 'UpperArm'], B[s + 'Forearm'], H, ws.clone().addScaledVector(right, x * .17).addScaledVector(fw, -.08), new T.Vector3().copy(up).multiplyScalar(-1).addScaledVector(right, x * .8).addScaledVector(fw, -.2)); this.grab(s, H, new T.Vector3().copy(fw).addScaledVector(right, -x * .32).addScaledVector(up, -.12).normalize(), up, up.clone().multiplyScalar(-x), .32); }
   }
   // گرفتن جسم با دو دست جلوی شکم؛ کف دست‌ها زیر دو لبه‌ی جسم
   carry(g, H) {

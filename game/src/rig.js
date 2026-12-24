@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { clamp, damp, smooth } from './util.js';
 import { get } from './load.js';
+import { reach as limb } from './gait.js';
 const CLIP = {}, LOOP = ['Walk', 'Jog', 'Run'], isLoop = n => n === 'Walk' || n === 'Jog' || n === 'Run';
 export const PACE = { walk: 1.6, run: 5 };
 export const loadGait = s => CLIP[s] ||= get(`./assets/models/skins/gait_${s}.bin`).then(b => {
@@ -12,7 +13,7 @@ export const loadGait = s => CLIP[s] ||= get(`./assets/models/skins/gait_${s}.bi
 }).catch(e => { delete CLIP[s]; throw e; });
 const arcP = (a, b) => { const d = Math.abs(a - b) % 1; return d > .5 ? 1 - d : d; }, qa = new T.Quaternion(), qb = new T.Quaternion(), qc = new T.Quaternion(), UP = new T.Vector3(0, 1, 0);
 export class Rig {
-  constructor(root, clips, gait) { this.mx = new T.AnimationMixer(root); this.root = root; this.I = gait.info; this.nat = LOOP.map(n => this.I[n].v); this.cyc = LOOP.map(n => this.I[n].n / 30); this.acts = {}; for (const c of clips) if (!gait[c.name]) this.acts[c.name] = this.mx.clipAction(c); for (const k in gait) if (k !== 'info') this.acts[k] = this.mx.clipAction(gait[k]); this.w = {}; this.to = {}; this.ph = 0; this.k = 12; this.one = null; this.ft = 1; this.v = 0; this.pv = 0; this.ac = this.sw = this.lk = 0; this.sav = []; root.traverse(o => { const k = /Bip01[_ ]?(Spine1|Spine2|Neck|Head)$/.exec(o.name); if (k) (this.B ||= {})[k[1]] = o; }); }
+  constructor(root, clips, gait) { this.mx = new T.AnimationMixer(root); this.root = root; this.I = gait.info; this.nat = LOOP.map(n => this.I[n].v); this.cyc = LOOP.map(n => this.I[n].n / 30); this.acts = {}; for (const c of clips) if (!gait[c.name]) this.acts[c.name] = this.mx.clipAction(c); for (const k in gait) if (k !== 'info') this.acts[k] = this.mx.clipAction(gait[k]); this.w = {}; this.to = {}; this.ph = 0; this.k = 12; this.gnd = null; this.one = null; this.ft = 1; this.v = 0; this.pv = 0; this.ac = this.sw = this.lk = 0; this.sav = []; root.traverse(o => { const k = /Bip01[_ ]?(Spine1|Spine2|Neck|Head)$/.exec(o.name); if (k) (this.B ||= {})[k[1]] = o; }); }
   // هدف وزن‌ها؛ fade صفر یعنی فوری
   aim(to, fade) { this.to = to; this.k = fade > 0 ? 3 / fade : 1e4; }
   play(n, fade = .22, clip) { this.one = null; this.v = 0; this.still(n, fade, clip); }
@@ -47,10 +48,46 @@ export class Rig {
   // ایستاده
   rest(dt) { const o = this.one; this.v = 0; if (o?.k === 'end') { if (!o.far) return; o.f = Math.min(o.I.n, o.f + dt * 36); if (o.f < o.I.n - 2 && o.I.end - this.at(o.I, 's', o.f) > .01) return; } if (o?.k === 'turn' && (o.q -= dt) > 0) return; const s = this.one ? .3 : .34; this.one = null; if (this.to.Idle !== 1 || Object.keys(this.to).length > 1) this.still('Idle', this.acts.Idle && this.w.Idle ? .2 : s); }
   update(dt) {
-    for (const [b, r] of this.sav) b.quaternion.copy(r); this.sav.length = 0;
+    for (let i = this.sav.length; i--;) this.sav[i][0].quaternion.copy(this.sav[i][1]); this.sav.length = 0;
     const e = 1 - Math.exp(-this.k * dt), W = this.w, O = this.one; for (const n in this.to) W[n] ??= 0;
     for (const n in W) { const t = this.to[n] || 0, a = this.acts[n]; W[n] += (t - W[n]) * e; if (Math.abs(t - W[n]) < .004) W[n] = t; if (!W[n] && !t) { a.stop(); delete W[n]; continue; } if (!a.isRunning()) { a.enabled = true; a.paused = false; a.play(); } a.setEffectiveWeight(W[n]); if (isLoop(n)) { a.timeScale = 0; a.time = this.ph * a.getClip().duration; } else if (this.I[n]) { a.timeScale = 0; if (O?.n === n) a.time = Math.min(O.f / 30, a.getClip().duration - 1e-4); } }
-    this.mx.update(dt); if (this.lean) this.tilt();
+    if (this.pel) { this.bones.P.position.copy(this.pel); this.pel = null; } this.mx.update(dt); if (this.lean) this.tilt(); if (this.near !== false) this.alive(Math.min(dt, .1));
+  }
+  // ───── جان دادن به بدن: نفس، جابه‌جا کردن وزن، نگاه به اطراف، کارهای کوچک موقع ایستادن و چسبیدن پا به زمین ─────
+  find() { const B = this.bones = { F: { L: [], R: [] } }; this.root.traverse(o => { let k = /Bip01[_ ]?([LR])[_ ]?(Thigh|Calf|Foot|Toe0|UpperArm|Forearm|Hand|Clavicle)$/.exec(o.name); if (k) B[k[1] + k[2]] = o; else if ((k = /Bip01[_ ]?([LR])[_ ]?Finger([1-4])([12]?)$/.exec(o.name))) B.F[k[1]].push([o, +(k[3] || 0)]); else if ((k = /Bip01[_ ]?(Pelvis|Spine|Spine1|Spine2|Neck|Head)$/.exec(o.name))) B[k[1] === 'Pelvis' ? 'P' : k[1]] = o; }); B.ok = !!(B.P && B.LFoot && B.RFoot && B.LToe0 && B.RToe0 && B.LHand && B.Head); return B; }
+  // چرخاندن یک استخوان حول محورهای خود بدن؛ x منفی یعنی به جلو
+  tw(b, x, y, z) { if (!b || Math.abs(x) + Math.abs(y) + Math.abs(z) < .0015) return; this.sav.push([b, b.quaternion.clone()]); const top = this.root.parent; qa.identity(); for (let p = b.parent; p && p !== top; p = p.parent) qa.premultiply(p.quaternion); qb.setFromEuler(E0.set(x, y, z, 'YXZ')).multiply(qa); b.quaternion.premultiply(qb.premultiply(qa.invert())); }
+  alive(dt) {
+    const B = this.bones || this.find(); if (!B.ok) return; const W = this.w, idle = Math.min(1, W.Idle || 0) * (this.one ? .4 : 1), mv = Math.min(1, (W.Walk || 0) + (W.Jog || 0) + (W.Run || 0)), on = this.gnd ? 1 : 0, L = this.L ||= { t: Math.random() * 60, tire: 0, a: 0, ws: 0, wt: 1, wn: 3, yaw: 0, yt: 0, yn: 2, pt: 0, k: 0, n: 7 + Math.random() * 8, u: 0, fist: 0, dip: 0, skid: 0, ft: null };
+    L.tire = clamp(L.tire + (this.v > 3 ? dt / 9 : -dt / 11), 0, 1); L.t += dt * (1.5 + L.tire * 2.6); L.a = damp(L.a, idle > .9 && !this.quiet ? 1 : 0, idle > .5 ? 2.5 : 9, dt); const a = L.a, br = Math.sin(L.t), H = this.root.parent; H.updateWorldMatrix(true, false);
+    // نفس: سینه باز و بسته می‌شود، بعد از دویدن تندتر و عمیق‌تر
+    const deep = (.011 + .03 * L.tire) * (.35 + .65 * Math.max(idle, .3)); this.tw(B.Spine1, L.tire * .13 * a - br * deep, 0, 0); this.tw(B.Spine2, -br * deep * .9, 0, 0); this.tw(B.LClavicle, 0, 0, br * deep * 1.1); this.tw(B.RClavicle, 0, 0, -br * deep * 1.1);
+    // وزن از این پا به آن پا، نگاه آرام به اطراف
+    if ((L.wn -= dt) < 0) { L.wt = -Math.sign(L.wt) * (.55 + Math.random() * .45); L.wn = 4 + Math.random() * 6; } L.ws = damp(L.ws, L.wt * a, 1.5, dt); if ((L.yn -= dt) < 0) { L.yt = Math.random() < .35 ? 0 : (Math.random() - .5) * 1.1; L.yp = (Math.random() - .5) * .16; L.yn = 1.6 + Math.random() * 3.6; }
+    let hy = (this.eye ?? L.yt) * a, hp = (this.eye != null ? 0 : L.yp || 0) * a, arm = null; if (a > .97 && this.eye == null) { if (!L.k && (L.n -= dt) < 0) { L.k = 1 + Math.floor(Math.random() * 4); if (L.k === L.lk) L.k = L.k % 4 + 1; L.lk = L.k; L.u = 0; } } else if (a < .5) L.k = 0;
+    if (L.k) { const D = [0, 3.2, 3, 2.6, 3.4][L.k]; L.u += dt / D; if (L.u >= 1) { L.k = 0; L.n = 8 + Math.random() * 12; } else { const e = smooth(0, .25, L.u) * (1 - smooth(.72, 1, L.u)) * a; if (L.k === 1) { arm = ['L', .1, 1.22, .3, e]; hy = hy * (1 - e) + .16 * e; hp = hp * (1 - e) + .42 * e; } else if (L.k === 2) { arm = ['R', -.06 + Math.sin(L.u * 40) * .012 * e, 1.53 + Math.sin(L.u * 40) * .012 * e, -.1, e]; hp = hp * (1 - e) + .2 * e; } else if (L.k === 3) { const c = Math.sin(L.u * 6.28) * e; hy *= 1 - e; this.tw(B.Neck, .12 * e, 0, c * .3); } else { hp *= 1 - e; this.tw(B.Spine2, -.13 * e, 0, 0); this.tw(B.LUpperArm, .42 * e, 0, .2 * e); this.tw(B.RUpperArm, .42 * e, 0, -.2 * e); this.tw(B.LForearm, -.6 * e, 0, 0); this.tw(B.RForearm, -.6 * e, 0, 0); } } }
+    L.yaw = damp(L.yaw, hy, 3.2, dt); L.pt = damp(L.pt, hp, 4, dt); const s = L.ws;
+    // پاها: جای هر پا قبل از تکان خوردن لگن برداشته می‌شود، بعد پا همان‌جا می‌ماند
+    if (on || Math.abs(s) > .01) this.feet(B, L, dt, s);
+    if (a > .01) { this.tw(B.Spine, 0, 0, s * .05); this.tw(B.Spine1, 0, L.yaw * .1, s * .02); this.tw(B.LUpperArm, -.03 * a, 0, a * .035 - s * .03); this.tw(B.RUpperArm, -.03 * a, 0, -a * .035 - s * .03); this.tw(B.LForearm, (-.1 + br * .008) * a, 0, 0); this.tw(B.RForearm, (-.14 + br * .008) * a, 0, 0); } this.tw(B.Neck, L.pt * .45, L.yaw * .4, -s * .03); this.tw(B.Head, L.pt * .55, L.yaw * .5, -s * .02);
+    if (arm) { const [c, x, y, z, e] = arm, h = B[c + 'Hand'], k = B.Head.getWorldPosition(v0), y0 = H.matrixWorld.elements[13], sc = clamp((k.y - y0) / 1.62, .8, 1.15), to = H.localToWorld(v1.set(x, y * sc, z)); H.getWorldQuaternion(qb); const po = v2.set(c === 'L' ? .6 : -.6, L.k === 2 ? .15 : -1, L.k === 2 ? .35 : -.1).applyQuaternion(qb); for (const n of ['UpperArm', 'Forearm', 'Hand']) this.sav.push([B[c + n], B[c + n].quaternion.clone()]); limb(B[c + 'UpperArm'], B[c + 'Forearm'], h, h.getWorldPosition(v3).lerp(to, e), po); }
+    // مشت نیمه‌بسته موقع دویدن
+    L.fist = damp(L.fist, Math.min(1, (W.Run || 0) + (W.Jog || 0) * .6 + (this.one?.n?.includes('R') && this.one.k !== 'turn' ? .5 : 0) + (this.fly ? .7 : 0)), 7, dt); if (L.fist > .03 && !this.quiet) for (const c of ['L', 'R']) { const F = B.F[c]; if (F.length < 9) continue; const ax = this.curl(B, c); for (const [f, j] of F) { this.sav.push([f, f.quaternion.clone()]); f.quaternion.premultiply(qa.setFromAxisAngle(ax.get(f), L.fist * [.55, .8, .5][j])); } }
+  }
+  curl(B, c) { const K = this.cx ||= {}; if (K[c]) return K[c]; const m = K[c] = new Map(), F = B.F[c], i = F.find(q => /Finger1$/.test(q[0].name))[0], p = F.find(q => /Finger4$/.test(q[0].name))[0], ax = i.getWorldPosition(new T.Vector3()).sub(p.getWorldPosition(v1)).normalize(); if (c === 'L') ax.negate(); for (const [f] of F) { f.parent.getWorldQuaternion(qa); m.set(f, ax.clone().applyQuaternion(qa.invert())); } return m; }
+  feet(B, L, dt, s) {
+    const H = this.root.parent, base = H.matrixWorld.elements[13], g = this.gnd, S = L.ft ||= { L: { d: 0, x: 0, z: 0, n: 0, h: 9 }, R: { d: 0, x: 0, z: 0, n: 0, h: 9 } }, T0 = {}; let low = 0, any = Math.abs(s) > .01; H.getWorldQuaternion(qb); const fw = v4.set(0, 0, 1).applyQuaternion(qb).clone(), rt = v4.set(1, 0, 0).applyQuaternion(qb).clone();
+    for (const c of ['L', 'R']) {
+      const F = B[c + 'Foot'], o = S[c], A = T0[c] = { p: F.getWorldPosition(new T.Vector3()), q: F.getWorldQuaternion(new T.Quaternion()) }, t = B[c + 'Toe0'].getWorldPosition(v0), h = t.y - base; o.h = Math.min(o.h + dt * .02, h); const down = h < o.h + .022; let gx = 0, gz = 0, tilt = 0;
+      if (g) { // نوک پا همان‌جا که زمین را گرفته می‌ماند
+        if (down && o.lk) { gx = o.lk[0] - t.x; gz = o.lk[1] - t.z; if (Math.hypot(gx, gz) > .13) { o.lk = null; gx = o.x; gz = o.z; } else { o.x = gx; o.z = gz; } } if (down && !o.lk) o.lk = [t.x + o.x, t.z + o.z]; if (!down) o.lk = null; if (!o.lk) { o.x = damp(o.x, 0, 14, dt); o.z = damp(o.z, 0, 14, dt); } else { o.x = o.lk[0] - t.x; o.z = o.lk[1] - t.z; }
+        const y = g(A.p.x + o.x, A.p.z + o.z) - base, y2 = g(t.x + o.x, t.z + o.z) - base, w = clamp(y, -.32, .32); o.d = damp(o.d, w, 16, dt); o.n = damp(o.n, down ? clamp(Math.atan2(y2 - y, .15), -.4, .4) * (Math.abs(y2 - y) < .07 ? 1 : 0) : 0, 14, dt); tilt = o.n;
+      } else { o.x = damp(o.x, 0, 14, dt); o.z = damp(o.z, 0, 14, dt); o.d = damp(o.d, 0, 12, dt); o.n = 0; o.lk = null; }
+      A.p.x += o.x; A.p.z += o.z; A.p.y += o.d; if (Math.abs(tilt) > .01) A.q.premultiply(qa.setFromAxisAngle(rt, -tilt)); low = Math.min(low, o.d); if (Math.abs(o.x) + Math.abs(o.z) + Math.abs(o.d) + Math.abs(tilt) > .002) any = true;
+    }
+    L.skid = damp(L.skid, 0, 5, dt); L.dip = damp(L.dip, low, 12, dt); if (!any && Math.abs(L.dip) < .003 && L.skid < .02) return;
+    { const P = B.P; this.pel = P.position.clone(); P.parent.updateWorldMatrix(true, false); const w = P.getWorldPosition(v0).addScaledVector(rt, s * .026); w.y += L.dip - Math.abs(s) * .008 - L.skid * .1 - .004; w.addScaledVector(fw, -L.skid * .1); P.position.copy(P.parent.worldToLocal(w)); P.updateMatrixWorld(true); if (Math.abs(s) > .01) this.tw(P, 0, 0, s * -.035); }
+    for (const c of ['L', 'R']) { const F = B[c + 'Foot'], th = B[c + 'Thigh'], cf = B[c + 'Calf'], A = T0[c]; for (const b of [th, cf, F]) this.sav.push([b, b.quaternion.clone()]); th.getWorldPosition(v0); cf.getWorldPosition(v1); F.getWorldPosition(v2); const po = v5.copy(v1).sub(v0).addScaledVector(v3.copy(v2).sub(v0), -.5).multiplyScalar(4).addScaledVector(fw, .25).clone(); limb(th, cf, F, A.p, po); F.parent.getWorldQuaternion(qa); F.quaternion.copy(qa.invert()).multiply(A.q); F.updateMatrixWorld(true); }
   }
   // تنه با شتاب و پیچ خم می‌شود، سر زودتر از بدن به سمت مسیر نگاه می‌کند
   body(v, yr, dt, look = 0) { if (dt <= 0) return; const a = clamp((v - this.pv) / dt, -9, 9); this.pv = v; this.ac = damp(this.ac, a, 7, dt); this.sw = damp(this.sw, clamp(v * yr, -9, 9), 7, dt); this.lk = damp(this.lk, clamp(look, -1, 1), 8, dt); const p = clamp(this.ac * .017, -.1, .15) + smooth(3.4, 5, v) * .035, r = clamp(this.sw * -.024, -.2, .2); this.lean = [p, r, this.lk]; this.root.rotation.set(p, 0, r); }
@@ -58,4 +95,4 @@ export class Rig {
   tilt() { const [p, r, l] = this.lean, B = this.B; if (!B || Math.abs(p) + Math.abs(r) + Math.abs(l) < .01) return; const tw = (b, x, y, z) => { if (!b) return; this.sav.push([b, b.quaternion.clone()]); b.parent.updateWorldMatrix(true, false); b.parent.getWorldQuaternion(qa); this.root.parent.getWorldQuaternion(qb); qc.setFromEuler(E0.set(x, y, z, 'YXZ')); qb.multiply(qc).multiply(this.root.parent.getWorldQuaternion(qd).invert()); b.quaternion.premultiply(qa.clone().invert().multiply(qb).multiply(qa)); }; tw(B.Spine2, 0, l * .16, r * -.25); tw(B.Neck, -p * .7, l * .3, -r * .45); tw(B.Head, 0, l * .26, -r * .2); }
   stop() { this.mx.stopAllAction(); this.w = {}; this.to = {}; this.one = null; this.flat(); }
 }
-const E0 = new T.Euler(), qd = new T.Quaternion();
+const E0 = new T.Euler(), qd = new T.Quaternion(), v0 = new T.Vector3(), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), v4 = new T.Vector3(), v5 = new T.Vector3();

@@ -7,7 +7,7 @@ import { doorsOf } from './doors.js';
 const v = new T.Vector3(), w = new T.Vector3(), q = new T.Quaternion(), UP = new T.Vector3(0, 1, 0);
 // جای ایستادن کنار در، در فضای ماشین
 export function stand(o, seat, side) {
-  if (o.bike) return { s: side || 1, x: (side || 1) * .62, z: -.28 }; const D = doorsOf(o), S = SEATS[o.c.id]; if (!D) { const s = side || (seat === 0 || seat === 2 ? 1 : -1); return { s, x: s * (o.W / 2 + .45), z: (S?.[2] ?? 0) - (seat > 1 ? .84 : 0) }; }
+  if (o.bike) return { s: side || 1, x: (side || 1) * .62, z: seat && o.bike.seat2 ? o.bike.seat2.position.z - .1 : -.28 }; const D = doorsOf(o), S = SEATS[o.c.id]; if (!D) { const s = side || (seat === 0 || seat === 2 ? 1 : -1); return { s, x: s * (o.W / 2 + .45), z: (S?.[2] ?? 0) - (seat > 1 ? .84 : 0) }; }
   const r = D.door(seat, side); return { s: r.s, r, x: r.s * (r.hw + (r.k === 'u' ? .62 : .46)), z: r.k === 'p' ? (r.z0 + r.z1) / 2 : r.k === 'c' ? r.hz + .1 : r.hz - .2 };
 }
 export const toWorld = (o, a) => { const s = Math.sin(o.h), c = Math.cos(o.h); return [o.x + c * a.x + s * a.z, o.z - s * a.x + c * a.z]; };
@@ -24,7 +24,7 @@ export class Board {
     const k = this.ease(), out = this.dir === 'out'; g.scale.setScalar(lerp(1, .94, k)); g.updateWorldMatrix(true, false);
     // حالت نشسته، بعد آمیختن هر عضو با زمان خودش: اول پای نزدیک ماشین، بعد لگن، آخر پای دیگر
     const A = new T.Vector3(a.x, 0, a.z), yaw = o.bike ? -s * .25 : -s * (r?.k === 'p' ? 1.57 : 1.05), P1 = new T.Vector3(); this.rider.saved.length || 0;
-    if (k > 0) { const f0 = B.LFoot ? 1 : 0; this.sit(g, o, this.seat); g.scale.setScalar(lerp(1, .94, k)); g.updateWorldMatrix(true, true); if (f0) { if (o.bike) this.rider.pose(g, o); else this.rider.drive(g, o, S, this.seat); } P1.copy(g.position);
+    if (k > 0) { const f0 = B.LFoot ? 1 : 0; this.sit(g, o, this.seat); g.scale.setScalar(lerp(1, .94, k)); g.updateWorldMatrix(true, true); if (f0) { if (o.bike) this.rider.pose(g, o, this.seat); else this.rider.drive(g, o, S, this.seat); } P1.copy(g.position);
       const near = s > 0 ? 'R' : 'L', far = s > 0 ? 'L' : 'R', kn = o.bike ? smooth(.1, .75, k) : smooth(0, .6, k), kf = o.bike ? smooth(.55, 1, k) : smooth(.42, 1, k), kb = smooth(.12, .92, k), ka = smooth(.45, 1, k), M = new Map(); for (const [b, q0] of this.rider.saved) if (!M.has(b)) M.set(b, q0); const own = n => n && [B[n + 'Thigh'], B[n + 'Calf'], B[n + 'Foot']]; const N = own(near), F = own(far), H = ['L', 'R'].flatMap(n => [B[n + 'UpperArm'], B[n + 'Forearm'], B[n + 'Hand']]); if (k < 1) for (const [b, q0] of M) b.quaternion.slerpQuaternions(q0, b.quaternion.clone(), N.includes(b) ? kn : F.includes(b) ? kf : H.includes(b) ? ka : kb); }
     const Bz = o.bike ? new T.Vector3(s * .42, 0, P1.z) : r?.k === 'p' ? new T.Vector3(s * .55, .3, a.z) : new T.Vector3(s * ((r?.hw || o.W / 2) + .16), 0, lerp(a.z, P1.z, .85)), u = 1 - k; if (k > 0 && k < 1) { g.position.set(u * u * A.x + 2 * u * k * Bz.x + k * k * P1.x, lerp(0, P1.y, o.bike ? smooth(.2, 1, k) : r?.k === 'p' ? smooth(.1, .8, k) : smooth(.25, 1, k)), u * u * A.z + 2 * u * k * Bz.z + k * k * P1.z); } else g.position.copy(k ? P1 : A);
     if (out && k === 0) { const m = smooth(1.35, 1.75, t); g.position.x += 0; g.rotation.set(0, yaw * lerp(.4, 1, m), 0); } else g.rotation.set(0, yaw * (1 - smooth(0, .7, k)) * (out ? .4 : 1), 0); g.updateWorldMatrix(true, true);
