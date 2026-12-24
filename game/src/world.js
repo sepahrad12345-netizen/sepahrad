@@ -443,13 +443,17 @@ export function createWorld(scene, M, Q, progress) {
   W.mapScale = 3400; W.mapOff = [1400, 1600];
 
   const last = { x: 1e9, z: 0, a: 0, t: 0 }, dv = new T.Vector3();
-  function fill(cam, k) {
-    const p = cam.position; cam.getWorldDirection(dv); const a = Math.atan2(dv.x, dv.z); if (Math.hypot(p.x - last.x, p.z - last.z) < 5 && Math.abs(Math.atan2(Math.sin(a - last.a), Math.cos(a - last.a))) < .14) return; Object.assign(last, { x: p.x, z: p.z, a });
-    const half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + .3, ch = Math.cos(Math.min(half, 3)), dx = Math.sin(a), dz = Math.cos(a), R0 = PC * .72;
+  // چیدن درخت و وسایل اطراف بین چند فریم پخش می‌شود تا هنگام چرخاندن دوربین مکث نیفتد
+  let gen = null; function fill(cam, k, all) {
+    const p = cam.position; if (all || Math.hypot(p.x - last.x, p.z - last.z) > 45) gen = null; if (!gen) { cam.getWorldDirection(dv); const a = Math.atan2(dv.x, dv.z); if (Math.hypot(p.x - last.x, p.z - last.z) > 45) all = 1; else if (Math.hypot(p.x - last.x, p.z - last.z) < 4 && Math.abs(Math.atan2(Math.sin(a - last.a), Math.cos(a - last.a))) < .12) return; Object.assign(last, { x: p.x, z: p.z, a }); gen = lay({ x: p.x, z: p.z }, a, cam, k); }
+    const t0 = performance.now(); while (!gen.next().done) if (!all && performance.now() - t0 > .45) return; gen = null;
+  }
+  function* lay(p, a, cam, k) {
+    const half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + .5, ch = Math.cos(Math.min(half, 3)), dx = Math.sin(a), dz = Math.cos(a), R0 = PC * .72;
     for (const f of W.fields) { const { t, a: A, b: B } = f, far = Math.max(t.far * k, Math.min(t.far, 48)), nr = B ? Math.min(t.near * k, far) : far, n2 = nr * nr, f2 = far * far, ma = A.instanceMatrix.array, mb = B?.instanceMatrix.array; let i = 0, j = 0;
       for (const c of f.cells) { const X = c.x - p.x, Z = c.z - p.z, d = Math.hypot(X, Z); if (d - R0 > far) continue; if (d > 62) { const s = d - R0 * 1.5; if ((X * dx + Z * dz) + R0 * 1.4 < ch * s) continue; }
         for (let q = 0; q < c.n; q++) { const o = q * 16, e = c.m[o + 12] - p.x, g = c.m[o + 14] - p.z, r = e * e + g * g; if (r > f2) continue; const nq = r < n2, D = nq ? ma : mb, w = (nq ? i++ : j++) * 16; for (let u = 0; u < 16; u++) D[w + u] = c.m[o + u]; if (f.col) { const C = (nq ? A : B).instanceColor.array, v = w / 16 * 3; for (let u = 0; u < 3; u++) C[v + u] = c.c ? c.c[q * 3 + u] : 1; } } }
-      for (const [o, n] of [[A, i], [B, j]]) { if (!o) continue; o.count = n; o.visible = n > 0; if (!n) continue; o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.addUpdateRange(0, n * 16); o.instanceMatrix.needsUpdate = true; if (f.col) { o.instanceColor.clearUpdateRanges(); o.instanceColor.addUpdateRange(0, n * 3); o.instanceColor.needsUpdate = true; } } }
+      for (const [o, n] of [[A, i], [B, j]]) { if (!o) continue; o.count = n; o.visible = n > 0; if (!n) continue; o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.addUpdateRange(0, n * 16); o.instanceMatrix.needsUpdate = true; if (f.col) { o.instanceColor.clearUpdateRanges(); o.instanceColor.addUpdateRange(0, n * 3); o.instanceColor.needsUpdate = true; } } yield; }
   }
   W.refill = () => { last.x = 1e9; }; W.upgrade = (n, geo) => { for (const f of W.fields) if (f.a.name === n && f.b) { f.a.geometry = geo; const t = geo.index.count / 3; if (t > 7000) f.t.near = Math.min(f.t.near, 5); W.refill(); } };
   let lodT = 0;

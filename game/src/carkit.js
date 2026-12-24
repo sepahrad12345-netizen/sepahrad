@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { glb } from './load.js';
 export async function loadCar(c, base = './assets/models/cars/', lod = false) {
-  const g = await glb(base + c.id + (lod ? '.lod' : '') + '.glb'), m = g.scene, wheels = []; let paint;
+  const g = await glb(base + c.id + (lod === 'mid' ? '.mid' : lod ? '.lod' : '') + '.glb'), m = g.scene, wheels = []; let paint;
   const phys = new Map();
   m.traverse(o => {
     if (/^wheel_..$/.test(o.name)) wheels.push(o);

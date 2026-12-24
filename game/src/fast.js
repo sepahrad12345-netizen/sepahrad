@@ -179,13 +179,16 @@ ${FP}
 void main(){ vec3 a=texture(uA,vec3(vU+vec2(uT*.021,uT*.013),36.)).xyz*2.-1., b=texture(uA,vec3(vU*.37+vec2(-uT*.009,uT*.016),36.)).xyz*2.-1., e=texture(uA,vec3(vU*.07+vec2(uT*.004,0.),36.)).xyz*2.-1.; float q=length(cameraPosition-vW), k=clamp(1.-q/1500.,.12,1.); vec2 w=(a.xy*.5+b.xy*.7+e.xy*.6)*.55*k; vec3 n=normalize(vec3(w.x,1.,-w.y)), V=(cameraPosition-vW)/q, r=reflect(-V,n); r.y=abs(r.y); float f=1.-max(dot(n,V),0.); f*=f; f=.04+.8*f*f; done(vec3(.010,.068,.082)*(vAm*1.4+uSun*.5)+textureLod(uEnv,r,1.).rgb*f+uSun*(pow(max(dot(r,uL),0.),260.)*3.),1.); }`);
 
 // ───── سایه‌ی شهر ─────
-const SR = 60, sc2 = new T.OrthographicCamera(-SR, SR, SR, -SR, 1, 300); let rt, mode = 0; const dV = `#include <common>\n#include <skinning_pars_vertex>\nvarying vec2 vU; void main(){ vU=uv; vec3 transformed=position; mat4 mm=modelMatrix;\n#ifdef USE_INSTANCING\nmm=modelMatrix*instanceMatrix;\n#endif\ngl_Position=projectionMatrix*viewMatrix*mm*vec4(transformed,1.); }`;
+const SR = 60, sc2 = new T.OrthographicCamera(-SR, SR, SR, -SR, 1, 300); let rt, rt2, job = null, mode = 0, part = 0, parts = 1; const dV = `#include <common>\n#include <skinning_pars_vertex>\nvarying vec2 vU; void main(){ vU=uv; vec3 transformed=position; mat4 mm=modelMatrix;\n#ifdef USE_INSTANCING\nmm=modelMatrix*instanceMatrix;\n#endif\ngl_Position=projectionMatrix*viewMatrix*mm*vec4(transformed,1.); }`;
 const dep = new T.ShaderMaterial({ side: T.DoubleSide, vertexShader: dV, fragmentShader: 'void main(){gl_FragColor=vec4(1.);}' }), depA = new Map(), depOf = m => { const t = m.alphaTest > 0 && m.map; if (!t) return dep; if (!depA.has(t)) depA.set(t, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { t: v(t) }, vertexShader: dV, fragmentShader: 'varying vec2 vU;uniform sampler2D t;void main(){if(texture2D(t,vU).a<.4)discard;gl_FragColor=vec4(1.);}' })); return depA.get(t); };
 const BI = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
+const mkRT = () => { const d = new T.DepthTexture(2048, 2048, T.UnsignedIntType); d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; return new T.WebGLRenderTarget(2048, 2048, { depthTexture: d, generateMipmaps: false }); };
+// نقشه‌ی سایه‌ی تازه در شش فریم پشت صحنه کشیده و بعد یک‌باره جابه‌جا می‌شود. خروجی: هنوز کار مانده؟
 export function shadows(r, sc, x, y, z, dir) {
-  if (!rt) { const d = new T.DepthTexture(2048, 2048, T.UnsignedIntType); d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; rt = new T.WebGLRenderTarget(2048, 2048, { depthTexture: d, generateMipmaps: false }); G.uSh.value = d; }
-  const g = SR * 2 / 2048 * 4; x = Math.round(x / g) * g; z = Math.round(z / g) * g; sc2.position.set(x, y, z).addScaledVector(dir, 150); sc2.lookAt(x, y, z); sc2.updateMatrixWorld(); sc2.updateProjectionMatrix(); G.uSM.value.multiplyMatrices(BI, sc2.projectionMatrix).multiply(sc2.matrixWorldInverse); const e = G.uSM.value.elements; e[14] -= .0011;
-  const bg = r.getRenderTarget(), ac = r.autoClear; mode = 1; r.autoClear = true; G.uSh.value = null; r.setRenderTarget(rt); r.render(sc, sc2); r.setRenderTarget(bg); mode = 0; r.autoClear = ac; G.uSh.value = rt.depthTexture;
+  const g = SR * 2 / 2048 * 4; if (!job) { x = Math.round(x / g) * g; z = Math.round(z / g) * g; const o = shadows.at, all = !o || Math.hypot(o[0] - x, o[1] - z) > 34 || Math.abs(o[2] - y) > 12; job = { x, y, z, k: 0, n: all ? 1 : 6 }; rt2 ||= mkRT(); }
+  const J = job; sc2.position.set(J.x, J.y, J.z).addScaledVector(dir, 150); sc2.lookAt(J.x, J.y, J.z); sc2.updateMatrixWorld(); sc2.updateProjectionMatrix();
+  const bg = r.getRenderTarget(), ac = r.autoClear, au = sc.matrixWorldAutoUpdate; mode = 1; part = J.k; parts = J.n; r.autoClear = J.k === 0; sc.matrixWorldAutoUpdate = J.k === 0; r.setRenderTarget(rt2); r.render(sc, sc2); r.setRenderTarget(bg); mode = 0; parts = 1; r.autoClear = ac; sc.matrixWorldAutoUpdate = au;
+  if (++J.k < J.n) return true; job = null; [rt, rt2] = [rt2, rt]; G.uSM.value.multiplyMatrices(BI, sc2.projectionMatrix).multiply(sc2.matrixWorldInverse); G.uSM.value.elements[14] -= .0011; G.uSh.value = rt.depthTexture; shadows.at = [J.x, J.z, J.y]; return false;
 }
 // ───── بازتاب: عکس مکعبی واقعی از خود شهر، یک بار روز و یک بار شب ─────
 const ENV = []; export function capture(r, sc, i, p) { const c = new T.WebGLCubeRenderTarget(128, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), k = new T.CubeCamera(.5, 3000, c); k.position.copy(p); G.uEnv.value = blank(); k.updateMatrixWorld(true); k.update(r, sc); ENV[i] = c.texture; }
@@ -193,5 +196,5 @@ let bl; const blank = () => { if (!bl) { const c = document.createElement('canva
 export const envAt = n => { G.uEnv.value = ENV[n > .5 ? 1 : 0] || ENV[0] || blank(); };
 // همه‌ی رسم‌ها از اینجا رد می‌شوند
 export function hook(r) {
-  const o = r.renderBufferDirect; r.renderBufferDirect = function (cam, sc, geo, m, ob, gr) { if (mode) { if (!ob.castShadow) return; return o.call(r, cam, sc, geo, depOf(m), ob, gr); } return o.call(r, cam, sc, geo, m.isMeshStandardMaterial ? fastOf(m) : m, ob, gr); };
+  const o = r.renderBufferDirect; r.renderBufferDirect = function (cam, sc, geo, m, ob, gr) { if (mode) { if (!ob.castShadow || parts > 1 && ob.id % parts !== part) return; return o.call(r, cam, sc, geo, depOf(m), ob, gr); } return o.call(r, cam, sc, geo, m.isMeshStandardMaterial ? fastOf(m) : m, ob, gr); };
 }

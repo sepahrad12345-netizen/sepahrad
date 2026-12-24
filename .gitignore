@@ -7,3 +7,5 @@ game/assets/models/cars/peugeot207.lod.glb
 game/assets/models/cars/pars.lod.glb
 # owner signing key (encrypted): only in the private site, never in git
 site/key.js
+game/assets/models/cars/peugeot207.mid.glb
+game/assets/models/cars/pars.mid.glb
