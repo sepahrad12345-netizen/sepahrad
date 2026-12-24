@@ -12,8 +12,7 @@ export function makeSfx(getAc, on) {
     gate(a, t, v) { nz(a, t, 'bandpass', 1300, 6, .12, .5 * v); tn(a, t, 'triangle', 620, .28, .12 * v, 540); tn(a, t, 'triangle', 1130, .2, .06 * v, 1010); nz(a, t, 'lowpass', 260, .7, .25, .7 * v, 90); },
     bell(a, t, v) { for (const [f, d] of [[784, 0], [622, .42]]) { tn(a, t + d, 'sine', f, 1, .2 * v, 0, .006); tn(a, t + d, 'sine', f * 2.01, .5, .05 * v); } },
     buzz(a, t, v) { for (let i = 0; i < 2; i++) { tn(a, t, i ? 'square' : 'sawtooth', 118 + i * 3, .65, .05 * v, 0, .01); } },
-    paper(a, t, v) { for (let i = 0; i < 4; i++) nz(a, t + i * .05 + Math.random() * .02, 'highpass', 2400, .6, .07, .1 * v); },
-    put(a, t, v) { nz(a, t, 'lowpass', 520, .8, .1, .45 * v, 150); P.paper(a, t + .02, v * .6); },
+    paper() {}, put() {}, // گرفتن و گذاشتن وسایل بی‌صداست
     whoosh(a, t, v) { nz(a, t, 'bandpass', 500, 1.2, .2, .22 * v, 1500, .08); },
     punch(a, t, v) { nz(a, t, 'lowpass', 900, .8, .1, .9 * v, 180); tn(a, t, 'sine', 130, .11, .6 * v, 55); nz(a, t, 'bandpass', 2200, 1.2, .03, .3 * v); },
     block(a, t, v) { nz(a, t, 'lowpass', 600, .8, .08, .5 * v, 160); tn(a, t, 'sine', 170, .07, .25 * v, 90); },
@@ -39,21 +38,8 @@ export function makeSfx(getAc, on) {
       if (t > M.bird && !o.inside) { M.bird = t + (o.green ? .7 : 3.2) + Math.random() * 5; if (!o.night) { const g = a.createGain(), p = a.createStereoPanner(); p.pan.value = Math.random() * 1.8 - .9; g.gain.value = .3 + .6 * (o.green || 0); g.connect(p).connect(b); const k = 2 + Math.random() * 4 | 0, f = 2500 + Math.random() * 2100; for (let i = 0; i < k; i++) tn(a, t + i * (.09 + Math.random() * .06), 'sine', f * (.9 + Math.random() * .25), .08, .035, f * (.8 + Math.random() * .55), .015, g); setTimeout(() => g.disconnect(), 2500); } else for (let i = 0; i < 6; i++) tn(a, t + i * .07, 'sine', 4300, .035, .012 * (o.green ? 1.6 : .7), 4200, .008); }
       if (t > M.horn && o.town > .5 && !o.inside) { M.horn = t + 9 + Math.random() * 22; if (!o.night || Math.random() < .3) { const f = 330 + Math.random() * 120, l = .12 + Math.random() * .3, n = Math.random() < .4 ? 2 : 1, k = a.createBiquadFilter(), p = a.createStereoPanner(); k.type = 'lowpass'; k.frequency.value = 900; p.pan.value = Math.random() * 1.6 - .8; k.connect(p).connect(b); for (let i = 0; i < n; i++) for (const m of [1, 1.26]) tn(a, t + i * (l + .1), 'square', f * m, l, .008, 0, .01, k); setTimeout(() => k.disconnect(), 2500); } }
     },
-    // لاستیک: جیغ ترمز و سُر خوردن
-    // جیغ واقعی یک نت بلند و لرزان است، نه خش‌خش؛ برای همین تقریباً همه‌اش نوسان‌ساز است و نویز فقط ته‌صدا
-    skid(x, v) {
-      const a = ac(); if (!a) return; const b = bus(a), t = a.currentTime; let k = api.sk;
-      if (!k || k.a !== a) {
-        const g = a.createGain(), hp = a.createBiquadFilter(), p1 = a.createBiquadFilter(), p2 = a.createBiquadFilter(), sh = a.createWaveShaper(), jit = a.createBufferSource(), jf = a.createBiquadFilter(), n = a.createBufferSource(), nf = a.createBiquadFilter(), ng = a.createGain();
-        g.gain.value = 0; hp.type = 'highpass'; hp.frequency.value = 620; p1.type = 'peaking'; p1.frequency.value = 1150; p1.Q.value = 3; p1.gain.value = 9; p2.type = 'peaking'; p2.frequency.value = 2700; p2.Q.value = 2; p2.gain.value = 7;
-        const cv = new Float32Array(257); for (let i = 0; i < 257; i++) cv[i] = Math.tanh((i / 128 - 1) * 2.2); sh.curve = cv;
-        jit.buffer = N; jit.loop = true; jf.type = 'lowpass'; jf.frequency.value = 13; jit.connect(jf); // لرزش نامنظم زیر و بمی
-        const os = [[1, .42, 'sawtooth'], [1.017, .34, 'sawtooth'], [1.262, .2, 'triangle'], [2.01, .16, 'sine']].map(([m, w, ty]) => { const o = a.createOscillator(), e = a.createGain(), j = a.createGain(); o.type = ty; o.m = m; o.frequency.value = 1000 * m; e.gain.value = w; j.gain.value = 900 * m; jf.connect(j).connect(o.frequency); o.connect(e).connect(sh); o.start(); return o; });
-        n.buffer = N; n.loop = true; nf.type = 'bandpass'; nf.frequency.value = 2300; nf.Q.value = 1.5; ng.gain.value = .05; n.connect(nf).connect(ng).connect(g);
-        sh.connect(hp).connect(p1).connect(p2).connect(g); g.connect(b); jit.start(); n.start(); k = api.sk = { a, g, os };
-      }
-      k.g.gain.setTargetAtTime(x > .02 ? .035 + x * .085 : 0, t, x > .02 ? .025 : .05); const f = 820 + Math.min(40, v) * 9 + x * 130; for (const o of k.os) o.frequency.setTargetAtTime(f * o.m, t, .09);
-    }
+    // ترمز و سُر خوردن عمداً بی‌صداست
+    skid() {}
   };
   return api;
 }
