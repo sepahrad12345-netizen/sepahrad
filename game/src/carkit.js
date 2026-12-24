@@ -11,7 +11,7 @@ export async function loadCar(c, base = './assets/models/cars/', lod = false) {
     if (/^wheel_..$/.test(o.name)) wheels.push(o);
     if (!o.isMesh) return; const k = o.material; o.castShadow = !/^(glass|glassy|lens)$/.test(k.name); o.receiveShadow = o.castShadow;
     if (k.name === 'paint') {
-      if (!phys.has(k)) { const p = new T.MeshPhysicalMaterial({ map: k.map, normalMap: k.normalMap, roughnessMap: k.roughnessMap, metalnessMap: k.metalnessMap, metalness: k.metalness, roughness: k.roughness, clearcoat: k.map ? .4 : 1, clearcoatRoughness: k.map ? .35 : .04, side: T.DoubleSide }); p.name = 'paint'; phys.set(k, p); }
+      if (!phys.has(k)) { const p = new T.MeshPhysicalMaterial({ map: k.map, normalMap: k.normalMap, roughnessMap: k.roughnessMap, metalnessMap: k.metalnessMap, metalness: k.metalness, roughness: k.roughness, clearcoat: k.map ? .9 : 1, clearcoatRoughness: k.map ? .12 : .04, side: T.DoubleSide }); p.name = 'paint'; phys.set(k, p); }
       o.material = paint = phys.get(k); if (c.color) paint.color.set(c.color);
     }
     if (k.name === 'solid' || k.name === 'glassy') { if (!k.userData.mr) mrMat(k); if (k.name === 'solid') { paint ||= k; if (c.color) k.color.set(c.color); } }

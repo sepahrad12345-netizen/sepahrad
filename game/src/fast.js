@@ -167,10 +167,10 @@ vec3 o=c*l*(1.-me*.85);
 { vec3 V=normalize(cameraPosition-vW), r=reflect(-V,n); float nv=max(dot(n,V),0.), f=1.-nv; f*=f; f*=f; vec3 F=mix(vec3(.045),c,me); F+=(1.-F)*f*(.25+.75*g); float rg=clamp(1.-g,0.,1.);
 #ifdef MR
 F*=1.-.42*me;
-if(vMR.z>.5){ o+=textureLod(uEnv,r,.3).rgb*(.05+.8*f); o+=uSun*(s*pow(max(dot(r,uL),0.),420.)*5.); }
+if(vMR.z>.5){ o+=textureLod(uEnv,r,.3).rgb*((.1+.85*f)*mix(.22,1.,smoothstep(-.3,.12,r.y))); o+=uSun*(s*pow(max(dot(r,uL),0.),170.)*1.8); }
 #endif
 #ifdef COAT
-o+=textureLod(uEnv,r,.3).rgb*(.05+.8*f)*uKn; o+=uSun*(s*pow(max(dot(r,uL),0.),420.)*5.);
+o+=textureLod(uEnv,r,.3).rgb*((.1+.85*f)*mix(.22,1.,smoothstep(-.3,.12,r.y)))*uKn; o+=uSun*(s*pow(max(dot(r,uL),0.),170.)*1.8);
 #endif
 o+=textureLod(uEnv,r,rg*5.).rgb*F*(g*g); o+=uSun*F*(s*g*pow(max(dot(r,uL),0.),6.+g*g*160.)*(1.+g*3.)); }
 #endif
@@ -186,9 +186,9 @@ o+=uE*uEi;
 done(o,a); }`;
 const live = f => ({ get value() { return f(); }, set value(_) {} }), NONE = new T.Vector4(1, 1, 0, 0);
 const cache = new WeakMap(); export function fastOf(m) {
-  let f = cache.get(m); if (f) return f; if (m.userData.K === 'terrain') f = terrainMat(); else if (m.userData.K === 'water') f = waterMat(); else {
-    const D = {}, L = m.userData.L, map = m.map, rep = m.userData.rep; if (L) D.ARR = 1; else if (map) D.MAP = 1; if (m.alphaTest > 0 && map) D.CUT = 1; if (m.userData.wind) D.WIND = 1; if (m.userData.thin) D.THIN = 1; if (m.flatShading) D.FLAT = 1; if (m.side === T.DoubleSide) D.TWO = 1; if (m.normalMap && m.userData.nor) D.NOR = 1; if (L || m.roughness < .75 || m.metalness > .3) D.SHINY = 1; if (m.clearcoat > 0) D.COAT = 1; if (m.userData.mr) D.MR = D.SHINY = 1; if (m.emissiveMap && m.emissiveMap !== map && !L) D.EMAP = 1; if (m.emissiveMap && m.emissiveMap === map) D.EMAP = 1;
-    f = base({ defines: D, transparent: m.transparent, depthWrite: m.depthWrite, depthTest: m.depthTest, side: m.side, vertexColors: m.vertexColors, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, blending: m.blending, forceSinglePass: true, toneMapped: m.toneMapped }, {
+  let f = cache.get(m); if (f) return f; let side = m.side; if (m.transparent && side === T.BackSide && !m.forceSinglePass) { m.forceSinglePass = true; side = T.DoubleSide; } /* سه‌بعدی‌ساز شیشه‌ی دورو را دو بار می‌کشد و سمتش را موقتی عوض می‌کند */ if (m.userData.K === 'terrain') f = terrainMat(); else if (m.userData.K === 'water') f = waterMat(); else {
+    const D = {}, L = m.userData.L, map = m.map, rep = m.userData.rep; if (L) D.ARR = 1; else if (map) D.MAP = 1; if (m.alphaTest > 0 && map) D.CUT = 1; if (m.userData.wind) D.WIND = 1; if (m.userData.thin) D.THIN = 1; if (m.flatShading) D.FLAT = 1; if (side === T.DoubleSide) D.TWO = 1; if (m.normalMap && m.userData.nor) D.NOR = 1; if (L || m.roughness < .75 || m.metalness > .3) D.SHINY = 1; if (m.clearcoat > 0) D.COAT = 1; if (m.userData.mr) D.MR = D.SHINY = 1; if (m.emissiveMap && m.emissiveMap !== map && !L) D.EMAP = 1; if (m.emissiveMap && m.emissiveMap === map) D.EMAP = 1;
+    f = base({ defines: D, transparent: m.transparent, depthWrite: m.depthWrite, depthTest: m.depthTest, side, vertexColors: m.vertexColors, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, blending: m.blending, forceSinglePass: true, toneMapped: m.toneMapped }, {
       uC: v(m.color), uE: v(m.emissive), uEi: live(() => m.emissiveIntensity), uO: live(() => m.transparent ? m.opacity : 1), uR: live(() => m.roughness), uM: live(() => m.metalness), uAt: v(m.alphaTest), uKn: live(() => D.COAT ? m.clearcoat : m.normalScale.x), uMap: live(() => m.map), uNor: live(() => m.normalMap), uEm: live(() => m.emissiveMap), uTx: v(L ? TX[L[0]] : TX.city), uLy: v(L ? L[1] : 0), uUv: live(() => { if (rep) return NONE2(rep); const t = m.map; if (!t || t.repeat.x === 1 && t.repeat.y === 1 && !t.offset.x && !t.offset.y) return NONE; const w = t.userData.uv4 ||= new T.Vector4(); return w.set(t.repeat.x, t.repeat.y, t.offset.x, t.offset.y); }) }, objVS, objFS);
   }
   f.name = m.name; cache.set(m, f); m.addEventListener('dispose', () => { f.dispose(); cache.delete(m); }); return f;
@@ -211,7 +211,7 @@ export function shadows(r, sc, x, y, z, dir) {
   if (++J.k < J.n) return true; job = null; [rt, rt2] = [rt2, rt]; G.uSM.value.multiplyMatrices(BI, sc2.projectionMatrix).multiply(sc2.matrixWorldInverse); G.uSM.value.elements[14] -= .0011; G.uSh.value = rt.depthTexture; shadows.at = [J.x, J.z, J.y]; return false;
 }
 // ───── بازتاب: عکس مکعبی واقعی از خود شهر، یک بار روز و یک بار شب ─────
-const ENV = []; export function capture(r, sc, i, p) { const c = new T.WebGLCubeRenderTarget(128, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), k = new T.CubeCamera(.5, 3000, c); k.position.copy(p); G.uEnv.value = blank(); k.updateMatrixWorld(true); k.update(r, sc); ENV[i] = c.texture; }
+const ENV = []; export function capture(r, sc, i, p) { const c = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), k = new T.CubeCamera(.5, 3000, c); k.position.copy(p); G.uEnv.value = blank(); k.updateMatrixWorld(true); k.update(r, sc); ENV[i] = c.texture; }
 let bl; const blank = () => { if (!bl) { const c = document.createElement('canvas'); c.width = c.height = 4; const x = c.getContext('2d'); x.fillStyle = '#8fa0b4'; x.fillRect(0, 0, 4, 4); bl = new T.CubeTexture([c, c, c, c, c, c]); bl.colorSpace = T.SRGBColorSpace; bl.needsUpdate = true; } return bl; };
 export const envAt = n => { G.uEnv.value = ENV[n > .5 ? 1 : 0] || ENV[0] || blank(); };
 // همه‌ی رسم‌ها از اینجا رد می‌شوند
