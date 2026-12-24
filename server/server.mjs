@@ -75,7 +75,7 @@ web.on('upgrade', (q, s, h) => { let ok = q.url.split('?')[0] === '/ws' && rate(
 function join(ws) {
   let c = null; const dead = setTimeout(() => c || ws.close(4000), 8000); ws.on('error', () => {}); ws.alive = 1; ws.on('pong', () => { ws.alive = 1; });
   ws.on('message', (d, bin) => {
-    if (!c) { if (bin) return ws.close(4000); let m; try { m = JSON.parse(d); } catch { return ws.close(4000); } const u = userOf(m?.t), a = u && Q.acc.get(u); if (!a || bar(a)) return ws.close(4003); if (C.size >= MAX) return ws.close(4004, 'full'); byUser(u)?.ws.close(4001, 'dup'); clearTimeout(dead); let s = null; try { s = a.state && JSON.parse(a.state); } catch { /* خراب */ }
+    if (!c) { if (bin) return ws.close(4000); let m; try { m = JSON.parse(d); } catch { return ws.close(4000); } const u = userOf(m?.t), a = u && Q.acc.get(u); if (!a) return ws.close(4005, 'auth'); if (bar(a)) return ws.close(4003); if (C.size >= MAX) return ws.close(4004, 'full'); byUser(u)?.ws.close(4001, 'dup'); clearTimeout(dead); let s = null; try { s = a.state && JSON.parse(a.state); } catch { /* خراب */ }
       c = { id: crypto.randomBytes(9).toString('hex'), u, ws, k: num = num % 65535 + 1, at: now(), acc: { name: a.name, vip: a.vip, lv: s?.lv || 1 }, P: {}, ch: new Map(), seen: new Map(), x: 0, z: 0, n: 0, v: 0, t: now(), mute: 0, gv: new Map(), ak: new Set(), od: new Set() }; C.set(c.id, c); ws.send(JSON.stringify({ me: c.id })); return; }
     const t = now(); if (t - c.t > 1000) { c.t = t; c.n = c.v = 0; }
     if (bin) { if (++c.v > 60 || d.length > 700 || d.length < 4 || c.mute > t) return; return voice(c, d); }
