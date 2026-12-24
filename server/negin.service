@@ -6,12 +6,14 @@ After=network.target
 User=negin
 WorkingDirectory=/srv/sepahrad/server
 Environment=NODE_ENV=production PORT=8080 HOST=127.0.0.1 PROXY=1 MAX=100
-ExecStart=/usr/bin/node server.mjs
+ExecStart=/opt/node/bin/node --no-warnings --max-old-space-size=384 server.mjs
 Restart=always
-RestartSec=3
+RestartSec=2
 NoNewPrivileges=true
 ProtectSystem=full
+ProtectHome=true
 PrivateTmp=true
+LimitNOFILE=8192
 
 [Install]
 WantedBy=multi-user.target

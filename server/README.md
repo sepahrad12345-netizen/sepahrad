@@ -2,58 +2,57 @@
 
 # سرور نگین‌شهر
 
-این پوشه بازی را از روی یک سرور اجرا می‌کند. وقتی بازی از این سرور باز شود، حساب، پول، ماشین‌ها و لول هر بازیکن روی سرور ذخیره می‌شود و صدای بازیکن‌ها هم از همین‌جا رد و بدل می‌شود. اگر بازی از جای دیگری باز شود (مثلاً گیت‌هاب)، مثل قبل کار می‌کند: حساب روی خود گوشی می‌ماند و صدا ندارد.
+وقتی بازی از این سرور باز شود، حساب، پول، ماشین‌ها و لول هر بازیکن روی سرور می‌ماند، پول دستکاری‌شده حذف می‌شود و صدای بازیکن‌ها هم از همین‌جا رد می‌شود.
 
 ## چه چیزی لازم است
 
-- یک سرور مجازی (VPS) با اوبونتو ۲۴.۰۴، حداقل ۱ هسته و ۱ گیگابایت رم
-- یک دامنه که رکورد A آن به آی‌پی سرور اشاره کند. مرورگر فقط روی HTTPS اجازه‌ی میکروفون می‌دهد و HTTPS دامنه می‌خواهد.
+- یک سرور مجازی (VPS) با **اوبونتو ۲۴.۰۴**، ۱ هسته، ۱ گیگ رم و حداقل ۱۰ گیگ فضا. در آزمایش، ۱۰۰ بازیکن هم‌زمان حدود ۱۵۰ مگابایت رم گرفتند.
+- ترافیک: هر بازیکن حدود ۱۱ مگابایت در ساعت، به‌علاوه‌ی بار اول باز کردن بازی و صدای میکروفون.
+- دامنه بهتر است ولی اجباری نیست. بدون دامنه یک آدرس رایگان از روی آی‌پی ساخته می‌شود.
 
 ## نصب
+
+۱. اگر دامنه داری، در پنل دامنه یک رکورد **A** بساز که به آی‌پی سرور برود.
+
+۲. با یک برنامه‌ی SSH (روی گوشی مثلاً Termius) به سرور وصل شو و این را بزن. آخرش دامنه‌ی خودت را بنویس، یا اگر دامنه نداری خالی بگذار:
 
 </div>
 
 ```bash
-# Node 22
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-sudo apt install -y nodejs git caddy
-
-# بازی
-sudo useradd -r -m -d /srv negin 2>/dev/null; sudo mkdir -p /srv && sudo chown negin /srv
-sudo -u negin git clone --depth 1 -b claude/zen-dirac-69krtf https://github.com/sepahrad12345-netizen/sepahrad.git /srv/sepahrad
-cd /srv/sepahrad/server && sudo -u negin npm ci --omit=dev
-
-# اجرای همیشگی
-sudo cp negin.service /etc/systemd/system/ && sudo systemctl enable --now negin
-
-# دامنه و HTTPS: اول example.ir را در فایل عوض کن
-sudo nano Caddyfile
-sudo cp Caddyfile /etc/caddy/Caddyfile && sudo systemctl reload caddy
+curl -fsSL https://sepahrad12345-netizen.github.io/sepahrad/server/install.sh | sudo bash -s -- example.ir
 ```
 
 <div dir="rtl">
 
-بعد `https://دامنه/api/hello` را باز کن. اگر `"negin":1` دیدی، سرور کار می‌کند و بازی روی `https://دامنه` باز می‌شود.
+۳. آخر کار آدرس بازی و پنل را نشان می‌دهد. وارد `/panel` شو و در بخش Server فایل `mashin-ha.pack` را انتخاب کن تا پژو ۲۰۷ و پارس هم اضافه شوند.
 
-## کارهای روزمره
+اگر وسط کار قطع شد، همان دستور را دوباره بزن؛ چیزی پاک نمی‌شود. برای عوض کردن دامنه هم همان دستور را با دامنه‌ی تازه بزن.
+
+## پنل
+
+`https://دامنه/panel` با حساب رئیس باز می‌شود: بازیکن‌های آنلاین، وضعیت سرور، ترافیک ماه، جستجوی بازیکن، رمز تازه برای کسی که رمزش یادش رفته، تغییر پول، مسدود کردن، و گرفتن پشتیبان روی گوشی.
+
+## به‌روزرسانی
+
+سرور هر ۱۰ دقیقه نسخه‌ی تازه را خودش می‌گیرد. اگر نسخه‌ی تازه بالا نیاید، خودش به نسخه‌ی قبلی برمی‌گردد. یعنی هر کس بتواند روی شاخه‌ی گیت‌هاب بنویسد، بازی سرور را هم عوض می‌کند؛ از حساب گیت‌هاب خوب مراقبت کن.
 
 | کار | دستور |
 |---|---|
 | دیدن وضعیت و خطاها | `journalctl -u negin -n 50` |
-| به‌روز کردن بازی | `cd /srv/sepahrad && sudo -u negin git pull && sudo systemctl restart negin` |
-| عوض کردن سقف بازیکن | عدد `MAX` در `/etc/systemd/system/negin.service`، بعد `sudo systemctl daemon-reload && sudo systemctl restart negin` |
+| به‌روز کردن همین الان | `sudo negin-update` |
+| خاموش کردن به‌روزرسانی خودکار | `sudo systemctl disable --now negin-update.timer` |
 
 ## پشتیبان
 
-هر روز یک نسخه در `server/backup/` ساخته می‌شود و ۱۴ نسخه‌ی آخر می‌ماند. این نسخه‌ها روی همان سرورند؛ هر چند وقت یک‌بار یکی را روی کامپیوتر خودت کپی کن. برای برگرداندن:
+هر روز یک نسخه در `server/backup/` ساخته می‌شود و ۱۴ نسخه‌ی آخر می‌ماند. این‌ها روی همان سرورند، پس هفته‌ای یکی را از پنل روی گوشی ذخیره کن. برای برگرداندن:
 
 </div>
 
 ```bash
 sudo systemctl stop negin
 cd /srv/sepahrad/server
-sudo -u negin rm -f negin.db-wal negin.db-shm
-sudo -u negin cp backup/negin-2026-01-01.db negin.db
+sudo rm -f negin.db-wal negin.db-shm
+sudo install -o negin -g negin -m 600 backup/negin-2026-01-01.db negin.db
 sudo systemctl start negin
 ```
 
@@ -62,6 +61,6 @@ sudo systemctl start negin
 ## نکته‌ها
 
 - حساب‌هایی که قبلاً روی گوشی ساخته شده‌اند به سرور منتقل نمی‌شوند؛ همه یک‌بار از نو ثبت‌نام می‌کنند.
-- مدل پژو ۲۰۷ و پارس در گیت‌هاب نیستند و باید جدا در `game/assets/models/cars/` کپی شوند.
+- `ws/` کتابخانه‌ی وب‌سوکت (MIT) است و همین‌جا مانده تا نصب به npm نیاز نداشته باشد.
 
 </div>
