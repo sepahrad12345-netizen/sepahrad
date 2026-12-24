@@ -1,6 +1,6 @@
 // مو و ریش: لایه‌های نازک روی پوست خود سر، با استخوان‌های همان چهره. مرز مو و ریش از جای چشم، بینی و دهان هر شخصیت حساب می‌شود
 import * as T from 'three';
-export const HAIR = ['مدل خودش', 'خیلی کوتاه', 'کوتاه', 'بغل سایه', 'پرپشت', 'بالا بلند'], BEARD = ['بدون ریش', 'ته‌ریش', 'سبیل', 'ریش پروفسوری', 'ریش کوتاه', 'ریش پر'], HUE = [['مشکی', '#120e0c'], ['قهوه‌ای تیره', '#2e1d13'], ['قهوه‌ای', '#452b1b'], ['خرمایی', '#5e3a20'], ['بور', '#b88a4f'], ['زیتونی روشن', '#9a8358'], ['خاکستری', '#7d7b78'], ['سفید', '#cfcac2'], ['شرابی', '#3b1513']];
+export const HAIR = ['Model-e khodesh', 'Kheyli kootah', 'Kootah', 'Baghal saye', 'Porposht', 'Bala boland'], BEARD = ['Bedoone rish', 'Tah rish', 'Sibil', 'Rish-e professori', 'Rish-e kootah', 'Rish-e por'], HUE = [['Meshki', '#120e0c'], ['Ghahvei tire', '#2e1d13'], ['Ghahvei', '#452b1b'], ['Khormaei', '#5e3a20'], ['Boor', '#b88a4f'], ['Zeytooni roshan', '#9a8358'], ['Khakestari', '#7d7b78'], ['Sefid', '#cfcac2'], ['Sharabi', '#3b1513']];
 export const cleanHair = a => Array.isArray(a) && a.length === 3 && Number.isInteger(a[0]) && a[0] >= 0 && a[0] < HAIR.length && Number.isInteger(a[1]) && a[1] >= 0 && a[1] < BEARD.length && Number.isInteger(a[2]) && a[2] >= -1 && a[2] < HUE.length ? a : null;
 // mask‌ها در مختصات صورت: یک واحد = فاصله‌ی دو چشم؛ x راست، y بالا، z جلو
 const GL = `

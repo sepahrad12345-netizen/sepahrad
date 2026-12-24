@@ -25,7 +25,7 @@ export const SPECS = {
 const mk = (id, name, color, credit, cls) => ({ id, group: 'moto', name, bike: 1, moto: 1, color, cls, seat: [0, SPECS[id].seat[1] - .35, SPECS[id].seat[2]], plate: [0, 0], credit });
 export const BIKES = [mk('honda200', 'Honda 200', '#8f1418', MOTO.credit, 'Khiabani'), mk('klick200', 'Klick 200', '#c9ccd0', HAND, 'Scooter'), mk('crf250', 'Honda CRF250', null, CRF, 'Kheyli Khaki'), mk('yz250', 'Yamaha YZ250', null, YZ, 'Kheyli Khaki'), mk('crf450', 'Honda CRF450', null, CRF, 'Kheyli Khaki'), mk('yz450', 'Yamaha YZ450', null, YZ, 'Kheyli Khaki'), mk('cb1300', 'Honda CB1300', '#e9e9e4', CB, 'Sangin'), mk('bking', 'Suzuki B-King', null, BK, 'Sangin'), mk('ninja', 'Kawasaki Ninja', null, NJ, 'Sangin')];
 for (const c of [MOTO, ...BIKES]) c.mk = SPECS[c.id];
-for (const c of BIKES) c.cls = { 'Kheyli Khaki': 'کراس', Khiabani: 'خیابونی', Scooter: 'اسکوتر', Sangin: 'سنگین' }[c.cls];
+for (const c of BIKES) c.cls = { 'Kheyli Khaki': 'Cross', Khiabani: 'Khiabooni', Scooter: 'Scooter', Sangin: 'Sangin' }[c.cls];
 export async function motoKitOf(c, fix) { if (c.id === 'moto') return motoKit(fix); if (c.id === 'honda200') return motoKit(fix, 1); if (c.id === 'klick200') return scootKit(fix); const [k, l] = await Promise.all([loadCar(c, './assets/models/bikes/'), loadCar(c, './assets/models/bikes/', true)]); k.lod = l; return k; }
 
 // ───── اسکلت: جای زین، دسته‌ها و جاپا روی مدل ─────

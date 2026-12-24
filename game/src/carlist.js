@@ -7,8 +7,8 @@ export const CARS = [
   { id: 'l90', group: 'city', name: 'Tondar 90', color: '#e9e9e4', plate: [.36, .80], credit: by('tiunov.se', 'Renault Logan', 'f5ae16799df040d88ad155fb3fc7aacb') },
   { id: 'pride', group: 'city', name: 'Pride', color: '#e9e9e4', plate: [.40, .72], credit: by('Villanueva-Jonatan', 'Vehicle_Pride - Los Angeles Crimes', 'vehicle-pride-los-angeles-crimes-aac345a64be7487a8879f13a8ab78aae') },
   // این دو مجوز مشخصی ندارن؛ فایلشون توی مخزن عمومی نیست (assets/models/cars/CREDITS.md)
-  { id: 'peugeot207', group: 'city', name: 'Peugeot 207', color: '#aeb2b5', plate: [.30, .79], credit: { author: 'سازنده نامشخص، بدون مجوز مشخص', title: 'Peugeot 207', url: 'https://github.com/alexr4/Processing-VariousRnD' } },
-  { id: 'pars', group: 'city', name: 'Peugeot Pars', color: '#e9e9e4', plate: [.40, .72], credit: { author: 'سازنده نامشخص، بدون مجوز مشخص', title: 'Peugeot Pars TU5', url: 'https://github.com/0AlirezaRamezani0/kilometer-2' } },
+  { id: 'peugeot207', group: 'city', name: 'Peugeot 207', color: '#aeb2b5', plate: [.30, .79], credit: { author: 'Sazande namoshakhas, bedoone mojavez-e moshakhas', title: 'Peugeot 207', url: 'https://github.com/alexr4/Processing-VariousRnD' } },
+  { id: 'pars', group: 'city', name: 'Peugeot Pars', color: '#e9e9e4', plate: [.40, .72], credit: { author: 'Sazande namoshakhas, bedoone mojavez-e moshakhas', title: 'Peugeot Pars TU5', url: 'https://github.com/0AlirezaRamezani0/kilometer-2' } },
   { id: 'cielo', group: 'city', name: 'Daewoo Cielo', color: null, plate: [0.42, 0.5], credit: by('sMoKi', 'Daewoo - Nexia\\Cielo', 'none-90006f59fd594d2b95f1469f651491f1') },
   { id: 'duster', group: 'suv', name: 'Renault Duster', color: '#8a3b12', plate: [0.47, 0.85], credit: by('razor24', '2011 Dacia (Renault) Duster', '30bc2e09de66426bb67be72c95fa2476') },
   { id: 'camry', group: 'city', name: 'Toyota Camry', color: '#33373b', plate: [.42, .85], credit: by('Ford mondeo', 'Toyota Camry 40', '560c174d073f4a10bb153ded41ada8c9') },

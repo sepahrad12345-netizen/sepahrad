@@ -21,7 +21,7 @@ export function noise2(x, y) {
   return lerp(lerp(hash2(xi, yi), hash2(xi + 1, yi), u), lerp(hash2(xi, yi + 1), hash2(xi + 1, yi + 1), u), v);
 }
 export function fbm(x, y, o = 4) { let s = 0, a = .5, n = 0; for (let i = 0; i < o; i++) { s += a * noise2(x, y); n += a; a *= .5; x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; } return s / n; }
-export const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
-export const num = n => fa(Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, '٬'));
-export const toman = n => num(n) + ' تومان';
+export const fa = n => String(n);
+export const num = n => fa(Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, ','));
+export const toman = n => num(n) + ' Toman';
 export const pause = () => new Promise(r => setTimeout(r));

@@ -39,7 +39,7 @@ export const icons = (r = document) => r.querySelectorAll('[data-i]').forEach(e 
 const SK = 'neginshahr_set'; export const SET = { name: '', gfx: 'auto', sound: 1, clock: 'cycle', sens: 1, fps: 0 };
 try { Object.assign(SET, JSON.parse(localStorage.getItem(SK) || '{}')); } catch { /* ذخیره بسته است */ }
 export const saveSet = () => { try { localStorage.setItem(SK, JSON.stringify(SET)); } catch { /* بدون ذخیره */ } };
-export const myName = () => SET.name || 'شهروند';
+export const myName = () => SET.name || 'Shahrvand';
 
 export const bd = s => String(s).replace(/\u200e?(\/[a-z]+)/g, '\u2066$1\u2069'); // دستورها همیشه چپ‌به‌راست
 // ───── گزارش بالای صفحه (مثل چت سرور) ─────
@@ -59,12 +59,12 @@ export function list({ title, text = '', cols, rows, back, num = 1 }) {
 export const shut = () => $('dsh').open && $('dsh').close();
 
 // ───── منوی چرخشی ─────
-export function wheel(items, { back, title = 'بستن' } = {}) {
+export function wheel(items, { back, title = 'Bastan' } = {}) {
   const n = Math.max(items.length, 6), S = 'http://www.w3.org/2000/svg', mk = (t, a, x) => { const e = document.createElementNS(S, t); for (const k in a) e.setAttribute(k, a[k]); if (x !== undefined) e.textContent = x; return e; }, g = $('whs'), pt = (r, a) => [Math.sin(a) * r, -Math.cos(a) * r].map(v => v.toFixed(2)); g.replaceChildren();
   const st = Math.PI * 2 / n, r0 = 64, r1 = 192; for (let i = 0; i < n; i++) {
     const a = (i - .5) * st + .012, b = (i + .5) * st - .012, m = i * st, it = items[i], G = mk('g', it ? { class: 'sec', role: 'button', tabindex: 0, 'aria-label': it.t } : { class: 'sec off' }); G.append(mk('path', { d: `M${pt(r0, a)}L${pt(r1, a)}A${r1} ${r1} 0 0 1 ${pt(r1, b)}L${pt(r0, b)}A${r0} ${r0} 0 0 0 ${pt(r0, a)}Z` }));
     if (it) { const [x, y] = pt(n > 8 ? 146 : 138, m).map(Number), p = mk('g', { transform: `translate(${x - 14} ${y - 24}) scale(1.17)` }); p.innerHTML = `<path class="ic" fill-rule="evenodd" d="${I[it.i] || I.star}"/>`; G.append(p, mk('text', { x, y: y + 22 }, it.t)); const go = () => { if (!it.keep) $('dwh').close(); it.f(); }; G.addEventListener('click', go); G.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); }
     g.append(G);
   }
-  const c = mk('g', { class: 'mid', role: 'button', tabindex: 0, 'aria-label': back ? 'برگشت' : 'بستن' }), q = mk('g', { transform: 'translate(-15 -26) scale(1.25)' }); q.innerHTML = `<path d="${I[back ? 'back' : 'x']}" fill-rule="evenodd"/>`; c.append(mk('circle', { r: 56 }), q, mk('text', { y: 27 }, back ? 'برگشت' : title)); const f = () => back ? back() : $('dwh').close(); c.addEventListener('click', f); c.addEventListener('keydown', e => { if (e.key === 'Enter') f(); }); g.append(c); if (!$('dwh').open) $('dwh').showModal();
+  const c = mk('g', { class: 'mid', role: 'button', tabindex: 0, 'aria-label': back ? 'Bargasht' : 'Bastan' }), q = mk('g', { transform: 'translate(-15 -26) scale(1.25)' }); q.innerHTML = `<path d="${I[back ? 'back' : 'x']}" fill-rule="evenodd"/>`; c.append(mk('circle', { r: 56 }), q, mk('text', { y: 27 }, back ? 'Bargasht' : title)); const f = () => back ? back() : $('dwh').close(); c.addEventListener('click', f); c.addEventListener('keydown', e => { if (e.key === 'Enter') f(); }); g.append(c); if (!$('dwh').open) $('dwh').showModal();
 }
