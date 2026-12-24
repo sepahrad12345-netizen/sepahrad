@@ -1,0 +1,12 @@
+// کد شارژ: مدیر در سایت می‌سازد و امضا می‌کند، بازی فقط امضا را می‌سنجد
+// حساب‌ها روی همین دستگاه‌اند، پس «یک بار مصرف» هم روی همین دستگاه سنجیده می‌شود
+const PUB = 'BNBF2/vbhnL40KXOiHaj6RRh2Do7EtG9+LEsOEtI6q+gaAaTXKIt6l+SjXaCmz5G1Iwd8DCkJlIfYY+/7rBwHvo=', USED = 'neginshahr_codes';
+const raw = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+export async function redeem(text, user) { // خروجی: { n } یا { e: متن خطا }
+  const m = /NG-([\w-]{104})/.exec(text.replace(/\s+/g, '')); if (!m) return { e: 'کد کامل نیست. کل کد رو از سایت کپی کن.' };
+  const b = raw(m[1]), body = b.slice(0, 14), id = [...body].map(x => x.toString(16).padStart(2, '0')).join(''); let used; try { used = JSON.parse(localStorage.getItem(USED) || '[]'); } catch { return { e: 'مرورگر اجازه‌ی ذخیره نمی‌ده؛ کد استفاده نشد.' }; }
+  const k = await crypto.subtle.importKey('raw', raw(PUB), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']); if (!await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, b.slice(14), body)) return { e: 'این کد درست نیست.' };
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(user))); if (h.slice(0, 4).some((x, i) => x !== body[i])) return { e: 'این کد برای یه حساب دیگه‌ست.' };
+  if (used.includes(id)) return { e: 'این کد قبلاً استفاده شده.' }; try { localStorage.setItem(USED, JSON.stringify([...used, id])); } catch { return { e: 'مرورگر اجازه‌ی ذخیره نمی‌ده؛ کد استفاده نشد.' }; }
+  return { n: new DataView(body.buffer).getUint32(4) * 1000 };
+}
