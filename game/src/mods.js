@@ -3,6 +3,7 @@ import * as T from 'three';
 import { clamp, damp } from './util.js';
 import { Geo } from './geo.js';
 import { mrMat, plateTexture } from './carkit.js';
+import { cleanB, packB, unpackB, fitB, offB } from './bikemod.js';
 
 // ───── داده: هر ویژگی یک عدد با حد مشخص؛ همین رشته روی شبکه و در معامله می‌رود ─────
 export const R = { f: [-8, 10], r: [-8, 18], a: [0, 1], v: [0, 2, 1], t: [0, 4], tc: [0, 5], ts: [0, 3], hc: [0, 8], hm: [0, 2], b: [0, 1], bl: [0, 4], bc: [0, 7], bm: [0, 3], sp: [0, 4], rr: [0, 2], ex: [0, 3], sk: [0, 1], fl: [0, 1], hs: [0, 1], lb: [0, 1], fg: [0, 2], mf: [0, 1], an: [0, 2], rd: [0, 5], rc: [0, 6], cb: [0, 3], il: [0, 7], hn: [0, 4] }, KEY = Object.keys(R);
@@ -17,12 +18,12 @@ const LET = 'بجدسصطعقلمنوهی', okT = /[^\p{L}\p{N} .\-_!]/gu, en = 
 export const plateOf = s => { const m = new RegExp(`^(\\d{2})([${LET}])(\\d{3})(\\d{2})$`).exec(en(s || '').replace(/[\s\-ـ‌]/g, '')); return m ? m[1] + m[2] + m[3] + m[4] : ''; };
 export const textOf = s => String(s || '').replace(okT, '').replace(/\s+/g, ' ').trim().slice(0, 16);
 export function clean(x) { // هر ورودی، از حافظه یا از شبکه، به مقدار مجاز برمی‌گردد
-  const m = {}; if (!x || typeof x !== 'object') return m; for (const k of KEY) { const [a, b, d = 0] = R[k], v = x[k]; const q = Number.isFinite(v) ? clamp(Math.round(v), a, b) : d; if (q !== d) m[k] = q; }
+  const m = {}; if (!x || typeof x !== 'object') return m; if (x.bk) return cleanB(x); for (const k of KEY) { const [a, b, d = 0] = R[k], v = x[k]; const q = Number.isFinite(v) ? clamp(Math.round(v), a, b) : d; if (q !== d) m[k] = q; }
   const seen = new Set(); const st = (Array.isArray(x.st) ? x.st : []).slice(0, 7).filter(s => Array.isArray(s) && s.length === 3 && s.every(Number.isInteger) && s[0] >= 0 && s[0] < SPOT.length && s[1] >= 0 && s[1] < ART.length && s[2] >= 0 && s[2] < SCOL.length && !seen.has(s[0]) && seen.add(s[0])); if (st.length) m.st = st.map(s => [...s]); const t = textOf(x.tx), p = plateOf(x.pl); if (t) m.tx = t; if (p) m.pl = p; return m;
 }
-export const pack = m => { if (!m) return ''; const s = KEY.map(k => m[k] ?? R[k][2] ?? 0).join('.'), t = (m.st || []).map(s => s.join('.')).join(','); return s === ZERO && !t && !m.tx && !m.pl ? '' : [s, t, m.tx || '', m.pl || ''].join('|'); };
+export const pack = m => { if (!m) return ''; if (m.bk) return packB(m); const s = KEY.map(k => m[k] ?? R[k][2] ?? 0).join('.'), t = (m.st || []).map(s => s.join('.')).join(','); return s === ZERO && !t && !m.tx && !m.pl ? '' : [s, t, m.tx || '', m.pl || ''].join('|'); };
 const ZERO = KEY.map(k => R[k][2] || 0).join('.');
-export const unpack = s => { if (typeof s !== 'string' || !s || s.length > 220) return null; const [a, b = '', c = '', d = ''] = s.split('|'), v = a.split('.').map(Number), m = { tx: c, pl: d, st: b ? b.split(',').map(q => q.split('.').map(Number)) : [] }; KEY.forEach((k, i) => { m[k] = v[i]; }); return clean(m); };
+export const unpack = s => { if (typeof s !== 'string' || !s || s.length > 220) return null; if (s.startsWith('B|')) return unpackB(s); const [a, b = '', c = '', d = ''] = s.split('|'), v = a.split('.').map(Number), m = { tx: c, pl: d, st: b ? b.split(',').map(q => q.split('.').map(Number)) : [] }; KEY.forEach((k, i) => { m[k] = v[i]; }); return clean(m); };
 
 // ───── خواندن شکل بدنه: مثلث‌ها در دستگاه ماشین، بعد افکندن شبکه از هر طرف ─────
 const M4 = new T.Matrix4(), V = new T.Vector3();
@@ -186,6 +187,7 @@ function backlight(o, m, F) {
 const LV = [-7, 0, 8]; // پنوماتیک: خوابیده، معمولی، بلند
 export const heights = m => { const l = m?.a ? LV[m.v ?? 1] : 0; return [clamp((m?.f || 0) + l, -9, 18) / 100, clamp((m?.r || 0) + l, -9, 22) / 100]; };
 export function fit(o, m = o.mod) {
+  if (o.c.moto) return fitB(o, m, { sheet, cell, text: textTex, col: SCOL });
   const c = o.c, on = m && !c.bike && c.group !== 'work'; off(o); o.mod = on ? m : null; o.ms = on ? pack(m) : ''; if (!on || !o.ms) { o.mod = on ? m : null; pose(o, 0, 0); return; }
   const chs = o.chs = [], w = n => o.wheels.find(q => q.name === 'wheel_' + n), D = o.mods = []; o.zf = w('fl')?.position.z ?? 1.3; o.zr = w('rl')?.position.z ?? -1.3;
   for (const mdl of [o.model, o.lod]) { if (!mdl) continue; const b = mdl.getObjectByName('body'), fx = mdl.getObjectByName('fix'), rot = b && [b.rotation.x, b.rotation.z]; if (b) b.rotation.x = b.rotation.z = 0; const con = b?.parent.userData.ch ? b.parent.parent : b?.parent || mdl; let ch = con.children.find(q => q.userData.ch); if (!ch) { ch = new T.Group(); ch.userData.ch = 1; for (const q of [...con.children]) if (!/^wheel_..$/.test(q.name)) ch.add(q); con.add(ch); } chs.push(ch);
@@ -211,7 +213,7 @@ const plates_ = new Map(); let pmat; function number(o, m, mdl, F, D) { // شم�
 // هرچه به بدنه چسبیده (پلاک، قطعه، استیکر) با خود بدنه روی فنر تکان می‌خورد
 export function rigid(mdl) { const b = mdl.getObjectByName('body'); if (!b) return; const g = new T.Group(); g.name = 'fix'; rel(b, mdl).invert().decompose(g.position, g.quaternion, g.scale); const p = mdl.getObjectByName('plate'); b.add(g); if (p) g.add(p); }
 export function off(o) { for (const q of o.mods || []) { q.removeFromParent(); if (!q.userData.keep) q.geometry.dispose(); } o.mods = null; o.led = null; o.fx = null; for (const mdl of [o.model, o.lod]) mdl?.traverse(q => { const b = q.isMesh && bases.get(q); if (b) { if (q.userData.cut) { q.userData.cut = 0; } q.geometry = b[0]; q.material = b[1]; } }); }
-export const free = o => { off(o); o.pm?.dispose(); o.lm?.map?.dispose(); o.lm?.dispose(); o.pm = o.lm = null; };
+export const free = o => { if (o.c.moto) return offB(o); off(o); o.pm?.dispose(); o.lm?.map?.dispose(); o.lm?.dispose(); o.pm = o.lm = null; };
 function pose(o, F, R0) { // ارتفاع جلو و عقب روی همه‌چیز جز چرخ‌ها؛ سرنشین هم همراهش
   const zf = o.zf ?? 1.3, zr = o.zr ?? -1.3, y = R0 + (0 - zr) / (zf - zr) * (F - R0), a = Math.atan2(R0 - F, zf - zr); for (const g of [o.cab, ...o.chs || []]) if (g && g !== o.root) { g.position.y = y; g.rotation.x = a; }
   const cb = (o.mod?.cb || 0) * .035 + (o.mod?.a ? clamp(-(F + R0) / 2, 0, .09) * .9 : 0); for (const w of o.wheels || []) if (cb || o.cbOn) w.rotation.z = w.position.x > 0 ? cb : -cb; o.cbOn = cb > 0; o.lift = y;

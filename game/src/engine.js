@@ -24,7 +24,15 @@ const PR = {
 };
 const CAR = { pride: 'i4', lada: 'i4', cielo: 'i4', picanto: 'i4', peugeot405: 'i4', peugeot206: 'i4', peugeot207: 'i4', pars: 'i4', l90: 'i4', samand: 'i4', megane: 'i4', prius: 'i4', duster: 'i4', golf: 'i4s', e30: 'i4s', benz190: 'i4s', camry: 'v6', lexus: 'v6', a6: 'v6', tucson: 'i4', sportage: 'i4', q7: 'v6', x3: 'i4s', x5: 'v8', gclass: 'v8', cullinan: 'v12', e34: 'i6', e90: 'i4s', eclass: 'v6', gullwing: 'i6', challenger: 'v8', mustang: 'v8', supra: 'i6', r34: 'i6', amggt: 'v8', porsche911: 'i6', aventador: 'v12', cls500: 'v8', s500: 'v8', m3e92: 'v8r', hilux: 'dsl', titan: 'dsl', sprinter: 'dsl', bus: 'dsl', truck: 'dsl', garbage: 'dsl', firetruck: 'dsl', ambulance: 'dsl' };
 export const profOf = c => c.moto ? c.mk?.snd || 's125' : CAR[c.id] || (c.group === 'work' ? 'dsl' : c.group === 'sport' ? 'v8' : 'i4');
-export const redOf = p => PR[p].red, idleOf = p => PR[p].idle;
+// هر مدل اگزوز همان موتور است با لوله، خفه‌کن و نفیر دیگر
+const EX = [null,
+  { L: .9, lp: 1.7, fb: .06, no: 1.1, me: .8, tr: 1.15, dr: 1.7, sub: .12, f: 1.04, q: 1.2, pop: 1 },
+  { L: .6, lp: 2.1, fb: .03, no: 1.5, me: .7, tr: 1.25, dr: 2, sub: .1, f: 1.22, q: 1.1, pop: 1 },
+  { L: 1.2, lp: 1.25, fb: .07, no: 1, me: .7, tr: 1.15, dr: 1.9, sub: .3, f: .84, q: 1.3 },
+  { L: 1.45, lp: 1.1, fb: .09, no: 1.15, me: .6, tr: 1.25, dr: 2.5, sub: .44, f: .7, q: 1.45, w: 1.25 },
+  { L: .42, lp: 2.6, fb: -.1, no: 1.9, me: .6, tr: 1.4, dr: 2.9, sub: .2, f: .95, q: .9, pop: 1 }];
+const get = id => { if (PR[id]) return PR[id]; const [b, i] = id.split('#'), p = PR[b] || PR.s125, e = EX[+i]; if (!e) return p; return PR[id] = { ...p, L: p.L * e.L, lp: p.lp * e.lp, fb: Math.min(.66, p.fb + e.fb), no: p.no * e.no, me: p.me * e.me, tr: p.tr * e.tr, dr: e.dr, sub: e.sub, w: p.w * (e.w || 1), pop: e.pop, fm: p.fm.map(([f, Q, g]) => [f * e.f, Q, g * e.q]) }; };
+export const redOf = p => get(p).red, idleOf = p => get(p).idle;
 const rnd = s => () => (s = Math.imul(s ^ s >>> 15, 2246822519) + 0x6d2b79f5 | 0, ((s ^ s >>> 13) >>> 0) / 4294967296);
 // یک حلقه در دور مشخص؛ همه‌ی فیلترها دایره‌ای‌اند تا سر و ته حلقه بی‌صدا به هم برسد
 function render(p, rpm, SR, seed) {
@@ -42,7 +50,7 @@ function render(p, rpm, SR, seed) {
 }
 const CURVE = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2) / Math.tanh(2));
 export function makeEngine(ac, out) {
-  const bank = new Map(), bufs = id => { let b = bank.get(id); if (b) return b; const p = PR[id], K = 6, r = i => p.idle * (p.red / p.idle) ** (i / (K - 1)); b = { p, rpm: Array.from({ length: K }, (_, i) => r(i)), buf: [] }; bank.set(id, b); if (bank.size > 7) bank.delete(bank.keys().next().value); const go = i => { if (i >= K) return; const d = render(p, b.rpm[i], 32000, 7 + i * 131), q = ac.createBuffer(1, d.length, 32000); q.copyToChannel(d, 0); b.buf[i] = q; b.on?.forEach(f => f(i)); setTimeout(() => go(i + 1), 12); }; b.on = new Set(); go(0); return b; };
+  const bank = new Map(), bufs = id => { let b = bank.get(id); if (b) return b; const p = get(id), K = 6, r = i => p.idle * (p.red / p.idle) ** (i / (K - 1)); b = { p, rpm: Array.from({ length: K }, (_, i) => r(i)), buf: [] }; bank.set(id, b); if (bank.size > 7) bank.delete(bank.keys().next().value); const go = i => { if (i >= K) return; const d = render(p, b.rpm[i], 32000, 7 + i * 131), q = ac.createBuffer(1, d.length, 32000); q.copyToChannel(d, 0); b.buf[i] = q; b.on?.forEach(f => f(i)); setTimeout(() => go(i + 1), 12); }; b.on = new Set(); go(0); return b; };
   class Voice {
     constructor() { this.g = ac.createGain(); this.g.gain.value = 0; this.f = ac.createBiquadFilter(); this.f.type = 'lowpass'; this.f.frequency.value = 900; this.pan = ac.createStereoPanner?.() || ac.createGain(); this.sh = ac.createBiquadFilter(); this.sh.type = 'lowshelf'; this.sh.frequency.value = 170; this.dv = ac.createGain(); this.dv.gain.value = 1; this.ws = ac.createWaveShaper(); this.ws.curve = CURVE; this.mk = ac.createGain(); this.bd = ac.createBiquadFilter(); this.bd.type = 'peaking'; this.bd.frequency.value = 250; this.bd.Q.value = .8; this.gr = ac.createBiquadFilter(); this.gr.type = 'peaking'; this.gr.frequency.value = 620; this.gr.Q.value = .9; this.f.connect(this.sh).connect(this.dv).connect(this.ws).connect(this.bd).connect(this.gr).connect(this.mk).connect(this.g).connect(this.pan).connect(out); this.so = null; this.ld = 0; this.s = []; this.id = null; this.rpm = 900; this.load = 0; }
     set(id) { if (this.id === id) return; this.off?.(); for (const q of this.s) if (q) { q.o.stop(); q.o.disconnect(); q.v.disconnect(); } this.s = []; this.id = id; if (!id) return; const b = this.b = bufs(id), add = i => { const o = ac.createBufferSource(), v = ac.createGain(); o.buffer = b.buf[i]; o.loop = true; v.gain.value = 0; o.connect(v).connect(this.f); o.start(0, Math.random() * o.buffer.duration); this.s[i] = { o, v }; }; b.buf.forEach((q, i) => q && add(i)); b.on.add(add); this.off = () => b.on.delete(add); }

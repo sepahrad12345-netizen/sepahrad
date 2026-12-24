@@ -142,7 +142,7 @@ float ph=mm[3].x*.31+mm[3].z*.17; transformed.xz+=vec2(sin(uT*1.3+ph+position.y)
 #endif
 put(mm*vec4(transformed,1.),normalize(mat3(mm)*objectNormal)); }`;
 // تکه‌ی شیدر اضافه‌ی یک متریال (مو، پرچم) در موتور سبک
-const hooked = (m, v, f) => { const h = m.userData.hook; return h ? [v.replace('#include <common>', '#include <common>\n' + h.vd).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + h.vb), f.replace('#include <common>', '#include <common>\n' + h.fd).replace('mediump vec3 c=t.rgb*uC;', 'vec4 diffuseColor=vec4(t.rgb*uC,1.);\n' + h.fm + '\nmediump vec3 c=diffuseColor.rgb;')] : [v, f]; };
+const hooked = (m, v, f) => { const h = m.userData.hook; return h ? [v.replace('#include <common>', '#include <common>\n' + h.vd).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + h.vb), f.replace('#include <common>', '#include <common>\n' + h.fd).replace('mediump vec3 c=t.rgb*uC;', 'vec4 diffuseColor=vec4(t.rgb*uC,1.);\n' + h.fm + '\nmediump vec3 c=diffuseColor.rgb;').replace('#ifdef FLAT\nmediump vec3 n=', h.fe ? 'diffuseColor.rgb=c;\n' + h.fe + '\nc=diffuseColor.rgb;\n#ifdef FLAT\nmediump vec3 n=' : '#ifdef FLAT\nmediump vec3 n=')] : [v, f]; };
 const objFS = `#include <common>
 #include <color_pars_fragment>
 varying vec2 vU; uniform mediump vec3 uC, uE; uniform mediump float uEi, uO, uR, uM, uAt, uKn; uniform sampler2D uMap, uNor, uEm; uniform sampler2DArray uTx; uniform float uLy; uniform vec4 uUv;
