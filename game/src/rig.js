@@ -74,13 +74,13 @@ export class Rig {
     // مشت نیمه‌بسته موقع دویدن
     L.fist = damp(L.fist, Math.min(1, (W.Run || 0) + (W.Jog || 0) * .6 + (this.one?.n?.includes('R') && this.one.k !== 'turn' ? .5 : 0) + (this.fly ? .7 : 0)), 7, dt); if (L.fist > .03 && !this.quiet) for (const c of ['L', 'R']) { const F = B.F[c]; if (F.length < 9) continue; const ax = this.curl(B, c); for (const [f, j] of F) { this.sav.push([f, f.quaternion.clone()]); f.quaternion.premultiply(qa.setFromAxisAngle(ax.get(f), L.fist * [.55, .8, .5][j])); } }
   }
-  // راه رفتن لاتی: شانه‌ها با هر قدم می‌چرخند و روی پای تکیه می‌افتند، دست‌ها از بدن بازند و آرنج خم است
+  // راه رفتن لاتی: شانه‌ها با هر قدم می‌چرخند و روی پای تکیه می‌افتند، دست‌ها نزدیک بدن‌اند و آرنج کمی خم است
   swag(dt) {
     const W = this.w, O = this.one, go = O && O.k !== 'turn' ? O : null, R = Math.min(1, (W.Run || 0) + (W.Jog || 0) * .6 + (go?.n.endsWith('R') || go?.n.endsWith('R2') ? .8 : 0)), mv = Math.min(1, (W.Walk || 0) + (W.Jog || 0) + (W.Run || 0) + (go ? 1 : 0)); this.sg = damp(this.sg, this.quiet || this.dir === -1 || this.fly || this.v < .25 ? 0 : mv, 7, Math.min(dt, .1)); const k = this.sg * this.cj; if (k < .01) return; const B = this.bones || this.find(); if (!B.ok) return;
-    const p = (go ? this.at(go.I, 'p', go.f) : this.ph) * 6.2832, s = Math.cos(p), c = Math.sin(p), f = Math.cos(p * 2), m = (a, b) => (a + (b - a) * R) * k, tw = m(.13, .17), ro = m(.075, .06), ab = m(.21, .27), sw = m(.17, .13), el = m(.34, .06);
-    this.tw(B.Spine, m(-.035, .03), -s * tw * .25, -c * ro * .5); this.tw(B.Spine1, m(-.02, .03) + f * .02 * k, s * tw, -c * ro); this.tw(B.Spine2, 0, s * tw * .8, -c * ro * .7); this.tw(B.LClavicle, 0, s * .05 * k, c * .06 * k + .03 * k); this.tw(B.RClavicle, 0, s * .05 * k, c * .06 * k - .03 * k);
+    const p = (go ? this.at(go.I, 'p', go.f) : this.ph) * 6.2832, s = Math.cos(p), c = Math.sin(p), f = Math.cos(p * 2), m = (a, b) => (a + (b - a) * R) * k, tw = m(.12, .12), ro = m(.075, .06), ab = m(.02, -.05), sw = m(.17, .13), el = m(.34, .06);
+    this.tw(B.Spine, m(-.035, .03), -s * tw * .25, -c * ro * .5); this.tw(B.Spine1, m(-.02, .03) + f * .02 * k, s * tw, -c * ro); this.tw(B.Spine2, 0, s * tw * .8, -c * ro * .7); this.tw(B.LClavicle, 0, s * .05 * k, c * .035 * k); this.tw(B.RClavicle, 0, s * .05 * k, c * .035 * k);
     this.tw(B.Neck, m(.02, -.03), -s * tw * .85, c * ro * 1.0); this.tw(B.Head, f * .025 * k, -s * tw * .75, c * ro * .75);
-    this.tw(B.LUpperArm, s * sw, 0, ab + Math.max(0, s) * .1 * k); this.tw(B.RUpperArm, -s * sw, 0, -ab - Math.max(0, -s) * .1 * k); this.tw(B.LForearm, -el * (.75 - s * .35), 0, -ab * .45); this.tw(B.RForearm, -el * (.75 + s * .35), 0, ab * .45);
+    this.tw(B.LUpperArm, s * sw, 0, ab + Math.max(0, s) * .02 * k); this.tw(B.RUpperArm, -s * sw, 0, -ab - Math.max(0, -s) * .02 * k); this.tw(B.LForearm, -el * (.75 - s * .35), 0, 0); this.tw(B.RForearm, -el * (.75 + s * .35), 0, 0);
   }
   curl(B, c) { const K = this.cx ||= {}; if (K[c]) return K[c]; const m = K[c] = new Map(), F = B.F[c], i = F.find(q => /Finger1$/.test(q[0].name))[0], p = F.find(q => /Finger4$/.test(q[0].name))[0], ax = i.getWorldPosition(new T.Vector3()).sub(p.getWorldPosition(v1)).normalize(); if (c === 'L') ax.negate(); for (const [f] of F) { f.parent.getWorldQuaternion(qa); m.set(f, ax.clone().applyQuaternion(qa.invert())); } return m; }
   feet(B, L, dt, s) {
