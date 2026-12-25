@@ -39,7 +39,7 @@ export async function sharpen() { for (const f of ['hi_city', 'hi_rest']) await 
 
 // ───── متغیرهای مشترک همه‌ی شیدرها ─────
 const v = x => ({ value: x });
-export const G = { uL: v(new T.Vector3(0, 1, 0)), uSun: v(new T.Color()), uAmb: v(Array.from({ length: 9 }, () => new T.Vector3())), uHs: v(new T.Color()), uHg: v(new T.Color()), uLp: v(new T.Vector4()), uLc: v(new T.Color()), uBp: v(new T.Vector4()), uBd: v(new T.Vector3(0, 0, 1)), uFog: v(new T.Color()), uFd: v(0), uN: v(0), uWet: v(0), uT: v(0), uQ: v(0), uSh: v(null), uSM: v(new T.Matrix4()), uEnv: v(null), uA: v(TX.city), uGm: v(null), uGo: v(new T.Vector4(0, 0, 0, 0)) };
+export const G = { uL: v(new T.Vector3(0, 1, 0)), uSun: v(new T.Color()), uAmb: v(Array.from({ length: 9 }, () => new T.Vector3())), uHs: v(new T.Color()), uHg: v(new T.Color()), uLp: v(new T.Vector4()), uLc: v(new T.Color()), uBp: v(new T.Vector4()), uBd: v(new T.Vector3(0, 0, 1)), uBh: v(new Float32Array(9)), uFog: v(new T.Color()), uFd: v(0), uN: v(0), uWet: v(0), uT: v(0), uQ: v(0), uSh: v(null), uSM: v(new T.Matrix4()), uEnv: v(null), uA: v(TX.city), uGm: v(null), uGo: v(new T.Vector4(0, 0, 0, 0)) };
 // نقشه‌ی نور از بالا: قرمز = نزدیکی دیوار (سایه‌ی کنج)، سبز = نور چراغ‌های خیابان؛ یک بار ساخته می‌شود و هر پیکسل فقط یک بار می‌خواندش
 export function groundMap(W) {
   const S = 1.2, x0 = -1290, z0 = -1040, w = 2528, h = 1504, d = new Uint8Array(w * h * 2), seen = new Set(), R = 3.4;
@@ -67,10 +67,10 @@ if(uN>.02&&w.y<9.) vAm+=vec3(1.7,1.13,.67)*(textureLod(uGm,(w.xz-uGo.xy)*uGo.zw,
 vS=(uSM*w).xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const FP = `
 precision mediump sampler2DArray; precision highp sampler2DShadow; /* رنگ و نور با دقت نیمه: روی Mali تقریباً دو برابر سریع‌تر؛ مکان‌ها دقیق می‌مانند */
-uniform mediump vec3 uL, uSun, uLc, uBd, uFog; uniform vec4 uLp, uBp; uniform float uFd, uN, uQ; uniform sampler2DShadow uSh; uniform samplerCube uEnv; varying vec3 vW, vS; varying mediump vec3 vN, vAm;
+uniform mediump vec3 uL, uSun, uLc, uBd, uFog; uniform vec4 uLp, uBp; uniform float uBh[9]; uniform float uFd, uN, uQ; uniform sampler2DShadow uSh; uniform samplerCube uEnv; varying vec3 vW, vS; varying mediump vec3 vN, vAm;
 mediump float shade(){ vec2 e=abs(vS.xy-.5); float m=max(e.x,e.y); if(m>.495) return 1.; float s=uQ>.5||dot(vW-cameraPosition,vW-cameraPosition)>900.?texture(uSh,vS):texture(uSh,vec3(vS.xy+vec2(.00022,.00011),vS.z))*.5+texture(uSh,vec3(vS.xy-vec2(.00022,.00011),vS.z))*.5; return mix(s,1.,smoothstep(.42,.495,m)); }
 mediump vec3 lamps(mediump vec3 n){ mediump vec3 o=vec3(0.); if(uLp.w>0.){ vec3 d=uLp.xyz-vW; float q=dot(d,d), a=max(0.,1.-q*uLp.w); if(a>0.){ float l=sqrt(q); o+=uLc*(a*a*max(dot(n,d/l),0.)/(1.+q*.35)); } }
- if(uBp.w>0.){ vec3 d=vW-uBp.xyz; float l=length(d), c=dot(d/l,uBd); if(c>.86&&l<46.) o+=vec3(1.,.93,.82)*(uBp.w*smoothstep(.86,.97,c)*max(dot(n,-d/l),0.)*(1.-l/46.)/(1.+l*.22)); } return o; }
+ if(uBp.w>0.){ vec3 d=vW-uBp.xyz; float l=length(d), c=dot(d/l,uBd); if(c>.86&&l<46.){ vec2 f=normalize(uBd.xz); float z=max(dot(d.xz,f),.05), q=(clamp(dot(d.xz,vec2(f.y,-f.x))/(z*.6),-1.,1.)*.5+.5)*8.; int i=int(min(q,7.)); /* پشت دیوار تاریک می‌ماند */ if(z*mix(uBh[i],uBh[i+1],q-float(i))<1.+.5/z) o+=vec3(1.,.93,.82)*(uBp.w*smoothstep(.86,.97,c)*max(dot(n,-d/l),0.)*(1.-l/46.)/(1.+l*.22)); } } return o; }
 void done(mediump vec3 c, mediump float a){ float q=dot(vW-cameraPosition,vW-cameraPosition); mediump float fg=exp(-uFd*uFd*q); gl_FragColor=vec4(mix(uFog,min(c,vec3(12.)),fg),a);
 #include <tonemapping_fragment>
 gl_FragColor.rgb=max(mix(vec3(dot(gl_FragColor.rgb,vec3(.21,.72,.07))),gl_FragColor.rgb,1.1),0.);
