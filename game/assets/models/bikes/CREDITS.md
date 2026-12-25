@@ -8,3 +8,4 @@ Built by `tools/build_moto.mjs`; size, colours, wheels and materials changed for
 - cb1300 (based on a CB 750 F): "Honda CB 750 F Super Sport 1970", https://sketchfab.com/3d-models/none-f121301624174b179ca4d50158797b03 (CC BY 4.0)
 - bking (based on a GSX-R 750): "GSX-R 750" by Silyboy, https://sketchfab.com/3d-models/none-3e05cd872ef0458ca3d6b0770bb03622 (CC BY 4.0)
 - klick200, honda200: built by hand in `src/scooter.js` and `src/moto.js`
+- gsx750: "suzuki gsx 750 Bike 3D model" by nouter2077, https://sketchfab.com/3d-models/none-23a81cec59b24849bcc96027fd2871a7 (CC BY 4.0)
