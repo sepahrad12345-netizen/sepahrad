@@ -176,7 +176,7 @@ export function createWorld(scene, M, Q, progress) {
     inst.clear(); progress('Amade');
   }
   function buildFar() {
-    M.mud = M.rocky.clone(); M.mud.userData = Q.fast ? { L: ['city', 14], K: 3 } : {}; M.mud.color.set(0xffffff); if (!Q.fast) M.mud.map = M.plaster?.map || null; M.dirt = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: M.t_dirt || null }); if (Q.fast) M.dirt.userData = { L: ['city', 30], K: 3 };
+    M.mud = M.rocky.clone(); M.mud.userData = Q.fast ? { L: ['city', 14], K: 3 } : {}; M.mud.color.set(0xffffff); if (!Q.fast) M.mud.map = M.t_dirt || null; M.dirt = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: M.t_dirt || null }); if (Q.fast) M.dirt.userData = { L: ['city', 30], K: 3 };
     FL = W.live = makeLive({ W, M, Q, scene, FAR, NOCAST, CM, cityM, setR: r => { const o = R; R = r; return o; } }); const spun = new Set();
     let low = 0; const PLF = makePlaces({ low: () => low, G, W, R: Object.assign(() => R(), { range: (a, b) => R.range(a, b), int: (a, b) => R.int(a, b), pick: L => R.pick(L) }), M, bld, boxCol, cirCol, sign, prop, flat, poi: (...a) => poi(...a), STY: null, CURB, lots, scene, lit: (...a) => lit(...a), sty: () => STY });
     FL.data(farSteps({ M, G, W, prop, tree, bld, boxCol, cirCol, addCol, sign, poi, lit, PL: PLF, low: v => { low = v; }, gas, homes: HM, terrain, CURB, STY: () => STY, rf: (x, z, a, y, f) => FL.frame(x, z, a, y, f), spin: o => { const k = o.at.join(); if (spun.has(k)) return; spun.add(k); spinner({ M, scene, W }, o, FL.spins); } }));
