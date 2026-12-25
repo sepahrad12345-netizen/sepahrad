@@ -93,7 +93,7 @@ const cityFS = `uniform mediump sampler2D uGm; uniform vec4 uGo; uniform float u
 ${FP}
 void main(){ mediump vec4 t=texture(uTx,vU); mediump vec3 c=t.rgb*vC;
 vec2 q0=vW.xz-cameraPosition.xz; bool far=uQ>.5||dot(q0,q0)>3600.;
-if(vE.z>1.5){ if(far) c*=vE.z<2.5?mix(vec3(1.),texture(uA,vec3(vU.xy*.1953,2.)).rgb*2.,.85)*1.03:vec3(1.07); else if(vE.z<2.5){ vec2 u=vU.xy*.1953; mediump float k=texture(uA,vec3(vU.xy*.013,35.)).r; mediump vec3 A=texture(uA,vec3(u,2.)).rgb, B=texture(uA,vec3(vec2(u.y,-u.x)*.83+.31,2.)).rgb; c*=mix(vec3(1.),mix(A,B,smoothstep(.52,.62,k))*2.,.85)*1.08*mix(vec3(1.03,1.,.96),vec3(.97,.99,1.02),k); }
+if(vE.z>1.5){ if(far) c*=vE.z<2.5?mix(vec3(1.),texture(uA,vec3(vU.xy*.1953,2.)).rgb*2.,.85)*1.03:vec3(1.07); else if(vE.z<2.5){ vec2 u=vU.xy*.1953; mediump float k=texture(uA,vec3(vU.xy*.013,35.)).r; mediump vec3 A=texture(uA,vec3(u,2.)).rgb, B=texture(uA,vec3(vec2(u.y,-u.x)*.83+.31,2.)).rgb; c*=mix(vec3(1.),mix(A,B,smoothstep(.52,.62,k))*2.,.85)*1.08*mix(vec3(1.03,1.,.96),vec3(.97,.99,1.02),k); c=mix(vec3(dot(c,vec3(.35,.5,.15))),c,.3); }
  else c*=.945+texture(uA,vec3(vU.xy*.083,35.)).r*.28; }
 mediump vec3 n=normalize(vN); if(vE.y<.01){ ${SN.replaceAll('SNK', '(vE.z>1.5&&vE.z<2.5?.37:1.02)')} } mediump float wg=0.; if(uWet>.01&&vE.z>1.5&&n.y>.7){ mediump float pd=smoothstep(.47,.60,texture(uA,vec3(vW.xz*.043+.13,35.)).r); wg=uWet*(vE.z<2.5?mix(.55,1.,pd):mix(.30,.7,pd)); c*=1.-wg*.5;
   float dd=dot(q0,q0); if(uQ<.5&&dd<260.){ vec2 p=vW.xz*2.6, i=floor(p), f=fract(p)-.5; float h=fract(sin(dot(i,vec2(12.9898,78.233)))*4375.85), a=fract(uT*(.8+h*.5)+h*7.); f+=vec2(h-.5,fract(h*9.7)-.5)*.35; float l=length(f), e=l-a*.42; n.xz+=f/max(l,.02)*(sin(e*55.)*smoothstep(.09,0.,abs(e))*(1.-a)*.21*uWet*(1.-dd/260.)); n=normalize(n); } } mediump float d=dot(n,uL), s=d>0.?shade():0.; mediump vec3 l=vAm+uSun*(max(d,0.)*s)+lamps(n); if(vW.y<9.){ mediump vec2 gm=texture(uGm,(vW.xz-uGo.xy)*uGo.zw).rg; l*=1.-vec3(.52,.49,.43)*(gm.r*smoothstep(n.y>.7?1.2:2.6,0.,vW.y)); l+=vec3(2.2,1.46,.86)*(gm.g*uN*(.5+.5*max(n.y,0.))*smoothstep(9.,3.5,vW.y)); } mediump vec3 o=c*l+c*vE.y; if(vE.x>.01&&t.a>.02){ vec3 wc=floor(vW*vec3(.29,.3125,.29)); mediump float h=fract(sin(dot(wc,vec3(12.99,78.23,37.72)))*4375.5), h2=fract(h*17.3); mediump float in_=texture(uA,vec3(vec2(vW.x+vW.z,vW.y)*.11+h,35.)).r; o+=mix(vec3(1.,.60,.27),h2>.8?vec3(.62,.74,.95):vec3(1.,.80,.52),h2)*(t.a*vE.x*(.12+.75*h*h+.1*h2)*(.35+1.1*in_)); }
@@ -180,7 +180,7 @@ put(mm*vec4(transformed,1.),normalize(mat3(mm)*objectNormal)); }`;
 const hooked = (m, v, f) => { const h = m.userData.hook; return h ? [v.replace('#include <common>', '#include <common>\n' + h.vd).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + h.vb).replace('mat3(mm)*objectNormal)); }', 'mat3(mm)*objectNormal)); ' + (h.ve || '') + ' }'), f.replace('#include <common>', '#include <common>\n' + h.fd).replace('mediump vec3 c=t.rgb*uC;', 'vec4 diffuseColor=vec4(t.rgb*uC,1.);\n' + h.fm + '\nmediump vec3 c=diffuseColor.rgb;').replace('#ifdef FLAT\nmediump vec3 n=', h.fe ? 'diffuseColor.rgb=c;\n' + h.fe + '\nc=diffuseColor.rgb;\n#ifdef FLAT\nmediump vec3 n=' : '#ifdef FLAT\nmediump vec3 n=')] : [v, f]; };
 const objFS = `#include <common>
 #include <color_pars_fragment>
-varying vec2 vU; uniform mediump vec3 uC, uE; uniform mediump float uEi, uO, uR, uM, uAt, uKn; uniform sampler2D uMap, uNor, uEm; uniform sampler2DArray uTx; uniform float uLy, uSnow; uniform vec4 uUv;
+varying vec2 vU; uniform mediump vec3 uC, uE; uniform mediump float uEi, uO, uR, uM, uAt, uKn; uniform sampler2D uMap, uNor, uEm; uniform sampler2DArray uTx; uniform float uPf; uniform float uLy, uSnow; uniform vec4 uUv;
 #ifdef MR
 varying mediump vec4 vMR;
 #endif
@@ -244,6 +244,14 @@ mediump float sk=smoothstep(.2,.48,(t.r-t.b)/max(t.r,.05))*smoothstep(.03,.14,t.
 #ifdef MR
 if(vMR.z>.5) c*=.74; if(n.y<-.2) l*=1.+.6*(n.y+.2);
 #endif
+float pq=0., ck=1.;
+#ifdef MR
+if(vMR.z>.5) pq=uPf;
+#endif
+#ifdef COAT
+pq=uPf;
+#endif
+if(pq>.5){ if(pq<1.5){ ck=.12; g=min(g,.3); } else { mediump float fv=1.-max(dot(n,normalize(cameraPosition-vW)),0.); if(pq<2.5) c=mix(c,c*.55+vec3(.5+.5*cos(6.28*(fv*1.1)),.5+.5*cos(6.28*(fv*1.1+.33)),.5+.5*cos(6.28*(fv*1.1+.67)))*.34,.3); else if(pq<3.5){ mediump float lu=dot(c,vec3(.3,.6,.1)); c=max(mix(vec3(lu),c,1.5),0.)*mix(1.25,.45,fv); ck=1.35; } else { c*=.45; ck=4.5; } } }
 mediump vec3 o=c*l*(1.-me*.85);
 #ifdef SKIN
 { mediump vec3 V=normalize(cameraPosition-vW), r=reflect(-V,n); mediump float f=1.-max(dot(n,V),0.); f*=f; o+=sk*(l*(f*f*.10)+uSun*(s*(.03+.12*f)*pow(max(dot(r,uL),0.),11.))); }
@@ -252,10 +260,10 @@ mediump vec3 o=c*l*(1.-me*.85);
 { mediump vec3 V=normalize(cameraPosition-vW), r=reflect(-V,n); mediump float nv=max(dot(n,V),0.), f=1.-nv; f*=f; f*=f; mediump vec3 F=mix(vec3(.045),c,me); F+=(1.-F)*f*(.25+.75*g); mediump float rg=clamp(1.-g,0.,1.);
 #ifdef MR
 F*=1.-.42*me;
-if(vMR.z>.5){ o+=min(textureLod(uEnv,r,.3).rgb,vec3(2.5))*((.13+.87*f)*mix(.22,1.,smoothstep(-.3,.12,r.y))); o+=min(uSun*(s*pow(max(dot(r,uL),0.),170.)*1.8),vec3(.55)); }
+if(vMR.z>.5){ o+=min(textureLod(uEnv,r,ck<.5?4.:.3).rgb,vec3(2.5))*((.13+.87*f)*mix(.22,1.,smoothstep(-.3,.12,r.y)))*(pq>3.5?c*4.5+.05:vec3(ck)); o+=min(uSun*(s*pow(max(dot(r,uL),0.),170.)*1.8),vec3(.55)); }
 #endif
 #ifdef COAT
-o+=min(textureLod(uEnv,r,.3).rgb,vec3(2.5))*((.1+.85*f)*mix(.22,1.,smoothstep(-.3,.12,r.y)))*uKn; o+=min(uSun*(s*pow(max(dot(r,uL),0.),170.)*1.8),vec3(.55));
+o+=min(textureLod(uEnv,r,.3).rgb,vec3(2.5))*((.1+.85*f)*mix(.22,1.,smoothstep(-.3,.12,r.y)))*uKn*(pq>3.5?c*4.5+.05:vec3(ck)); o+=min(uSun*(s*pow(max(dot(r,uL),0.),170.)*1.8),vec3(.55));
 #endif
 o+=min(textureLod(uEnv,r,rg*5.).rgb,vec3(3.))*F*(g*g); o+=min(uSun*F*(s*g*pow(max(dot(r,uL),0.),6.+g*g*160.)*(1.+g*3.)),vec3(.6)); }
 #endif
@@ -275,7 +283,7 @@ const caches = [0, 1, 2].map(() => new WeakMap()); export function fastOf(m, ob)
   const cache = caches[ob?.isInstancedMesh ? ob.instanceColor ? 2 : 1 : 0]; let f = cache.get(m); if (f) return f; let side = m.side; if (m.transparent && side === T.BackSide && !m.forceSinglePass) { m.forceSinglePass = true; side = T.DoubleSide; } /* سه‌بعدی‌ساز شیشه‌ی دورو را دو بار می‌کشد و سمتش را موقتی عوض می‌کند */ if (m.userData.K === 'terrain') f = terrainMat(); else if (m.userData.K === 'water') f = waterMat(); else {
     const D = {}, L = m.userData.L, map = m.map, rep = m.userData.rep; if (L) D.ARR = 1; else if (map) D.MAP = 1; if (m.alphaTest > 0 && map) D.CUT = 1; if (m.userData.wind) D.WIND = 1; if (m.userData.thin) D.THIN = 1; if (map && !L && /^(head|skin|body(\.\d+)?)$/.test(m.name)) D.SKIN = 1; if (m.flatShading) D.FLAT = 1; if (side === T.DoubleSide) D.TWO = 1; if (m.normalMap && m.userData.nor) D.NOR = 1; if (L || m.roughness < .75 || m.metalness > .3) D.SHINY = 1; if (m.clearcoat > 0) D.COAT = 1; if (m.userData.mr) D.MR = D.SHINY = 1; if (m.emissiveMap && m.emissiveMap !== map && !L) D.EMAP = 1; if (m.emissiveMap && m.emissiveMap === map) D.EMAP = 1;
     f = base({ defines: D, transparent: m.transparent, depthWrite: m.depthWrite, depthTest: m.depthTest, side, vertexColors: m.vertexColors, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, blending: m.blending, forceSinglePass: true, toneMapped: m.toneMapped }, {
-      ...m.userData.hook?.u, uC: v(m.color), uE: v(m.emissive), uEi: live(() => m.emissiveIntensity), uO: live(() => m.transparent ? m.opacity : 1), uR: live(() => m.roughness), uM: live(() => m.metalness), uAt: v(m.alphaTest), uKn: live(() => D.COAT ? m.clearcoat : m.normalScale.x), uMap: live(() => m.map), uNor: live(() => m.normalMap), uEm: live(() => m.emissiveMap), uTx: v(L ? TX[L[0]] : TX.city), uLy: v(L ? L[1] : 0), uUv: live(() => { if (rep) return NONE2(rep); const t = m.map; if (!t || t.repeat.x === 1 && t.repeat.y === 1 && !t.offset.x && !t.offset.y) return NONE; const w = t.userData.uv4 ||= new T.Vector4(); return w.set(t.repeat.x, t.repeat.y, t.offset.x, t.offset.y); }) }, ...hooked(m, objVS, objFS));
+      ...m.userData.hook?.u, uC: v(m.color), uE: v(m.emissive), uEi: live(() => m.emissiveIntensity), uO: live(() => m.transparent ? m.opacity : 1), uR: live(() => m.roughness), uM: live(() => m.metalness), uAt: v(m.alphaTest), uPf: live(() => m.userData.pf || 0), uKn: live(() => D.COAT ? m.clearcoat : m.normalScale.x), uMap: live(() => m.map), uNor: live(() => m.normalMap), uEm: live(() => m.emissiveMap), uTx: v(L ? TX[L[0]] : TX.city), uLy: v(L ? L[1] : 0), uUv: live(() => { if (rep) return NONE2(rep); const t = m.map; if (!t || t.repeat.x === 1 && t.repeat.y === 1 && !t.offset.x && !t.offset.y) return NONE; const w = t.userData.uv4 ||= new T.Vector4(); return w.set(t.repeat.x, t.repeat.y, t.offset.x, t.offset.y); }) }, ...hooked(m, objVS, objFS));
   }
   f.name = m.name; cache.set(m, f); m.addEventListener('dispose', () => { f.dispose(); cache.delete(m); }); return f;
 }

@@ -75,4 +75,4 @@ export const WORKS = [
   { id: 'sprinter', group: 'work', name: 'Van', color: '#e9e9e4', plate: [.45, .6], seat: [.45, .42, .98], credit: by('Savelliy 07', 'Mercedes-Benz Sprinter', 'mercedes-benz-sprinter-152f62800be34652af0545487129ca2e') },
 ];
 export const GROUPS = [['city', 'Khiabooni'], ['germ', 'BMW o Benz'], ['suv', 'Shasi Boland'], ['sport', 'Sport']];
-export const PAINTS = [['Sefid', '#e9e9e4'], ['Noghrei', '#aeb2b5'], ['Nook Medadi', '#33373b'], ['Meshki', '#0b0c0e'], ['Albalooi', '#7d1420'], ['Sormei', '#12244a'], ['Sabz Yashmi', '#143a2c'], ['Zard Taxi', '#e0a400']];
+export const PAINTS = [['Sefid', '#e9e9e4'], ['Noghrei', '#aeb2b5'], ['Nook Medadi', '#33373b'], ['Meshki', '#0b0c0e'], ['Albalooi', '#7d1420'], ['Sormei', '#12244a'], ['Sabz Yashmi', '#143a2c'], ['Zard Taxi', '#e0a400'], ['Ghermez', '#b8101a'], ['Abi Barghi', '#1455c8'], ['Narenji', '#d9500f'], ['Banafsh', '#4a1f78'], ['Firoozei', '#0f8a92'], ['Sabz Limooi', '#7fae1c'], ['Nescafe', '#6b5138'], ['Toosi Siman', '#8b9095']];

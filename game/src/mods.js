@@ -6,7 +6,7 @@ import { mrMat, plateTexture } from './carkit.js';
 import { cleanB, packB, unpackB, fitB, offB } from './bikemod.js';
 
 // ───── داده: هر ویژگی یک عدد با حد مشخص؛ همین رشته روی شبکه و در معامله می‌رود ─────
-export const R = { f: [-8, 10], r: [-8, 18], a: [0, 1], v: [0, 2, 1], t: [0, 4], tc: [0, 5], ts: [0, 3], hc: [0, 8], hm: [0, 2], b: [0, 1], bl: [0, 4], bc: [0, 7], bm: [0, 3], sp: [0, 4], rr: [0, 2], ex: [0, 5], sk: [0, 1], fl: [0, 1], hs: [0, 1], lb: [0, 1], fg: [0, 2], mf: [0, 1], an: [0, 2], rd: [0, 5], rc: [0, 6], cb: [0, 3], il: [0, 7], hn: [0, 4], es: [0, 6] }, KEY = Object.keys(R);
+export const R = { f: [-8, 10], r: [-8, 18], a: [0, 1], v: [0, 2, 1], t: [0, 4], tc: [0, 5], ts: [0, 3], hc: [0, 8], hm: [0, 2], b: [0, 1], bl: [0, 4], bc: [0, 7], bm: [0, 3], sp: [0, 4], rr: [0, 2], ex: [0, 5], sk: [0, 1], fl: [0, 1], hs: [0, 1], lb: [0, 1], fg: [0, 2], mf: [0, 1], an: [0, 2], rd: [0, 5], rc: [0, 6], cb: [0, 3], il: [0, 7], hn: [0, 4], es: [0, 6], pf: [0, 4] }, KEY = Object.keys(R);
 export const NOBUMP = new Set(['peugeot405', 'pars']);
 export const SPOT = ['Kapoot', 'Balaye shishe jelo', 'Dar-ha', 'Rekab', 'Shishe aghab', 'Saghf', 'Gelgir aghab'];
 export const SCOL = [['Sefid', '#f2f2ee'], ['Meshki', '#0c0d10'], ['Ghermez', '#c5161f'], ['Talaei', '#c9973a'], ['Noghrei', '#a9afb6'], ['Abi', '#1652b8'], ['Narenji', '#e8641b'], ['Sabz', '#1f8a4c']];
@@ -192,9 +192,12 @@ function backlight(o, m, F) {
 // ───── سوار کردن همه‌چیز روی ماشین ─────
 const LV = [-7, 0, 8]; // پنوماتیک: خوابیده، معمولی، بلند
 export const heights = m => { const l = m?.a ? LV[m.v ?? 1] : 0; return [clamp((m?.f || 0) + l, -9, 18) / 100, clamp((m?.r || 0) + l, -9, 22) / 100]; };
+// جنس رنگ: ۰ متالیک کارخانه، ۱ مات، ۲ صدفی، ۳ آبنباتی، ۴ کروم رنگی
+export const FINISH = ['Metalik', 'Mat', 'Sadafi', 'Abnabati', 'Chrome Rangi'];
+export function finish(o, k = 0) { for (const p of new Set([o.paint, o.solid])) { if (!p || (p.userData.pf || 0) === k) continue; p.userData.pf = k; if (!p.isMeshPhysicalMaterial) continue; const d = p.userData.p0 ||= { m: p.metalness, r: p.roughness, c: p.clearcoat, cr: p.clearcoatRoughness }; const q = [[d.m, d.r, d.c, d.cr, 0], [.08, .62, 0, .5, 0], [.45, .34, 1, .03, 1], [.82, .26, 1, .02, 0], [1, .1, .6, .02, 0]][k]; if (p.metalnessMap) { p.clearcoat = q[2]; } else { p.metalness = q[0]; p.roughness = q[1]; p.clearcoat = q[2]; p.clearcoatRoughness = q[3]; } p.iridescence = q[4]; p.iridescenceIOR = 1.7; p.iridescenceThicknessRange = [220, 480]; p.needsUpdate = true; } }
 export function fit(o, m = o.mod) {
   if (o.c.moto) return fitB(o, m, { sheet, cell, text: textTex, col: SCOL });
-  const c = o.c, on = m && !c.bike && c.group !== 'work'; off(o); o.mod = on ? m : null; o.ms = on ? pack(m) : ''; if (!on || !o.ms) { o.mod = on ? m : null; pose(o, 0, 0); return; }
+  const c = o.c, on = m && !c.bike && c.group !== 'work'; off(o); finish(o, on ? m.pf || 0 : 0); o.mod = on ? m : null; o.ms = on ? pack(m) : ''; if (!on || !o.ms) { o.mod = on ? m : null; pose(o, 0, 0); return; }
   const chs = o.chs = [], w = n => o.wheels.find(q => q.name === 'wheel_' + n), D = o.mods = []; o.zf = w('fl')?.position.z ?? 1.3; o.zr = w('rl')?.position.z ?? -1.3;
   for (const mdl of [o.model, o.lod]) { if (!mdl) continue; const b = mdl.getObjectByName('body'), fx = mdl.getObjectByName('fix'), rot = b && [b.rotation.x, b.rotation.z]; if (b) b.rotation.x = b.rotation.z = 0; const con = b?.parent.userData.ch ? b.parent.parent : b?.parent || mdl; let ch = con.children.find(q => q.userData.ch); if (!ch) { ch = new T.Group(); ch.userData.ch = 1; for (const q of [...con.children]) if (!/^wheel_..$/.test(q.name)) ch.add(q); con.add(ch); } chs.push(ch);
     const L = [], on = fx || ch; mdl.traverse(q => { if (q.isMesh && !q.userData.mod) L.push(q); }); const first = base(L.find(q => q.name !== 'plate' && !wheeled(q, mdl)) || L[0])[0], F = form(first, mdl, c);
