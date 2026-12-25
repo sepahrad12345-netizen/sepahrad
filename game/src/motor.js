@@ -1,7 +1,7 @@
 // روشن شدن و صدای موتور: هندل برای موتورهای هندلی، استارت برقی برای سنگین‌ها و کلیک، استارت سوییچی برای ماشین‌ها
 import { makeEngine, profOf, redOf, idleOf } from './engine.js';
 import { clamp, damp, smooth } from './util.js';
-const TOP = { city: 46, germ: 62, suv: 52, sport: 80, work: 32 }, GR = [.17, .3, .45, .62, .81, 1.02];
+const GR = [.17, .3, .45, .62, .81, 1.02];
 export function makeMotor(X) { // X: { P, cars, SFX, ac, yaw, host, slim, gas }
   const { P, cars, SFX } = X; let E = null, own = null, oth = [], last = null; const bus = a => { const c = a.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 3; dk = a.createGain(); c.connect(dk).connect(a.destination); return c; }; let dk = null, dv = 1; const duck = v => { if (dk && dv !== v) { dv = v; dk.gain.setTargetAtTime(v, dk.context.currentTime, .12); } };
   const up = () => { const a = X.ac(); if (!a) return null; if (!E) { E = makeEngine(a, bus(a), () => SFX.bank('engine'), (n, v, d) => SFX.play(n, v, d)); own = E.voice(); oth = Array.from({ length: X.slim ? 1 : 2 }, () => E.voice()); } return E; };
@@ -13,7 +13,7 @@ export function makeMotor(X) { // X: { P, cars, SFX, ac, yaw, host, slim, gas }
   }
   // دور موتور ماشین‌ها از روی سرعت و دنده
   function car(o, dt, gas) {
-    const id = profOf(o.c) + (o.mod?.es ? '#x' + o.mod.es : o.mod?.ex > 3 ? '#x6' : ''), red = redOf(id), idle = idleOf(id), v = Math.abs(o.vf), top = TOP[o.c.group] || 46, g = o.eg ??= 0; if (o.rev > 0) { o.rev -= dt; const u = 1 - o.rev / 1.8; return [id, idle + (red * .82 - idle) * Math.max(0, Math.sin(Math.min(1, u * 1.15) * Math.PI * 2 - .7)), u < .32 || u > .55 && u < .78 ? .95 : .05]; } o.es = Math.max(0, (o.es || 0) - dt); if (!o.es) { if (g < 5 && v > top * GR[g] * (gas > .5 ? .9 : .62)) { o.eg++; o.es = .2; } else if (g > 0 && v < top * GR[g - 1] * (gas > .5 ? .62 : .42)) { o.eg--; o.es = .14; } }
+    const id = profOf(o.c) + (o.mod?.es ? '#x' + o.mod.es : o.mod?.ex > 3 ? '#x6' : ''), red = redOf(id), idle = idleOf(id), v = Math.abs(o.vf), top = (o.S?.top || 41.5) * 1.11, g = o.eg ??= 0; if (o.rev > 0) { o.rev -= dt; const u = 1 - o.rev / 1.8; return [id, idle + (red * .82 - idle) * Math.max(0, Math.sin(Math.min(1, u * 1.15) * Math.PI * 2 - .7)), u < .32 || u > .55 && u < .78 ? .95 : .05]; } o.es = Math.max(0, (o.es || 0) - dt); if (!o.es) { if (g < 5 && v > top * GR[g] * (gas > .5 ? .9 : .62)) { o.eg++; o.es = .2; } else if (g > 0 && v < top * GR[g - 1] * (gas > .5 ? .62 : .42)) { o.eg--; o.es = .14; } }
     const k = v / (top * GR[o.eg]), w = Math.max(idle * (1 + .02 * Math.sin(performance.now() / 190)) + (v < 4 ? gas * red * .26 : 0), k * red * .96); o.er = damp(o.er || idle, o.es ? w * .86 : w, 9, dt); return [id, o.er, o.es ? .1 : gas];
   }
   const bike = (o, dt, gas) => { const id = profOf(o.c) + (o.mod?.ex ? '#' + o.mod.ex : ''), red = redOf(id), m = o.c.mk; if (o.rev > 0) { o.rev -= dt; const u = 1.6 - o.rev; return [id, red * (.16 + .66 * Math.max(0, Math.sin(Math.min(u / 1.6, 1) * Math.PI * 2 - .6))), .9]; } if (!o.own || o.net) { const v = Math.abs(o.vf); let g = 0; while (g < m.g.length - 1 && v > m.g[g] * .9) g++; o.rp = damp(o.rp ?? .13, Math.max(idleOf(id) / red, m.cvt && v > 1 ? .7 + v / m.top * .2 : v / m.g[g]), 9, dt); } const r = Math.max(o.rp ?? .13, idleOf(id) / red * (1 + .025 * Math.sin(performance.now() / 160))); return [id, r * red, o.shT ? .05 : gas]; };

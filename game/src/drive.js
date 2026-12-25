@@ -4,6 +4,9 @@ import { clamp, lerp, damp, angDiff } from './util.js';
 import * as BK from './bike.js';
 import * as MT from './bikes.js';
 import { fit, ride, rigid } from './mods.js';
+// ماشین‌هایی که قدرت خودشان را دارند: شتاب و سرعت نهایی (متر بر ثانیه)
+const OWN = { elantra: [6, 52], e39: [7.6, 61], m4: [8.4, 65], panamera: [8.6, 66], cayenne: [8, 61], g63: [6.8, 54], rrsport: [6.8, 55], maybach: [6.3, 53], gtr: [10.2, 76], gt3: [10, 75], f8: [10.6, 79], chiron: [12, 88] };
+export const topOf = c => Math.round((OWN[c.id]?.[1] || SPEC[c.group].top) * 3.6);
 const SPEC = { city: { a: 5, top: 41.5 }, germ: { a: 6.6, top: 56 }, suv: { a: 5.7, top: 47 }, sport: { a: 9.2, top: 72 }, work: { a: 3.6, top: 29 }, bike: { a: 3.4, top: 13 }, moto: { a: 5.4, top: 27 } };
 // حس هر دسته: چسبندگی، ترمز، چرخش بدنه دور خودش، نرمی فنر، سهم محور عقب
 const FEEL = { city: { g: 13.4, br: 12.6, yaw: 13, soft: 1, rwd: 0 }, germ: { g: 15.6, br: 14.6, yaw: 14, soft: .78, rwd: .55 }, suv: { g: 12, br: 12, yaw: 11, soft: 1.45, rwd: .2 }, sport: { g: 17.6, br: 17, yaw: 16, soft: .5, rwd: .7 }, work: { g: 9.6, br: 9.4, yaw: 7, soft: 1.3, rwd: .15 } };
@@ -11,7 +14,7 @@ const GEAR = [.15, .29, .46, .68, 1.2];
 const own = m => { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; return c; };
 export class Car {
   constructor(kit, c) {
-    this.c = c; this.root = new T.Group(); this.cab = c.bike ? this.root : new T.Group(); if (!c.bike) this.root.add(this.cab); this.dress(kit); this.S = SPEC[c.group]; this.m = c.group === 'work' ? 3 : c.group === 'suv' ? 1.5 : c.moto ? .2 : c.bike ? .12 : 1; this.fuel = .55 + Math.random() * .45; this.hp = 1;
+    this.c = c; this.root = new T.Group(); this.cab = c.bike ? this.root : new T.Group(); if (!c.bike) this.root.add(this.cab); this.dress(kit); this.S = OWN[c.id] ? { a: OWN[c.id][0], top: OWN[c.id][1] } : SPEC[c.group]; this.m = c.group === 'work' ? 3 : c.group === 'suv' ? 1.5 : c.moto ? .2 : c.bike ? .12 : 1; this.fuel = .55 + Math.random() * .45; this.hp = 1;
     this.x = this.z = this.y = this.h = this.vx = this.vz = this.steer = this.dist = this.pitch = this.roll = this.sp = this.sr = this.spin = 0; this.vf = 0; this.hit = 0;
   }
   // مدل ماشین؛ وقتی مدل کامل رسید دوباره صدا زده می‌شود و رنگ می‌ماند

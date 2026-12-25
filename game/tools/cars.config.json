@@ -1,45 +1,643 @@
 [
-{"id": "peugeot405", "file": "peugeot-405.glb", "len": 4.408, "paint": "1994_405_Body", "drop": "1994_405_(Collision|Shadow|ShadowCaster)", "tyre": "1994_405_Wheel"},
-{"id": "samand", "src": "ahmad-talkhabi/samand-3d/Samand.glb", "len": 4.502, "paint": "wire_006134113", "glass": "Glass", "tyre": "Material\\.0(03|10|12|15)|wire_177088026.*", "tris": 90000, "err": 0.004, "flip": 1, "smooth": 40, "lensNodes": "Object(22|36|13|479)", "recolor": {"Material.005": [0.42, 0.43, 0.45], "Material.011": [0.42, 0.43, 0.45], "Material.013": [0.42, 0.43, 0.45], "Material.016": [0.42, 0.43, 0.45]}, "maps": {"Material.007": "ahmad-talkhabi/samand-3d/textures/97c58bcb8ccd197468fdec2e27feedcb.png", "Material.008": "ahmad-talkhabi/samand-3d/textures/97c58bcb8ccd197468fdec2e27feedcb.png", "Material.006": "ahmad-talkhabi/samand-3d/textures/خطر-سمند-قدیم.png", "Material.009": "ahmad-talkhabi/samand-3d/textures/خطر-سمند-قدیم.png"}},
-{"id": "peugeot206", "file": "peugeot-206.glb", "len": 3.835, "paint": "body__prim.*|NO_BUMPERS__spec", "glass": "Matte__FF20A3FF.*", "tyre": "SIDEWALL.*|TREAD.*", "tris": 60000, "rearTail": "lights__spec|No_Lights__spec|Matte__FF828282__env_15_spec__001|vehiclelights.*|Matte__FFB50000.*"},
-{"id": "l90", "lodErr": 0.01, "file": "renault-logan.glb", "len": 4.25, "paint": "kuzov", "glass": "stTon", "tyre": "plast|metall|plast_0", "tris": 60000, "flip": 1, "rearTail": "material_7|fari"},
-{"id": "cielo", "file": "daewoo-nexia-cielo.glb", "len": 4.48, "paint": "Body", "tyre": "Wheel"},
-{"id": "duster", "file": "renault-duster.glb", "len": 4.315, "paint": "varnish", "glass": "glass", "tyre": "wheel_rubber", "chrome": "metal|chrome|mirror_.*", "tail": "brakelights_red", "head": "front_lamps"},
-{"id": "camry", "file": "toyota-camry.glb", "len": 4.815, "paint": "CAMRY", "glass": "vidrios", "tyre": "Mold-Tech.*", "tail": "CAMRY_luz2", "head": "CAMRY_luz"},
-{"id": "e30", "file": "bmw-m3-e30.glb", "len": 4.345, "paint": "BMW_E30_M3_PAINT", "glass": "BMW_E30_M3_WINDOWS", "tyre": "BMW_E30_M3_TIRE", "fixed": "Brembo.*", "tris": 60000, "rearTail": "BMW_E30_M3_TAILLIGHT_REFLECTOR"},
-{"id": "e34", "file": "bmw-e34.glb", "len": 4.72, "paint": "body_paint", "glass": "material", "tyre": "tire.*", "tris": 60000, "flip": 1, "drop": "tree.*"},
-{"id": "e90", "file": "bmw-320i.glb", "len": 4.52, "paint": "material_0", "glass": "glass", "tyre": "Material\\.001|Material\\.004|Material\\.008|velg", "drop": "Text__0"},
-{"id": "benz190", "file": "mercedes-benz-190e-evo.glb", "len": 4.543, "paint": "Car_body_color", "glass": "Car_Windows_All", "tyre": "Tyre", "chrome": "chrome", "fixed": "caliper", "tris": 65000, "rearTail": "Car_backlight_glass.*|intlighty|reflector"},
-{"id": "gclass", "file": "mercedes-gclass.glb", "len": 4.66, "paint": "Material.001", "glass": "Material.004", "tyre": "Material.007|Material.003|Material.006"},
-{"id": "amggt", "file": "mercedes-benz-amg-gt.glb", "len": 4.55, "paint": "Material.001", "tyre": "Material.023|Material.004|Material.012", "tris": 70000, "flip": 1, "yaw": -13},
-{"id": "x5", "file": "bmw-x5.glb", "len": 4.94, "paint": "Marina.*", "glass": "Windows", "drop": "edge_color.*", "tyre": ".*Tire", "tris": 90000, "err": 0.004, "smooth": 40},
-{"id": "megane", "file": "renault-megane.glb", "len": 4.498, "paint": "Body", "glass": "farcam|camarka|camon|14_-_Default", "tris": 70000, "rearTail": "camarka|Material_657.*"},
-{"id": "hilux", "file": "toyota-hilux.glb", "len": 5.26, "paint": "vpc_v1_006_carpaint_1", "glass": "vpc_v1_006_(03|13)", "drop": "edge_color.*", "smooth": 40, "err": 0.004, "tris": 80000, "tail": "vpc_v1_006_09"},
-{"id": "prius", "file": "toyota-prius.glb", "len": 4.46, "paint": "Color.002", "glass": "Windows.002|Glass0031Mtl", "flip": 1},
-{"id": "tucson", "file": "hyundai-tucson.glb", "len": 4.475, "paint": "varnish", "glass": "glass", "tail": "brakelights_red", "chrome": "chrome|metal|mirror.*"},
-{"id": "picanto", "file": "kia-picanto.glb", "len": 3.67, "paint": ".*Titanium_Grey", "glass": ".*_Windows", "tail": ".*BrakeLightsMain", "tris": 80000},
-{"id": "sportage", "file": "kia-sportage.glb", "len": 4.66, "paint": "material", "glass": "GLASSSS", "tris": 75000, "flip": 1},
-{"id": "x3", "file": "bmw-x3.glb", "len": 4.708, "paint": "Carro_Pintura", "glass": "Carro_Vidros|Carro_Vidros_1", "tail": "Carro_Vidros_Vermelhos", "chrome": "Carro_Cromado|Carro_Metal_Farol.*", "tris": 70000},
-{"id": "eclass", "file": "mercedes-benz-mersedes-e-class.glb", "len": 4.87, "paint": "Body_Color", "glass": "Translucent_Glass_Gray.*", "tail": "Taillight_Glass", "tris": 70000, "flip": 1},
-{"id": "gullwing", "file": "mercedes-300sl.glb", "len": 4.52, "paint": "main_color", "glass": "Material.004"},
-{"id": "porsche911", "file": "porsche-911.glb", "len": 4.29, "paint": "Material.001", "glass": "Material.014"},
-{"id": "q7", "file": "audi-q7.glb", "len": 5.05, "paint": "varnish", "glass": "glass", "tail": "brakelights_red", "head": "front_lamps", "chrome": "chrome|metal|mirror.*"},
-{"id": "a6", "file": "audi-a6.glb", "len": 4.94, "paint": "Metallic", "glass": "Translucent", "tris": 60000, "flip": 1},
-{"id": "aventador", "file": "lamborghini-aventador.glb", "len": 4.79, "paint": "Body", "glass": "Window_Glass", "tail": "Red_Lights", "tris": 75000, "err": 0.004},
-{"id": "r34", "file": "nissan-gt-r.glb", "len": 4.6, "paint": "Material.001", "glass": "Material.006"},
-{"id": "mustang", "file": "ford-mustang.glb", "len": 4.81, "paint": "carpaint", "glass": "tinted_glass", "tail": "rearlight", "tris": 75000, "err": 0.004},
-{"id": "challenger", "file": "dodge-challenger.glb", "len": 5.03, "paint": "Carosserie|Material.009", "glass": "Glace", "tail": "Light_RED"},
-{"id": "lexus", "file": "lexus-es.glb", "len": 4.975, "paint": "Meshpart1Mtl", "glass": "Window3Mtl|GlassRl1Mtl|Glass21Mtl", "tris": 70000},
-{"id": "lada", "file": "lada-2107.glb", "len": 4.145, "paint": "BaseColorCuzov", "glass": "steclo", "tail": "stopari", "tris": 60000, "flip": 1},
-{"id": "golf", "file": "vw-golf.glb", "len": 4.28, "paint": "Meshesuntitleduniqueid1500011Mtl", "glass": "Meshesuntitleduniqueid15000(81|21)Mtl", "flip": 1},
-{"id": "supra", "file": "toyota-supra-mk.glb", "len": 4.515, "paint": "TOYOTA_SUPRA_CAR_PAINT", "glass": "TOYOTA_SUPRA_WINDOWS.002", "drop": ".*SHADOW.*", "tris": 70000},
-{"id": "cullinan", "file": "rolls-royce-cullinan.glb", "len": 5.34, "paint": "material", "glass": "material_3"},
-{"id": "pride", "src": "ali12p8e-star/irancarsim2/models/pride.glb", "len": 3.935, "paint": "Pride_Body", "glass": "Pride_Windows|Pride_Windows_Double", "tyre": "Pride_Tire", "drop": "LAC_Veh_Plate", "dropNodes": ".*_Broken_.*", "recolor": {"Pride_Black": [0.022, 0.022, 0.024]}, "lensNodes": "Glass_Lights_F._Pride_Windows_0", "tris": 67000},
-{"id": "peugeot207", "src": "carsout/src/peugeot207.glb", "flip": 1, "len": 4.03, "paint": "paint", "glass": "vitr_blend|wind_blend", "drop": "plain", "tyre": "gomm", "lensFront": [0.9, 1.0], "tris": 80000},
-{"id": "pars", "lodErr": 0.01, "lodDrop": "MAT_(Engine_Bay|Interior|Dashboard|Decals|Radio_Screen)", "src": "0alirezaramezani0/kilometer-2/assets/vehicle/replacements/pars_tu5/pars_tu5.glb", "flip": 1, "len": 4.498, "paint": "MAT_Body_Paint", "glass": "MAT_Window_Glass", "tyre": "MAT_Tire_Rubber", "tris": 85000, "chrome": "MAT_Chrome_Trim"},
-{"id": "titan", "file": "mazda-titan-92.glb", "len": 4.69, "paint": "Main", "glass": "Glass", "tyre": "Rubber", "tail": "Red_light", "head": "Front_light|White_light", "tris": 23000},
-{"id": "sprinter", "file": "mercedes-benz-sprinter.glb", "len": 5.91, "paint": "Color_A01_1", "glass": "Color_A01|Color_F19|Color_000|Color_002|Color_B04|Material(\\.\\d+)?", "tail": "Color_A23|Color_A18", "head": "Translucent_Glass_Gray", "recolor": {"Color_A10": [0.03, 0.03, 0.032], "Color_A25": [0.5, 0.51, 0.53], "Color_A11": [0.5, 0.5, 0.52], "Color_007": [0.05, 0.05, 0.05], "FrontColor": [0.05, 0.05, 0.05], "Color_C12": [0.03, 0.03, 0.03], "material": [0.03, 0.03, 0.03]}, "tris": 50000},
-{"id": "cls500", "file": "mercedes-benz-cls.glb", "len": 4.913, "paint": "CLS500_body", "glass": "CLS500w219_black_glass3_int|etk800_glass", "tyre": "Scene_-_Root\\.002|CLS500_wheal_white|CLS500_wheelvolklogo", "fixed": "amdb11_caliper\\.002|amdb11_brake\\.002", "drop": "CLS500_placticc_red|licenseplate-52-11", "tail": "CLS500_tailglass", "tris": 75000},
-{"id": "m3e92", "file": "bmw-m3-e92.glb", "len": 4.615, "paint": "e92_paint", "glass": "e92_glass|e92_glass_int", "tyre": "Scene_-_Root\\.002|e92_wheel_05a", "fixed": "amdb11_caliper\\.002|amdb11_brake\\.002", "drop": "etk_engine_i6|etkc.*", "tail": "e92_signal_R_alt", "tris": 75000},
-{"id": "s500", "file": "mercedes-benz-mersedes-s-class.glb", "len": 5.096, "paint": "sw221_paint", "glass": "sw221_glass|sw221_glass_tint|sw221_tinted_glass", "tyre": "Scene_-_Root\\.002|sw221\\.001|sw221_wheel_05a|sw221_wheel_05a_b", "fixed": "amdb11_caliper\\.002|amdb11_brake\\.002", "tail": "sw221_redglass", "tris": 80000}
+ {
+  "id": "peugeot405",
+  "file": "peugeot-405.glb",
+  "len": 4.408,
+  "paint": "1994_405_Body",
+  "drop": "1994_405_(Collision|Shadow|ShadowCaster)",
+  "tyre": "1994_405_Wheel"
+ },
+ {
+  "id": "samand",
+  "src": "ahmad-talkhabi/samand-3d/Samand.glb",
+  "len": 4.502,
+  "paint": "wire_006134113",
+  "glass": "Glass",
+  "tyre": "Material\\.0(03|10|12|15)|wire_177088026.*",
+  "tris": 90000,
+  "err": 0.004,
+  "flip": 1,
+  "smooth": 40,
+  "lensNodes": "Object(22|36|13|479)",
+  "recolor": {
+   "Material.005": [
+    0.42,
+    0.43,
+    0.45
+   ],
+   "Material.011": [
+    0.42,
+    0.43,
+    0.45
+   ],
+   "Material.013": [
+    0.42,
+    0.43,
+    0.45
+   ],
+   "Material.016": [
+    0.42,
+    0.43,
+    0.45
+   ]
+  },
+  "maps": {
+   "Material.007": "ahmad-talkhabi/samand-3d/textures/97c58bcb8ccd197468fdec2e27feedcb.png",
+   "Material.008": "ahmad-talkhabi/samand-3d/textures/97c58bcb8ccd197468fdec2e27feedcb.png",
+   "Material.006": "ahmad-talkhabi/samand-3d/textures/خطر-سمند-قدیم.png",
+   "Material.009": "ahmad-talkhabi/samand-3d/textures/خطر-سمند-قدیم.png"
+  }
+ },
+ {
+  "id": "peugeot206",
+  "file": "peugeot-206.glb",
+  "len": 3.835,
+  "paint": "body__prim.*|NO_BUMPERS__spec",
+  "glass": "Matte__FF20A3FF.*",
+  "tyre": "SIDEWALL.*|TREAD.*",
+  "tris": 60000,
+  "rearTail": "lights__spec|No_Lights__spec|Matte__FF828282__env_15_spec__001|vehiclelights.*|Matte__FFB50000.*"
+ },
+ {
+  "id": "l90",
+  "lodErr": 0.01,
+  "file": "renault-logan.glb",
+  "len": 4.25,
+  "paint": "kuzov",
+  "glass": "stTon",
+  "tyre": "plast|metall|plast_0",
+  "tris": 60000,
+  "flip": 1,
+  "rearTail": "material_7|fari"
+ },
+ {
+  "id": "cielo",
+  "file": "daewoo-nexia-cielo.glb",
+  "len": 4.48,
+  "paint": "Body",
+  "tyre": "Wheel"
+ },
+ {
+  "id": "duster",
+  "file": "renault-duster.glb",
+  "len": 4.315,
+  "paint": "varnish",
+  "glass": "glass",
+  "tyre": "wheel_rubber",
+  "chrome": "metal|chrome|mirror_.*",
+  "tail": "brakelights_red",
+  "head": "front_lamps"
+ },
+ {
+  "id": "camry",
+  "file": "toyota-camry.glb",
+  "len": 4.815,
+  "paint": "CAMRY",
+  "glass": "vidrios",
+  "tyre": "Mold-Tech.*",
+  "tail": "CAMRY_luz2",
+  "head": "CAMRY_luz"
+ },
+ {
+  "id": "e30",
+  "file": "bmw-m3-e30.glb",
+  "len": 4.345,
+  "paint": "BMW_E30_M3_PAINT",
+  "glass": "BMW_E30_M3_WINDOWS",
+  "tyre": "BMW_E30_M3_TIRE",
+  "fixed": "Brembo.*",
+  "tris": 60000,
+  "rearTail": "BMW_E30_M3_TAILLIGHT_REFLECTOR"
+ },
+ {
+  "id": "e34",
+  "file": "bmw-e34.glb",
+  "len": 4.72,
+  "paint": "body_paint",
+  "glass": "material",
+  "tyre": "tire.*",
+  "tris": 60000,
+  "flip": 1,
+  "drop": "tree.*"
+ },
+ {
+  "id": "e90",
+  "file": "bmw-320i.glb",
+  "len": 4.52,
+  "paint": "material_0",
+  "glass": "glass",
+  "tyre": "Material\\.001|Material\\.004|Material\\.008|velg",
+  "drop": "Text__0"
+ },
+ {
+  "id": "benz190",
+  "file": "mercedes-benz-190e-evo.glb",
+  "len": 4.543,
+  "paint": "Car_body_color",
+  "glass": "Car_Windows_All",
+  "tyre": "Tyre",
+  "chrome": "chrome",
+  "fixed": "caliper",
+  "tris": 65000,
+  "rearTail": "Car_backlight_glass.*|intlighty|reflector"
+ },
+ {
+  "id": "gclass",
+  "file": "mercedes-gclass.glb",
+  "len": 4.66,
+  "paint": "Material.001",
+  "glass": "Material.004",
+  "tyre": "Material.007|Material.003|Material.006"
+ },
+ {
+  "id": "amggt",
+  "file": "mercedes-benz-amg-gt.glb",
+  "len": 4.55,
+  "paint": "Material.001",
+  "tyre": "Material.023|Material.004|Material.012",
+  "tris": 70000,
+  "flip": 1,
+  "yaw": -13
+ },
+ {
+  "id": "x5",
+  "file": "bmw-x5.glb",
+  "len": 4.94,
+  "paint": "Marina.*",
+  "glass": "Windows",
+  "drop": "edge_color.*",
+  "tyre": ".*Tire",
+  "tris": 90000,
+  "err": 0.004,
+  "smooth": 40
+ },
+ {
+  "id": "megane",
+  "file": "renault-megane.glb",
+  "len": 4.498,
+  "paint": "Body",
+  "glass": "farcam|camarka|camon|14_-_Default",
+  "tris": 70000,
+  "rearTail": "camarka|Material_657.*"
+ },
+ {
+  "id": "hilux",
+  "file": "toyota-hilux.glb",
+  "len": 5.26,
+  "paint": "vpc_v1_006_carpaint_1",
+  "glass": "vpc_v1_006_(03|13)",
+  "drop": "edge_color.*",
+  "smooth": 40,
+  "err": 0.004,
+  "tris": 80000,
+  "tail": "vpc_v1_006_09"
+ },
+ {
+  "id": "prius",
+  "file": "toyota-prius.glb",
+  "len": 4.46,
+  "paint": "Color.002",
+  "glass": "Windows.002|Glass0031Mtl",
+  "flip": 1
+ },
+ {
+  "id": "tucson",
+  "file": "hyundai-tucson.glb",
+  "len": 4.475,
+  "paint": "varnish",
+  "glass": "glass",
+  "tail": "brakelights_red",
+  "chrome": "chrome|metal|mirror.*"
+ },
+ {
+  "id": "picanto",
+  "file": "kia-picanto.glb",
+  "len": 3.67,
+  "paint": ".*Titanium_Grey",
+  "glass": ".*_Windows",
+  "tail": ".*BrakeLightsMain",
+  "tris": 80000
+ },
+ {
+  "id": "sportage",
+  "file": "kia-sportage.glb",
+  "len": 4.66,
+  "paint": "material",
+  "glass": "GLASSSS",
+  "tris": 75000,
+  "flip": 1
+ },
+ {
+  "id": "x3",
+  "file": "bmw-x3.glb",
+  "len": 4.708,
+  "paint": "Carro_Pintura",
+  "glass": "Carro_Vidros|Carro_Vidros_1",
+  "tail": "Carro_Vidros_Vermelhos",
+  "chrome": "Carro_Cromado|Carro_Metal_Farol.*",
+  "tris": 70000
+ },
+ {
+  "id": "eclass",
+  "file": "mercedes-benz-mersedes-e-class.glb",
+  "len": 4.87,
+  "paint": "Body_Color",
+  "glass": "Translucent_Glass_Gray.*",
+  "tail": "Taillight_Glass",
+  "tris": 70000,
+  "flip": 1
+ },
+ {
+  "id": "gullwing",
+  "file": "mercedes-300sl.glb",
+  "len": 4.52,
+  "paint": "main_color",
+  "glass": "Material.004"
+ },
+ {
+  "id": "porsche911",
+  "file": "porsche-911.glb",
+  "len": 4.29,
+  "paint": "Material.001",
+  "glass": "Material.014"
+ },
+ {
+  "id": "q7",
+  "file": "audi-q7.glb",
+  "len": 5.05,
+  "paint": "varnish",
+  "glass": "glass",
+  "tail": "brakelights_red",
+  "head": "front_lamps",
+  "chrome": "chrome|metal|mirror.*"
+ },
+ {
+  "id": "a6",
+  "file": "audi-a6.glb",
+  "len": 4.94,
+  "paint": "Metallic",
+  "glass": "Translucent",
+  "tris": 60000,
+  "flip": 1
+ },
+ {
+  "id": "aventador",
+  "file": "lamborghini-aventador.glb",
+  "len": 4.79,
+  "paint": "Body",
+  "glass": "Window_Glass",
+  "tail": "Red_Lights",
+  "tris": 75000,
+  "err": 0.004
+ },
+ {
+  "id": "r34",
+  "file": "nissan-gt-r.glb",
+  "len": 4.6,
+  "paint": "Material.001",
+  "glass": "Material.006"
+ },
+ {
+  "id": "mustang",
+  "file": "ford-mustang.glb",
+  "len": 4.81,
+  "paint": "carpaint",
+  "glass": "tinted_glass",
+  "tail": "rearlight",
+  "tris": 75000,
+  "err": 0.004
+ },
+ {
+  "id": "challenger",
+  "file": "dodge-challenger.glb",
+  "len": 5.03,
+  "paint": "Carosserie|Material.009",
+  "glass": "Glace",
+  "tail": "Light_RED"
+ },
+ {
+  "id": "lexus",
+  "file": "lexus-es.glb",
+  "len": 4.975,
+  "paint": "Meshpart1Mtl",
+  "glass": "Window3Mtl|GlassRl1Mtl|Glass21Mtl",
+  "tris": 70000
+ },
+ {
+  "id": "lada",
+  "file": "lada-2107.glb",
+  "len": 4.145,
+  "paint": "BaseColorCuzov",
+  "glass": "steclo",
+  "tail": "stopari",
+  "tris": 60000,
+  "flip": 1
+ },
+ {
+  "id": "golf",
+  "file": "vw-golf.glb",
+  "len": 4.28,
+  "paint": "Meshesuntitleduniqueid1500011Mtl",
+  "glass": "Meshesuntitleduniqueid15000(81|21)Mtl",
+  "flip": 1
+ },
+ {
+  "id": "supra",
+  "file": "toyota-supra-mk.glb",
+  "len": 4.515,
+  "paint": "TOYOTA_SUPRA_CAR_PAINT",
+  "glass": "TOYOTA_SUPRA_WINDOWS.002",
+  "drop": ".*SHADOW.*",
+  "tris": 70000
+ },
+ {
+  "id": "cullinan",
+  "file": "rolls-royce-cullinan.glb",
+  "len": 5.34,
+  "paint": "material",
+  "glass": "material_3"
+ },
+ {
+  "id": "pride",
+  "src": "ali12p8e-star/irancarsim2/models/pride.glb",
+  "len": 3.935,
+  "paint": "Pride_Body",
+  "glass": "Pride_Windows|Pride_Windows_Double",
+  "tyre": "Pride_Tire",
+  "drop": "LAC_Veh_Plate",
+  "dropNodes": ".*_Broken_.*",
+  "recolor": {
+   "Pride_Black": [
+    0.022,
+    0.022,
+    0.024
+   ]
+  },
+  "lensNodes": "Glass_Lights_F._Pride_Windows_0",
+  "tris": 67000
+ },
+ {
+  "id": "peugeot207",
+  "src": "carsout/src/peugeot207.glb",
+  "flip": 1,
+  "len": 4.03,
+  "paint": "paint",
+  "glass": "vitr_blend|wind_blend",
+  "drop": "plain",
+  "tyre": "gomm",
+  "lensFront": [
+   0.9,
+   1.0
+  ],
+  "tris": 80000
+ },
+ {
+  "id": "pars",
+  "lodErr": 0.01,
+  "lodDrop": "MAT_(Engine_Bay|Interior|Dashboard|Decals|Radio_Screen)",
+  "src": "0alirezaramezani0/kilometer-2/assets/vehicle/replacements/pars_tu5/pars_tu5.glb",
+  "flip": 1,
+  "len": 4.498,
+  "paint": "MAT_Body_Paint",
+  "glass": "MAT_Window_Glass",
+  "tyre": "MAT_Tire_Rubber",
+  "tris": 85000,
+  "chrome": "MAT_Chrome_Trim"
+ },
+ {
+  "id": "titan",
+  "file": "mazda-titan-92.glb",
+  "len": 4.69,
+  "paint": "Main",
+  "glass": "Glass",
+  "tyre": "Rubber",
+  "tail": "Red_light",
+  "head": "Front_light|White_light",
+  "tris": 23000
+ },
+ {
+  "id": "sprinter",
+  "file": "mercedes-benz-sprinter.glb",
+  "len": 5.91,
+  "paint": "Color_A01_1",
+  "glass": "Color_A01|Color_F19|Color_000|Color_002|Color_B04|Material(\\.\\d+)?",
+  "tail": "Color_A23|Color_A18",
+  "head": "Translucent_Glass_Gray",
+  "recolor": {
+   "Color_A10": [
+    0.03,
+    0.03,
+    0.032
+   ],
+   "Color_A25": [
+    0.5,
+    0.51,
+    0.53
+   ],
+   "Color_A11": [
+    0.5,
+    0.5,
+    0.52
+   ],
+   "Color_007": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "FrontColor": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "Color_C12": [
+    0.03,
+    0.03,
+    0.03
+   ],
+   "material": [
+    0.03,
+    0.03,
+    0.03
+   ]
+  },
+  "tris": 50000
+ },
+ {
+  "id": "cls500",
+  "file": "mercedes-benz-cls.glb",
+  "len": 4.913,
+  "paint": "CLS500_body",
+  "glass": "CLS500w219_black_glass3_int|etk800_glass",
+  "tyre": "Scene_-_Root\\.002|CLS500_wheal_white|CLS500_wheelvolklogo",
+  "fixed": "amdb11_caliper\\.002|amdb11_brake\\.002",
+  "drop": "CLS500_placticc_red|licenseplate-52-11",
+  "tail": "CLS500_tailglass",
+  "tris": 75000
+ },
+ {
+  "id": "m3e92",
+  "file": "bmw-m3-e92.glb",
+  "len": 4.615,
+  "paint": "e92_paint",
+  "glass": "e92_glass|e92_glass_int",
+  "tyre": "Scene_-_Root\\.002|e92_wheel_05a",
+  "fixed": "amdb11_caliper\\.002|amdb11_brake\\.002",
+  "drop": "etk_engine_i6|etkc.*",
+  "tail": "e92_signal_R_alt",
+  "tris": 75000
+ },
+ {
+  "id": "s500",
+  "file": "mercedes-benz-mersedes-s-class.glb",
+  "len": 5.096,
+  "paint": "sw221_paint",
+  "glass": "sw221_glass|sw221_glass_tint|sw221_tinted_glass",
+  "tyre": "Scene_-_Root\\.002|sw221\\.001|sw221_wheel_05a|sw221_wheel_05a_b",
+  "fixed": "amdb11_caliper\\.002|amdb11_brake\\.002",
+  "tail": "sw221_redglass",
+  "tris": 80000
+ },
+ {
+  "id": "p3008",
+  "file": "peugeot-3008.glb",
+  "len": 4.25,
+  "paint": "CarPaint_Flip1",
+  "glass": "Material\\.007|Material\\.012",
+  "yaw": -32,
+  "tris": 60000
+ },
+ {
+  "id": "elantra",
+  "file": "hyundai-elantra.glb",
+  "len": 4.675,
+  "paint": ".*Paint_Material1",
+  "glass": ".*Window_Material1",
+  "tail": "red_glass",
+  "drop": ".*(ManufacturerPlateA|EngineA)_Material1",
+  "fixed": ".*Callipers.*",
+  "tris": 75000
+ },
+ {
+  "id": "e39",
+  "flip": 1,
+  "file": "bmw-e39.glb",
+  "len": 4.784,
+  "paint": "body",
+  "glass": "glass|window",
+  "tail": "detail_glass_red|tail_light_lod0",
+  "tris": 70000
+ },
+ {
+  "id": "cruiser",
+  "file": "toyota-land-cruiser.glb",
+  "len": 4.95,
+  "paint": "body",
+  "glass": "windows|Material__1498",
+  "drop": "tinted_window|edge_color.*|material(_0)?",
+  "chrome": "Material__14(37|11|15)|Material__1399",
+  "tail": "Material__14(09|00|60)|Material__1567",
+  "tris": 75000,
+  "smooth": 40
+ },
+ {
+  "id": "rrsport",
+  "file": "land-rover-range-rover-sport.glb",
+  "len": 4.85,
+  "paint": "carPaint",
+  "glass": "rM_Glass_WindowFront_Low1|rM_Glass_WindowSurroundFront_Low1",
+  "tail": "rM_LightGlassNormal_Red_Low1",
+  "drop": "rM_Engine_Max1",
+  "tris": 70000
+ },
+ {
+  "id": "cayenne",
+  "file": "porsche-cayenne.glb",
+  "len": 4.942,
+  "paint": ".*2022Paint_Material",
+  "glass": ".*Window_Material",
+  "drop": ".*(ManufacturerPlateA|EngineA)_Material",
+  "fixed": ".*Callipers.*",
+  "tris": 75000
+ },
+ {
+  "id": "panamera",
+  "file": "porsche-panamera.glb",
+  "len": 5.049,
+  "paint": ".*2021Paint_Material",
+  "glass": ".*Window_Material",
+  "tail": "RED_GLASS",
+  "drop": ".*(ManufacturerPlateA|LicensePlateDefaultA|EngineA)_Material",
+  "fixed": ".*Callipers.*",
+  "tris": 75000
+ },
+ {
+  "id": "g63",
+  "file": "mercedes-benz-mersedes-g63.glb",
+  "len": 4.87,
+  "paint": "bodypaint",
+  "glass": "G-class_glass|G-class_glass_tint|IntWindows",
+  "tail": "G-class_taillight_1",
+  "drop": "trucks_mechanical|gavril_v8.*|vehicle_generic.*",
+  "tris": 85000
+ },
+ {
+  "id": "maybach",
+  "file": "mercedes-benz-mersedes-maybach.glb",
+  "len": 5.205,
+  "paint": "gls_paint\\.021",
+  "glass": "gls_glass_1\\.043|etk800_glass\\.002",
+  "drop": "gavril_v8.*|etk800\\.009",
+  "fixed": "amdb11_(caliper|brake)\\.001",
+  "tris": 85000
+ },
+ {
+  "id": "m4",
+  "file": "bmw-m4-f82.glb",
+  "len": 4.671,
+  "paint": "ARm4_main",
+  "glass": "ARm4_glass|ARm4_glass_tinted",
+  "drop": "etk_engine_i6|etkc|ARm4_common_engine",
+  "fixed": "amdb11_(caliper|brake)\\.002",
+  "tail": "ARm4_taillight_alt.001",
+  "tris": 85000
+ },
+ {
+  "id": "gtr",
+  "file": "nissan-skyline-gtr.glb",
+  "len": 4.78,
+  "paint": "r35_paint",
+  "glass": "r35_glass(\\.001)?",
+  "fixed": "amdb11_(caliper|brake)\\.002",
+  "tris": 85000
+ },
+ {
+  "id": "gt3",
+  "file": "porsche-911-gt3.glb",
+  "len": 4.557,
+  "paint": "EXT_Carpaint\\.004",
+  "glass": "EXT_Glass_Windows\\.001|INT_Windows\\.001",
+  "fixed": "Brake_Caliper\\.001",
+  "tris": 80000
+ },
+ {
+  "id": "f8",
+  "file": "ferrari-f8.glb",
+  "len": 4.611,
+  "paint": ".*2020Paint_Material",
+  "glass": ".*Window_Material",
+  "tail": "bodyRED_GLASS",
+  "drop": ".*ManufacturerPlateA_Material",
+  "fixed": ".*Calliper.*",
+  "tris": 80000
+ },
+ {
+  "id": "chiron",
+  "flip": 1,
+  "file": "bugatti-chiron.glb",
+  "len": 4.544,
+  "paint": "Meshpart70Mtl|Color1Mtl",
+  "glass": "Meshpart150Mtl|Meshpart168Mtl|Meshpart220Mtl",
+  "drop": "Sombra1Mtl|Eje1Mtl|Meshpart203Mtl|Meshpart265Mtl",
+  "tris": 80000
+ }
 ]

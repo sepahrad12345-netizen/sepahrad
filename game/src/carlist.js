@@ -46,6 +46,21 @@ CARS.push(
   { id: 'm3e92', group: 'germ', name: 'BMW M3', color: '#12244a', plate: [.36, .58], credit: by('Black Snow', 'BMW M3 E92', 'none-c35a14d811b042d792a6da69381f7f80') },
   { id: 'cls500', group: 'germ', name: 'Benz CLS500', color: '#0b0c0e', plate: [.4, .72], credit: by('Black Snow', 'Mercedes-Benz CLS', 'none-3b11611c6d06415b82b96495f5f249ce') },
   { id: 's500', group: 'germ', name: 'Benz S500', color: '#aeb2b5', plate: [.4, .72], credit: by('Black Snow', 'Mercedes-Benz S-Class', 'none-6b1c0ad55406406a8cf8177dc0a4f2b9') });
+CARS.push(
+  { id: 'p3008', group: 'suv', name: 'Peugeot 3008', color: '#7d1420', plate: [0.61, 0.9], credit: by("David_Holiday", "Peugeot 3008", '3e5e14fdb1f94f25a5b572caf518f55d') },
+  { id: 'elantra', group: 'city', name: 'Hyundai Elantra N', color: '#aeb2b5', plate: [0.42, 0.52], credit: by("Maroi Mister Let Me Think Official 3D Studio", "2021-2023 Hyundai Elantra N", '673a4a83715d411ba713c0c270cdf93f') },
+  { id: 'e39', group: 'germ', name: 'BMW E39 M5', color: '#33373b', plate: [0.45, 0.72], credit: by("Black Snow", "BMW E39 Free", 'none-531a5a93da5d493d9918eb36f011c20d') },
+  { id: 'cruiser', group: 'suv', name: 'Toyota Land Cruiser', color: '#e9e9e4', plate: [0.67, 0.91], credit: by("David_Holiday", "Toyota Land Cruiser J200 2017", '374e85a6e18743429f6d9c0e7bbffb3c') },
+  { id: 'rrsport', group: 'suv', name: 'Range Rover Sport', color: '#0b0c0e', plate: [0.55, 1.02], credit: by("Mona x Supercars", "Land Rover Range Rover Sport SVR", '5462d65acb0e4dca8c20da82360261db') },
+  { id: 'cayenne', group: 'suv', name: 'Porsche Cayenne', color: '#33373b', plate: [0.52, 0.62], credit: by("Ddiaz Design", "2022 Porsche Cayenne Turbo GT", '74fbea5a4dfc4197839fdd2bf654369a') },
+  { id: 'panamera', group: 'germ', name: 'Porsche Panamera', color: '#12244a', plate: [0.36, 0.68], credit: by("Ddiaz Design", "2021 Porsche Panamera Turbo S Sport Turismo", 'f2269fdf74f64257a3a9b0872eb9b2d8') },
+  { id: 'g63', group: 'suv', name: 'Benz G63 AMG', color: '#0b0c0e', plate: [0.62, 0.61], credit: by("Black Snow", "Mersedes-Benz G63 AMG", 'none-e5e2a1d2238048a1a494b3df983c16bb') },
+  { id: 'maybach', group: 'suv', name: 'Maybach GLS 600', color: '#0b0c0e', plate: [0.63, 0.95], credit: by("Black Snow", "Mersedes- Benz Maybach GLS 600", 'none-34c4687ba8204efaa7551afea9f5689f') },
+  { id: 'm4', group: 'germ', name: 'BMW M4', color: '#e9e9e4', plate: [0.51, 0.79], credit: by("Black Snow", "BMW M4 f82", 'none-8e87379f40fd40dcac0a751e22c1a188') },
+  { id: 'gtr', group: 'sport', name: 'Nissan GT-R R35', color: '#aeb2b5', plate: [0, 0.58], credit: by("Black Snow", "Nissan Skyline GTR r35", 'none-7b142ea3376e4811a326256c59bbc7a2') },
+  { id: 'gt3', group: 'sport', name: 'Porsche 911 GT3 RS', color: '#c2451d', plate: [0.57, 0.64], credit: by("ChevroletSS", "Porsche 911 GT3", 'none-78d5c47ab2554c2592b7e499179a0792') },
+  { id: 'f8', group: 'sport', name: 'Ferrari F8 Tributo', color: '#a01218', plate: [0, 0.55], credit: by("Ddiaz Design", "2020 Ferrari F8 Tributo", '8a86c4d634f64f8b8ee836bc93fa6ac8') },
+  { id: 'chiron', group: 'sport', name: 'Bugatti Chiron', color: '#12244a', plate: [0, 0.6], credit: by("DisneyCars", "2023 Bugatti Chiron Profilee", '6da5092ee455446cb050e4c6b4a3ac05') });
 export const WORKS = [
   { id: 'bus', group: 'work', name: 'Otoboos Shahri', color: '#1d6b57', plate: [.55, .72], seat: [.62, .54, 4.0], base: 5.9, credit: { author: 'Negin Shahr', title: 'City bus' } },
   { id: 'titan', group: 'work', name: 'Vanet Bari', color: '#e9e9e4', plate: [.45, .62], seat: [.38, .42, 1.18], credit: by('kekis69', 'Mazda Titan 92 Lowpoly', 'mazda-titan-92-lowpoly-d1496fb911e749f89f07ec1e9e7e2445') },
