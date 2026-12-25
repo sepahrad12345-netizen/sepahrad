@@ -1,5 +1,5 @@
 // رادیوی ماشین: چهار ایستگاه که خود بازی می‌سازدشان؛ هیچ آهنگ آماده‌ای در کار نیست
-export const STATIONS = [['off', 'Khamoosh'], ['house', 'Negin FM'], ['lofi', 'Shabgard'], ['wave', 'Bozorgrah 80'], ['shur', 'Dasht-e Shoor']];
+export const STATIONS = [['off', 'Khamoosh'], ['house', '021 FM'], ['lofi', 'Shabgard'], ['wave', 'Bozorgrah 80'], ['shur', 'Dasht-e Shoor']];
 const hz = n => 440 * 2 ** ((n - 69) / 12), CH = { house: [[45, 57, 60, 64, 67], [41, 57, 60, 65, 69], [48, 55, 60, 64, 67], [43, 55, 59, 62, 67]], lofi: [[38, 57, 60, 64, 65], [43, 55, 59, 62, 65], [36, 55, 59, 62, 64], [33, 55, 57, 60, 64]], wave: [[33, 57, 60, 64], [29, 53, 57, 60], [36, 55, 60, 64], [31, 55, 59, 62]] }, BPM = { house: 122, lofi: 76, wave: 102, shur: 92 };
 const SH = [62, 63.5, 65, 67, 69, 70, 72, 74]; // گام شور با ربع‌پرده
 export function makeRadio() {

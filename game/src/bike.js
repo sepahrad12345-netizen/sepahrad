@@ -1,4 +1,4 @@
-// دوچرخه‌ی کرایه‌ای «Negin Bike»؛ مدل دست‌ساز بازی، جلو به سمت z+
+// دوچرخه‌ی کرایه‌ای «021 Bike»؛ مدل دست‌ساز بازی، جلو به سمت z+
 import * as T from 'three';
 import { Geo } from './geo.js';
 export const BIKE = { id: 'bike', group: 'bike', name: 'Docharkhe', bike: 1, color: '#0f6d58', seat: [0, .455, -.3], credit: { author: 'Iran 021', title: 'City bike' } };
