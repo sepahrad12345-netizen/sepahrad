@@ -39,7 +39,7 @@ export const svg = (n, s = 24) => `<svg viewBox="0 0 24 24" width="${s}" height=
 export const icons = (r = document) => r.querySelectorAll('[data-i]').forEach(e => { if (!e.dataset.done) { e.insertAdjacentHTML('afterbegin', svg(e.dataset.i, e.dataset.s || 24)); e.dataset.done = 1; } });
 
 // ───── تنظیمات، جدا از پیشرفت بازی ─────
-const SK = 'neginshahr_set'; export const SET = { name: '', gfx: 'auto', sound: 1, clock: 'cycle', sens: 1, fps: 0 };
+const SK = 'neginshahr_set'; export const SET = { name: '', gfx: 'auto', sound: 1, clock: 'cycle', sens: 1, fps: 0, ctl: 0 };
 try { Object.assign(SET, JSON.parse(localStorage.getItem(SK) || '{}')); } catch { /* ذخیره بسته است */ }
 export const saveSet = () => { try { localStorage.setItem(SK, JSON.stringify(SET)); } catch { /* بدون ذخیره */ } };
 export const myName = () => SET.name || 'Shahrvand';

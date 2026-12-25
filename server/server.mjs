@@ -17,7 +17,7 @@ setInterval(() => { Q.old.run(now() - 30 * 864e5); Q.trim.run(now() - 60 * 864e5
 
 // ───── قیمت‌ها از خود بازی خوانده می‌شوند تا دو نسخه نشوند ─────
 const src = f => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8'), PRICE = Object.fromEntries([...src('rp.js').match(/PRICE = \{([^}]*)\}/)[1].matchAll(/(\w+): ([\d.]+)/g)].map(m => [m[1], m[2] * 1e6])), BIZ = Object.fromEntries([...src('life.js').matchAll(/\['(\w+)', '[^']+', ([\de.]+), ([\de.]+)\]/g)].map(m => [m[1], +m[3]]));
-const CASH0 = 5e5, FILL = 4e5, FULL = 12e6, COIN = 42e4, CSWING = 13e4; // سقف درآمد: ۴۰۰ هزار در دقیقه، تا ۱۲ میلیون جمع می‌شود
+const CASH0 = 5e5, FILL = 5e5, FULL = 16e6, COIN = 42e4, CSWING = 13e4; // سقف درآمد: ۵۰۰ هزار در دقیقه، تا ۱۶ میلیون جمع می‌شود
 const good = s => s && typeof s === 'object' && !Array.isArray(s) && int(Math.round(s.money), 0, 1e12) && int(Math.round(s.bank || 0), 0, 1e12) && int(s.lv, 1, 1000) && (s.cars === undefined || s.cars && typeof s.cars === 'object') && (s.coin === undefined || int(s.coin, 0, 1e6));
 const worth = s => s.money + (s.hold || 0) + (s.bank || 0) + (s.coin || 0) * COIN + Object.keys(s.cars || {}).reduce((a, k) => a + (Object.hasOwn(PRICE, k) ? PRICE[k] : 0), 0), START = { money: CASH0, bank: 0, lv: 1 };
 export function check(a, s, t = now()) { // پولی که از جای مجاز نیامده کم می‌شود
@@ -70,7 +70,7 @@ const socks = new Map(); let sent = 0; web.on('connection', s => { socks.set(s, 
 web.headersTimeout = 15e3; web.requestTimeout = 3e4;
 
 // ───── شهر زنده ─────
-const C = new Map(), byUser = u => { for (const c of C.values()) if (c.u === u) return c; return null; }, wss = new WebSocketServer({ noServer: true, maxPayload: 8192, perMessageDeflate: { threshold: 200, concurrencyLimit: 8, zlibDeflateOptions: { level: 4, memLevel: 7, windowBits: 13 }, serverMaxWindowBits: 13 } }); let num = 0; const TICK = 100, HEAR = 28;
+const C = new Map(), byUser = u => { for (const c of C.values()) if (c.u === u) return c; return null; }, wss = new WebSocketServer({ noServer: true, maxPayload: 8192, perMessageDeflate: { threshold: 200, concurrencyLimit: 8, zlibDeflateOptions: { level: 4, memLevel: 7, windowBits: 13 }, serverMaxWindowBits: 13 } }); let num = 0; const TICK = 100, HEAR = 32;
 web.on('upgrade', (q, s, h) => { let ok = q.url.split('?')[0] === '/ws' && rate('ws' + ipOf(q), 400, 6e4); try { ok &&= !q.headers.origin || new URL(q.headers.origin).host === q.headers.host; } catch { ok = false; } if (!ok) { s.write('HTTP/1.1 403 Forbidden\r\n\r\n'); return s.destroy(); } wss.handleUpgrade(q, s, h, w => join(w)); });
 function join(ws) {
   let c = null; const dead = setTimeout(() => c || ws.close(4000), 8000); ws.on('error', () => {}); ws.alive = 1; ws.on('pong', () => { ws.alive = 1; });

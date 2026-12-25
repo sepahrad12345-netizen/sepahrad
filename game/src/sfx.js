@@ -7,6 +7,7 @@ export function makeSfx(getAc, on) {
   const F = {}, bank = n => { const a = getAc(); if (!a) return Promise.reject(0); const q = F[n] ||= {}; return q.p ||= fetch(new URL(`../assets/sfx/${n}.mp3`, import.meta.url)).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => a.decodeAudioData(b)).then(b => q.b = b).catch(e => { setTimeout(() => { q.p = null; }, 6000); throw e; }); }, have = n => { if (F[n]?.b) return F[n].b; bank(n).catch(() => { }); return null; };
   const V = { st0: .42, st2: .4, st3: .42, metal: .95, crashbig: 1.1, glass: .7, open: .55, close: .65, carstart: .6, crank: .6, shot: 1.5, thunder: .9, splash: .7, whoosh: .5, pop: .8, bell: .5, ring: .55, tone: .3, dry: .6 }, was = {};
   const api = {
+    duck(v) { if (out && out.dk !== v) { out.dk = v; out.gain.setTargetAtTime(.9 * v, out.context.currentTime, .12); } },
     bank, warm() { if (ac()) { have('fx'); have('city'); } },
     play(n, vol = 1, delay = 0) {
       const a = ac(), L = FOLEY[n]; if (!a || !L || vol < .02) return; bus(a); const wav = have('fx'); if (!wav) return; let i = Math.random() * L.length | 0; if (L.length > 1 && i === was[n]) i = (i + 1) % L.length; was[n] = i;

@@ -65,6 +65,12 @@ export function makeDebris(sc, W, snd) {
     G.position.set(o.x + c * pv[0] + s * pv[2], o.y + pv[1], o.z - s * pv[0] + c * pv[2]); G.rotation.set(0, o.h, 0); D.piece(G, o.vx * .55 + c * lv[0] + s * lv[2], lv[1], o.vz * .55 - s * lv[0] + c * lv[2], (R() - .5) * 5, (R() - .5) * 5, h0); P.at(-1).up = up; };
   return D;
 }
+// دود کاپوت ماشینِ خراب؛ چند پف که دوباره استفاده می‌شوند
+export function makeSmoke(sc) {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const map = new T.CanvasTexture(c), S = []; let k = 0;
+  return { puff(X, Y, Z, big = 1) { let s = S[k]; if (!s) { s = S[k] = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, depthWrite: false, color: 0x5d5f62 })); s.frustumCulled = true; } k = (k + 1) % 16; s.t = 0; s.b = big; s.vx = (Math.random() - .5) * .5; s.vz = (Math.random() - .5) * .5; s.position.set(X, Y, Z); s.material.rotation = Math.random() * 6; sc.add(s); s.visible = true; },
+    update(dt) { for (const s of S) { if (!s.visible) continue; s.t += dt / 1.9; if (s.t >= 1) { s.visible = false; s.removeFromParent(); continue; } s.position.x += s.vx * dt; s.position.z += s.vz * dt; s.position.y += (1.15 - .5 * s.t) * dt; s.scale.setScalar((.35 + 1.5 * s.t) * s.b); s.material.opacity = .62 * Math.min(1, s.t * 8) * (1 - s.t); } } };
+}
 export const dmg = o => o.bike || o.c.bike ? null : o.dmg ||= new Damage(o);
 // ضربه‌ی دنیا به ماشین: نقطه و جهت را به فضای ماشین می‌برد و نتیجه را روی زمین می‌ریزد
 export function strike(o, wx, wz, nx, nz, V, D, snd, dist) {

@@ -3,7 +3,7 @@ import * as T from 'three';
 import { Geo } from './geo.js';
 import { lerp } from './util.js';
 // وسایل: نام، قیمت، دسته، جا (f کف، w دیوار، c سقف، r فرش)
-const F = (n, p, k, at = 'f', y = 0) => ({ n, p: Math.round(p * .3 / 5e3) * 5e3, k, at, y });
+const F = (n, p, k, at = 'f', y = 0) => ({ n, p: Math.round(p * .6 / 5e3) * 5e3, k, at, y });
 export const FURN = {
   sofa1: F('Mobl charm-e meshki', 320e3, 0), sofa2: F('Mobl kerem 3 nafare', 380e3, 0), sofa3: F('Mobl chester zereshki', 900e3, 0), sofa4: F('Mobl L khakestari', 850e3, 0), arm1: F('Sandali gardan narenji', 160e3, 0), arm2: F('Mobl tak nafare classic', 240e3, 0), arm3: F('Sandali gardan doodi', 170e3, 0), pouf: F('Puff', 50e3, 0),
   bed1: F('Takht choobi roshan', 250e3, 1), bed2: F('Takht parchei toosi', 360e3, 1), bed3: F('Takht choob gerdoo', 620e3, 1), bed4: F('Takht gerd', 1.1e6, 1), bed5: F('Takht sayeban dar', 1.6e6, 1), side1: F('Patakhti sefid', 70e3, 1), side2: F('Patakhti gerdoo', 90e3, 1), ward1: F('Komod keshoyi', 420e3, 1), ward2: F('Komod shiar dar', 380e3, 1), ward3: F('Komod sabz classic', 340e3, 1), chest1: F('Deraver sefid', 260e3, 1), desk2: F('Miz arayesh ayne dar', 480e3, 1),
@@ -51,7 +51,7 @@ const PLAN = {
 };
 const sw = (s, m) => Object.entries(m).reduce((q, [a, b]) => q.replace(new RegExp('\\b' + a + '\\b', 'g'), b), s);
 // هر خانه: شناسه، نام، قیمت، محله، نقشه، آینه، ظاهر
-const H = (id, name, price, plan, o) => ({ id, name, price, plan, ...o });
+const H = (id, name, price, plan, o) => ({ id, name, price: price * 2, plan, ...o });
 export const HOMES = [
   H('h1', 'Soite Naz', 2.5e6, 'A', { blk: '3,7', x: .13, set: 6, look: 'cottage', ext: ['hPlast', 0xf1e6d2], acc: 0x8c4a32, wall: 0xf4eee2, floor: ['parquet', 0xd6d2d2], mark: 0xb0713f }),
   H('h2', 'Khane Golnar', 3.5e6, 'B', { blk: '3,7', x: .37, set: 6, look: 'cottage', m: -1, ext: ['hWhite', 0xffffff], acc: 0x3d5a4c, wall: 0xf3f0e8, floor: ['parquet', 0xf2f0f6], fur: { bed2: 'bed1', kit2: 'kit1', rug1: 'rug4', ward1: 'ward3', side2: 'side1' }, mark: 0x7d9a72 }),

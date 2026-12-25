@@ -4,7 +4,7 @@ import { fa } from './util.js';
 import { list, log, shut } from './ui.js';
 import { isVip, BOSSKEY } from './account.js';
 const enc = new TextEncoder(), b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), EC = { name: 'ECDSA', namedCurve: 'P-256' }, SG = { name: 'ECDSA', hash: 'SHA-256' }, KK = 'neginshahr_copkey', RK = 'neginshahr_copout', get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ذخیره بسته است */ } };
-const RANK = ['', 'Sarbaz', 'Afsar', 'Farmande'], COPLV = 10, NEAR = 4, FINE = [20e3, 50e3, 100e3, 250e3, 500e3], WHY = ['Ranandegi khatarnak', 'Dargiri va dava', 'Tirandazi', 'Serghat-e mashin', 'Bi ehterami be police'], int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+const RANK = ['', 'Sarbaz', 'Afsar', 'Farmande'], COPLV = 10, NEAR = 4, FINE = [40e3, 100e3, 200e3, 500e3, 1e6], WHY = ['Ranandegi khatarnak', 'Dargiri va dava', 'Tirandazi', 'Serghat-e mashin', 'Bi ehterami be police'], int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return fa((s / 60 | 0) + ':' + String(s % 60).padStart(2, '0')); };
 export function makeCops(X) {
   const { P, W } = X, N = () => X.net(), J = () => X.JB(), S = () => J().S, tm = n => J().toman(n), say = X.say, err = t => { log(t, 'err', 'Khata:'); X.blip(0); }, D = o => Math.hypot(o.x - P.x, o.z - P.z);
@@ -40,7 +40,7 @@ export function makeCops(X) {
   function lock(min, why, by) { const s = S(); if (J().job) J().end(); s.cuff = 0; s.want = 0; s.jail = { t: Date.now() + min * 6e4, m: min, w: why, c: Math.random() * (W.cells?.length || 1) | 0 }; J().save(); cellIn(); X.snd('gate'); X.card('Oftadi zendan', `${fa(min)} daghighe`); log(`${by} zendaniat kard. Dalil: ${why}. Ba vasighe zoodtar azad mishi.`, 'err', 'Police:'); }
   const cell = () => W.cells?.[S().jail?.c || 0] || W.cells?.[0], cellIn = () => { const c = cell(); if (c) X.warp(c[0], c[1]); };
   function free(t) { const s = S(); s.jail = null; J().save(); X.snd('gate'); const o = W.jailOut; if (o) X.warp(o[0], o[1]); X.card('Azad shodi', t); }
-  const bail = () => Math.max(1, Math.ceil((S().jail.t - Date.now()) / 6e4)) * 100e3;
+  const bail = () => Math.max(1, Math.ceil((S().jail.t - Date.now()) / 6e4)) * 200e3;
   // ───── شیفت ─────
   async function begin(back) {
     const c = mine(); if (!c) return apply(); if (wanted() || jailed()) return err('Alan khodet taht-e taghibi.'); if (J().job) return err('Aval kar-e feli ro tamoom kon.'); if (!N().online) return err('Baraye shift-e police bayad online bashi.'); shut();

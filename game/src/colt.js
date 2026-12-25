@@ -3,7 +3,7 @@ import * as T from 'three';
 import { Geo } from './geo.js';
 import { fa, clamp, damp, dampAng } from './util.js';
 import { list, log, shut } from './ui.js';
-export const GUNLV = 60, MAG = 7; const PRICE = 6e6, BOX = 250e3, BOXN = 21, RANGE = 75, GAP = .26, RELOAD = 1.5, HURT = [24, 55];
+export const GUNLV = 60, MAG = 7; const PRICE = 12e6, BOX = 500e3, BOXN = 21, RANGE = 75, GAP = .26, RELOAD = 1.5, HURT = [24, 55];
 let mats, made; const M = () => mats ||= { s: new T.MeshStandardMaterial({ vertexColors: true, metalness: .72, roughness: .34 }), w: new T.MeshStandardMaterial({ vertexColors: true, roughness: .55 }) };
 // مدل: لوله رو به ‎+z، دسته رو به پایین؛ متر واقعی
 function build() {

@@ -3,7 +3,7 @@ import { makeEngine, profOf, redOf, idleOf } from './engine.js';
 import { clamp, damp, smooth } from './util.js';
 const TOP = { city: 46, germ: 62, suv: 52, sport: 80, work: 32 }, GR = [.17, .3, .45, .62, .81, 1.02];
 export function makeMotor(X) { // X: { P, cars, SFX, ac, yaw, host, slim, gas }
-  const { P, cars, SFX } = X; let E = null, own = null, oth = [], last = null; const bus = a => { const c = a.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 3; c.connect(a.destination); return c; };
+  const { P, cars, SFX } = X; let E = null, own = null, oth = [], last = null; const bus = a => { const c = a.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 3; dk = a.createGain(); c.connect(dk).connect(a.destination); return c; }; let dk = null, dv = 1; const duck = v => { if (dk && dv !== v) { dv = v; dk.gain.setTargetAtTime(v, dk.context.currentTime, .12); } };
   const up = () => { const a = X.ac(); if (!a) return null; if (!E) { E = makeEngine(a, bus(a), () => SFX.bank('engine'), (n, v, d) => SFX.play(n, v, d)); own = E.voice(); oth = Array.from({ length: X.slim ? 1 : 2 }, () => E.voice()); } return E; };
   // استارت: تا روشن نشود گاز کار نمی‌کند
   function start(o, dt) {
@@ -25,5 +25,5 @@ export function makeMotor(X) { // X: { P, cars, SFX, ac, yaw, host, slim, gas }
     for (const v of oth) { const o = v.o; if (!o) { v.run(dt, null, 900, 0, 0); continue; } const d = Math.hypot(o.x - P.x, o.z - P.z), a = Math.atan2(o.x - P.x, o.z - P.z) - X.yaw(), [id, rpm, ld] = o.c.moto ? bike(o, dt, acc(o, dt)) : car(o, dt, acc(o, dt)); v.run(dt, id, rpm, ld, .6 / (1 + d * d * .012), -Math.sin(a) * Math.min(1, d / 8)); }
   }
   const acc = (o, dt) => { const a = (Math.abs(o.vf) - (o.av0 ?? Math.abs(o.vf))) / Math.max(dt, .004); o.av0 = Math.abs(o.vf); return o.ag = damp(o.ag || 0, clamp(a * .28 + .12, 0, 1), 5, dt); };
-  return { start, update };
+  return { start, update, duck };
 }

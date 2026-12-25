@@ -2,7 +2,7 @@
 import { fa } from './util.js';
 import { log } from './ui.js';
 import { parkAt } from './jobs2.js';
-const D = (a, b, c, d) => Math.hypot(a - c, b - d), OK = ['peugeot405', 'pars'], LVP = 50, int = v => Number.isInteger(v) && v > 0 && v < 2e9, FINE = 250e3, pick = a => a[Math.random() * a.length | 0];
+const D = (a, b, c, d) => Math.hypot(a - c, b - d), OK = ['peugeot405', 'pars'], LVP = 50, int = v => Number.isInteger(v) && v > 0 && v < 2e9, FINE = 500e3, pick = a => a[Math.random() * a.length | 0];
 export function makeSmug(X) {
   const { P, W, cars } = X, JB = () => X.JB(), N = () => X.net(), S = () => JB().S; let load = 0, hunt = null, bust = null, seq = Date.now() % 1e9 | 0, warned = '', tick = 0; const done = new Set(), told = new Map(), jail = new Map();
   const modded = m => !!m && Object.entries(m).some(([k, v]) => k !== 'v' && !!v && (!Array.isArray(v) || v.length));

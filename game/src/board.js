@@ -2,12 +2,12 @@
 import * as T from 'three';
 import { clamp, lerp, smooth } from './util.js';
 import { spin, reach } from './gait.js';
-import { SEATS } from './seats.js';
+import { SEATS, place } from './seats.js';
 import { doorsOf } from './doors.js';
 const v = new T.Vector3(), w = new T.Vector3(), q = new T.Quaternion(), UP = new T.Vector3(0, 1, 0);
 // جای ایستادن کنار در، در فضای ماشین
 export function stand(o, seat, side) {
-  if (o.bike) return { s: side || 1, x: (side || 1) * .62, z: seat && o.bike.seat2 ? o.bike.seat2.position.z - .1 : -.28 }; const D = doorsOf(o), S = SEATS[o.c.id]; if (!D) { const s = side || (seat === 0 || seat === 2 ? 1 : -1); return { s, x: s * (o.W / 2 + .45), z: (S?.[2] ?? 0) - (seat > 1 ? .84 : 0) }; }
+  if (o.bike) return { s: side || 1, x: (side || 1) * .62, z: seat && o.bike.seat2 ? o.bike.seat2.position.z - .1 : -.28 }; const D = doorsOf(o), S = SEATS[o.c.id]; if (!D) { const s = side || (seat === 0 || seat === 2 ? 1 : -1); return { s, x: s * (o.W / 2 + .45), z: place(o.c.id, seat)?.[2] ?? (seat > 1 ? -.84 : 0) }; }
   const r = D.door(seat, side); return { s: r.s, r, x: r.s * (r.hw + (r.k === 'u' ? .62 : .46)), z: r.k === 'p' ? (r.z0 + r.z1) / 2 : r.k === 'c' ? r.hz + .1 : r.hz - .2 };
 }
 export const toWorld = (o, a) => { const s = Math.sin(o.h), c = Math.cos(o.h); return [o.x + c * a.x + s * a.z, o.z - s * a.x + c * a.z]; };
