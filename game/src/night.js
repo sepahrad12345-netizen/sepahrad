@@ -6,7 +6,7 @@ import { lampOf, hasLamp, lens } from './lamps.js';
 import { G as FU } from './fast.js';
 const C = (a, b, t, o) => o.set(a).lerp(tmp.set(b), t), tmp = new T.Color();
 export const nightOf = h => h < 12 ? 1 - smooth(4.8, 6.6, h) : smooth(18.4, 20.2, h);
-export const duskOf = h => Math.max(0, 1 - Math.abs(h - 19) / 1.5, 1 - Math.abs(h - 5.9) / 1.2);
+export const duskOf = h => Math.max(smooth(16.9, 18.4, h) * (1 - smooth(19.2, 20.4, h)), smooth(4.6, 5.8, h) * (1 - smooth(6.3, 7.6, h)));
 const HL = [1, .94, .82], R0 = f => f < .25; export const NU = { n: { value: 0 }, d: { value: 0 }, w: { value: 0 }, c: { value: new T.Color() } };
 export function makeNight({ sc, W, M, sun, env, low }) { const st0 = {};
   const hemi = new T.HemisphereLight(0x8fa3d6, 0x4b4a55, 0); sc.add(hemi);
@@ -34,8 +34,8 @@ export function makeNight({ sc, W, M, sun, env, low }) { const st0 = {};
   st.update = (dt, h, cam, P, cars, lights) => {
     const N = nightOf(h), D = duskOf(h), p = cam.position; st.n = N; NU.n.value = N; NU.d.value = D; const in_ = W.halls?.find(a => P.x > a[0] && P.x < a[2] && P.z > a[1] && P.z < a[3]); st.hall = in_ || null; { const c = cam.position, h = in_ && c.x > in_[0] && c.x < in_[2] && c.z > in_[1] && c.z < in_[3] ? in_ : null; if (W.hall !== h) { W.hall = h; W.refill?.(); } } ins = damp(ins, in_ ? 1 : 0, 5, dt);
     const half = N < .5; if (sc.environment !== (half ? env.day : env.night)) sc.environment = half ? env.day : env.night; sc.environmentIntensity = half ? lerp(1.15, .22, N * 2) : lerp(.75, 1, N * 2 - 1);
-    C(0xb7c6d6, 0x151a2d, N, sc.fog.color); if (D) sc.fog.color.lerp(tmp.set(0x9a6a72), D * .45); sc.fog.density = lerp(.0004, .00075, N);
-    C(0xfff0da, 0xb4beff, N, sun.color); if (D) sun.color.lerp(tmp.set(0xff9a5a), D * (1 - N) * .8); sun.intensity = lerp(3.4, 1.0, smooth(0, .85, N)); hemi.intensity = N * lerp(1.7, .5, ins);
+    C(0xb7c6d6, 0x151a2d, N, sc.fog.color); if (D) sc.fog.color.lerp(tmp.set(0xb06a58), D * .6 * (1 - N * .6)); sc.environmentIntensity *= 1 - .38 * D * (1 - N); sc.fog.density = lerp(.0004, .00075, N);
+    C(0xfff0da, 0xb4beff, N, sun.color); if (D) sun.color.lerp(tmp.set(0xff7a36), D * (1 - N) * .85); sun.intensity = lerp(3.4, 1.0, smooth(0, .85, N)) * (1 - .18 * D * (1 - N)); hemi.intensity = N * lerp(1.7, .5, ins);
     for (const a of inner) a.m.emissiveIntensity = a.e + N * .42; for (const m of goods) m.emissiveIntensity = N * lerp(.07, .34, ins); if (M.garland) M.garland.color.setScalar(.45 + N * .75); if (M.lampPanel) M.lampPanel.color.set(0xfff6e6).multiplyScalar(1 + N * .5);
     nt -= dt; if (nt < 0) { nt = .4; if (lps.length !== W.lampPos.length) lps = W.lampPos.map(l => [0, l]); near.length = 0; for (const a of lps) { const l = a[1], x = l[0] - p.x, z = l[2] - p.z; if (x < 330 && x > -330 && z < 330 && z > -330 && (a[0] = Math.sqrt(x * x + z * z)) < 330) near.push(a); } near.sort((a, b) => a[0] - b[0]); if (near.length > 170) near.length = 170; }
     n = 0; let a = 0, b = 0; sn = 0; wet = in_ ? 0 : FU.uWet.value; if (Math.abs(FU.uWet.value - wetWas) > .01) { wetWas = FU.uWet.value; for (const o of damp_) { o.m.roughness = lerp(o.r, .34, wetWas); o.m.color.copy(o.c).multiplyScalar(1 - .4 * wetWas); } } eye = p; const g0 = P.y;

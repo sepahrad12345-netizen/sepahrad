@@ -31,7 +31,11 @@ ${NIGHT}
 void main(){vec3 d=normalize(p);float u=atan(d.z,d.x)-atan(s.z,s.x);u=u/6.2831853+.5947;float v=acos(clamp(d.y,-1.,1.))/3.14159265;v=min(v,.499);
 vec3 c=textureLod(map,vec2(u,v*1024./528.),0.).rgb*2.2;
 float a=max(dot(d,s),0.);c+=vec3(1.,.93,.82)*(pow(a,1800.)*(env>.5?70.:9.)+pow(a,90.)*.35);
-c=mix(c,env>.5?vec3(.30,.29,.27):vec3(.62,.70,.78),smoothstep(.0,env>.5?-.02:-.004,d.y));if(dd>.001){float hz=exp(-max(d.y,0.)*5.),sd=pow(max(dot(normalize(vec3(d.x,0.,d.z)),normalize(vec3(s.x,0.,s.z))),0.),3.);c=mix(c,c*vec3(.55,.42,.52)+vec3(1.05,.40,.16)*hz*(.30+.95*sd),dd*.85);}if(nn>.001)c=mix(c,nightSky(d,s,env),nn);if(env>.5&&d.y<0.)c=mix(c,vec3(.05,.035,.075),nn);if(ww>.001)c=mix(c,wc*(1.+.12*max(d.y,0.)),clamp(ww*1.25,0.,.96));gl_FragColor=vec4(c,1.);
+c=mix(c,env>.5?vec3(.30,.29,.27):vec3(.62,.70,.78),smoothstep(.0,env>.5?-.02:-.004,d.y));if(dd>.001){ // غروب: افق نارنجی، وسط صورتی، بالا سرمه‌ای؛ زیر ابرها از خورشید سرخ می‌شود
+float h=max(d.y,0.),sd=max(dot(normalize(vec3(d.x,0.,d.z)),normalize(vec3(s.x,0.,s.z)))*.5+.5,0.),lum=dot(c,vec3(.3,.6,.1)),cl=smoothstep(.45,.86,c.r/max(c.b,.05))*smoothstep(.03,.12,d.y);sd*=sd;
+vec3 g=mix(vec3(.60,.36,.38),vec3(1.7,.55,.10),sd);g=mix(g,mix(vec3(.36,.27,.42),vec3(.92,.36,.20),sd),smoothstep(.02,.20,h));g=mix(g,vec3(.10,.15,.36),smoothstep(.10,.55,h));g+=vec3(1.5,.62,.18)*exp(-h*16.)*sd*.8;
+vec3 k=mix(mix(vec3(.20,.17,.27),vec3(.46,.20,.18),sd),mix(vec3(.80,.44,.44),vec3(2.1,.82,.32),sd),smoothstep(.5,1.7,lum));c=mix(c,mix(g,k,cl*.9),dd*.94);}
+if(nn>.001)c=mix(c,nightSky(d,s,env),nn);if(env>.5&&d.y<0.)c=mix(c,vec3(.05,.035,.075),nn);if(ww>.001)c=mix(c,wc*(1.+.12*max(d.y,0.)),clamp(ww*1.25,0.,.96));gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` });

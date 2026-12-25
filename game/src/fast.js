@@ -40,7 +40,7 @@ export async function sharpen() { for (const f of ['hi_city', 'hi_rest']) await 
 
 // ───── متغیرهای مشترک همه‌ی شیدرها ─────
 const v = x => ({ value: x });
-export const G = { uL: v(new T.Vector3(0, 1, 0)), uSun: v(new T.Color()), uAmb: v(Array.from({ length: 9 }, () => new T.Vector3())), uHs: v(new T.Color()), uHg: v(new T.Color()), uLp: v(new T.Vector4()), uLc: v(new T.Color()), uBp: v(new T.Vector4()), uBd: v(new T.Vector3(0, 0, 1)), uBh: v(new Float32Array(9)), uFog: v(new T.Color()), uFd: v(0), uN: v(0), uWet: v(0), uT: v(0), uQ: v(0), uSh: v(null), uSM: v(new T.Matrix4()), uEnv: v(null), uA: v(TX.city), uGm: v(null), uGo: v(new T.Vector4(0, 0, 0, 0)) };
+export const G = { uL: v(new T.Vector3(0, 1, 0)), uSun: v(new T.Color()), uAmb: v(Array.from({ length: 9 }, () => new T.Vector3())), uHs: v(new T.Color()), uHg: v(new T.Color()), uLp: v(new T.Vector4()), uLc: v(new T.Color()), uBp: v(new T.Vector4()), uBd: v(new T.Vector3(0, 0, 1)), uBh: v(new Float32Array(9)), uFog: v(new T.Color()), uFd: v(0), uN: v(0), uWet: v(0), uSnow: v(0), uT: v(0), uQ: v(0), uSh: v(null), uSM: v(new T.Matrix4()), uEnv: v(null), uA: v(TX.city), uGm: v(null), uGo: v(new T.Vector4(0, 0, 0, 0)) };
 // نقشه‌ی نور از بالا: قرمز = نزدیکی دیوار (سایه‌ی کنج)، سبز = نور چراغ‌های خیابان؛ یک بار ساخته می‌شود و هر پیکسل فقط یک بار می‌خواندش
 export async function groundMap(W) { await ease(groundMapG(W, 0, [-1290, -1040, 1743.6, 764.8], 1.2)); useGround(0); }
 const GMS = []; let gmAt = -1; export const useGround = k => { if (gmAt === k || !GMS[k]) return; gmAt = k; const [t, o] = GMS[k]; G.uGm.value = t; G.uGo.value.set(...o); };
@@ -88,13 +88,14 @@ const cityVS = `#define CITY
 attribute vec4 fx; attribute vec3 color; varying vec3 vU; varying vec3 vC, vE;
 ${VP}
 uniform float uN; void main(){ vC=color*color; vU=vec3(uv,fx.x); float k=fx.y, e=smoothstep(.25,.75,uN); vE=vec3(k==1.?e*1.15:0., k==4.?.04+uN*.42:k==5.?.15+e*2.4:k==6.?1.+uN*.5:0., k==4.?-1.-fx.z/255.:k==2.||k==3.?k:fx.z/255.); put(vec4(position,1.), normal); }`;
-const cityFS = `uniform mediump sampler2D uGm; uniform vec4 uGo; uniform float uWet, uT; uniform sampler2DArray uA, uTx; varying vec3 vU; varying mediump vec3 vC, vE;
+const SN = `if(uSnow>.01&&n.y>.35){ mediump float sk=texture(uA,vec3(vW.xz*.031,35.)).r*.6+texture(uA,vec3(vW.xz*.21,35.)).r*.4; c=mix(c,vec3(.80,.85,.93)*(.86+sk*.2),smoothstep(.35,.8,n.y)*smoothstep(1.-uSnow*SNK,1.35-uSnow*SNK,sk+.3)); }`;
+const cityFS = `uniform mediump sampler2D uGm; uniform vec4 uGo; uniform float uWet, uT, uSnow; uniform sampler2DArray uA, uTx; varying vec3 vU; varying mediump vec3 vC, vE;
 ${FP}
 void main(){ mediump vec4 t=texture(uTx,vU); mediump vec3 c=t.rgb*vC;
 vec2 q0=vW.xz-cameraPosition.xz; bool far=uQ>.5||dot(q0,q0)>3600.;
 if(vE.z>1.5){ if(far) c*=vE.z<2.5?mix(vec3(1.),texture(uA,vec3(vU.xy*.1953,2.)).rgb*2.,.85)*1.03:vec3(1.07); else if(vE.z<2.5){ vec2 u=vU.xy*.1953; mediump float k=texture(uA,vec3(vU.xy*.013,35.)).r; mediump vec3 A=texture(uA,vec3(u,2.)).rgb, B=texture(uA,vec3(vec2(u.y,-u.x)*.83+.31,2.)).rgb; c*=mix(vec3(1.),mix(A,B,smoothstep(.52,.62,k))*2.,.85)*1.08*mix(vec3(1.03,1.,.96),vec3(.97,.99,1.02),k); }
  else c*=.945+texture(uA,vec3(vU.xy*.083,35.)).r*.28; }
-mediump vec3 n=normalize(vN); mediump float wg=0.; if(uWet>.01&&vE.z>1.5&&n.y>.7){ mediump float pd=smoothstep(.47,.60,texture(uA,vec3(vW.xz*.043+.13,35.)).r); wg=uWet*(vE.z<2.5?mix(.55,1.,pd):mix(.30,.7,pd)); c*=1.-wg*.5;
+mediump vec3 n=normalize(vN); if(vE.y<.01){ ${SN.replaceAll('SNK', '(vE.z>1.5&&vE.z<2.5?.37:1.02)')} } mediump float wg=0.; if(uWet>.01&&vE.z>1.5&&n.y>.7){ mediump float pd=smoothstep(.47,.60,texture(uA,vec3(vW.xz*.043+.13,35.)).r); wg=uWet*(vE.z<2.5?mix(.55,1.,pd):mix(.30,.7,pd)); c*=1.-wg*.5;
   float dd=dot(q0,q0); if(uQ<.5&&dd<260.){ vec2 p=vW.xz*2.6, i=floor(p), f=fract(p)-.5; float h=fract(sin(dot(i,vec2(12.9898,78.233)))*4375.85), a=fract(uT*(.8+h*.5)+h*7.); f+=vec2(h-.5,fract(h*9.7)-.5)*.35; float l=length(f), e=l-a*.42; n.xz+=f/max(l,.02)*(sin(e*55.)*smoothstep(.09,0.,abs(e))*(1.-a)*.21*uWet*(1.-dd/260.)); n=normalize(n); } } mediump float d=dot(n,uL), s=d>0.?shade():0.; mediump vec3 l=vAm+uSun*(max(d,0.)*s)+lamps(n); if(vW.y<9.){ mediump vec2 gm=texture(uGm,(vW.xz-uGo.xy)*uGo.zw).rg; l*=1.-vec3(.52,.49,.43)*(gm.r*smoothstep(n.y>.7?1.2:2.6,0.,vW.y)); l+=vec3(2.2,1.46,.86)*(gm.g*uN*(.5+.5*max(n.y,0.))*smoothstep(9.,3.5,vW.y)); } mediump vec3 o=c*l+c*vE.y; if(vE.x>.01&&t.a>.02){ vec3 wc=floor(vW*vec3(.29,.3125,.29)); mediump float h=fract(sin(dot(wc,vec3(12.99,78.23,37.72)))*4375.5), h2=fract(h*17.3); mediump float in_=texture(uA,vec3(vec2(vW.x+vW.z,vW.y)*.11+h,35.)).r; o+=mix(vec3(1.,.60,.27),h2>.8?vec3(.62,.74,.95):vec3(1.,.80,.52),h2)*(t.a*vE.x*(.12+.75*h*h+.1*h2)*(.35+1.1*in_)); }
 mediump float g=vE.z<-.5?(-vE.z-1.)*.5*t.a:vE.z<1.5?vE.z:wg; if(g>.02+uQ*.12){ mediump vec3 V=normalize(cameraPosition-vW), r=reflect(-V,n); mediump float f=1.-max(dot(n,V),0.); f*=f; f=.05+.9*f*f; o+=textureLod(uEnv,r,3.5-3.*g).rgb*(f*g+g*g*.12)+uSun*(s*g*g*pow(max(dot(r,uL),0.),90.)*2.); }
 done(o,1.); }`;
@@ -141,12 +142,12 @@ export function* cityGeoG(parts) { // parts: [{ g: Geo, m: متریال راهن
   const G = new T.BufferGeometry(); G.userData.cells = cells; G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 4, true)); G.setAttribute('uv', new T.BufferAttribute(Q, 2)); G.setAttribute('color', new T.BufferAttribute(C, 4, true)); G.setAttribute('fx', new T.BufferAttribute(F, 4)); G.setIndex(new T.BufferAttribute(I, 1).setUsage(T.DynamicDrawUsage)); G.computeBoundingSphere(); G.computeBoundingBox(); return G;
 }
 export const terrainMat = () => base({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 6 }, {}, `#define CITY
-attribute vec4 wt; varying vec4 vQ; varying vec2 vU;\n${VP}\nvoid main(){ vQ=wt; vU=uv; put(modelMatrix*vec4(position,1.),normal); }`, `uniform sampler2DArray uA; varying vec4 vQ; varying vec2 vU;
+attribute vec4 wt; varying vec4 vQ; varying vec2 vU;\n${VP}\nvoid main(){ vQ=wt; vU=uv; put(modelMatrix*vec4(position,1.),normal); }`, `uniform sampler2DArray uA; uniform float uSnow; varying vec4 vQ; varying vec2 vU;
 ${FP}
 mediump vec3 two(float l, vec2 u){ return texture(uA,vec3(u,l)).rgb*.55+texture(uA,vec3(u*.173+.37,l)).rgb*.45; }
 void main(){ mediump float m=texture(uA,vec3(vU*.021,35.)).r, k=texture(uA,vec3(vU*.13,35.)).r; mediump vec3 q=two(31.,vU*.9)*mix(vec3(1.05,1.,.84),vec3(.72,.86,.62),smoothstep(.45,.7,m)); mediump float w=smoothstep(.3,.7,vQ.x+(k-.6)*.5);
 if(w>.01) q=mix(q,two(32.,vU*.32)*1.05,w); if(vQ.x<-.01) q=mix(q,two(13.,vU*2.2)*vec3(.9,.84,.8),-vQ.x); if(vQ.y>.01) q=mix(q,two(33.,vU*1.6),vQ.y); if(vQ.z>.01) q=mix(q,two(30.,vU*1.2),vQ.z); if(vQ.w>.01) q=mix(q,vec3(.86,.9,.95)*(.8+k*.3),smoothstep(.35,.65,vQ.w+(k-.6)*.6)); q*=.62+m*.6;
-mediump vec3 n=normalize(vN); done(q*(vAm+uSun*(max(dot(n,uL),0.)*shade())+lamps(n)),1.); }`);
+mediump vec3 n=normalize(vN); { mediump vec3 c=q; ${SN.replaceAll('SNK', '1.02')} q=c; } done(q*(vAm+uSun*(max(dot(n,uL),0.)*shade())+lamps(n)),1.); }`);
 
 // ───── بقیه‌ی مدل‌ها: هر متریال معمولی خودکار به نسخه‌ی سبک تبدیل می‌شود ─────
 const objVS = `uniform float uT;
@@ -179,7 +180,7 @@ put(mm*vec4(transformed,1.),normalize(mat3(mm)*objectNormal)); }`;
 const hooked = (m, v, f) => { const h = m.userData.hook; return h ? [v.replace('#include <common>', '#include <common>\n' + h.vd).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + h.vb).replace('mat3(mm)*objectNormal)); }', 'mat3(mm)*objectNormal)); ' + (h.ve || '') + ' }'), f.replace('#include <common>', '#include <common>\n' + h.fd).replace('mediump vec3 c=t.rgb*uC;', 'vec4 diffuseColor=vec4(t.rgb*uC,1.);\n' + h.fm + '\nmediump vec3 c=diffuseColor.rgb;').replace('#ifdef FLAT\nmediump vec3 n=', h.fe ? 'diffuseColor.rgb=c;\n' + h.fe + '\nc=diffuseColor.rgb;\n#ifdef FLAT\nmediump vec3 n=' : '#ifdef FLAT\nmediump vec3 n=')] : [v, f]; };
 const objFS = `#include <common>
 #include <color_pars_fragment>
-varying vec2 vU; uniform mediump vec3 uC, uE; uniform mediump float uEi, uO, uR, uM, uAt, uKn; uniform sampler2D uMap, uNor, uEm; uniform sampler2DArray uTx; uniform float uLy; uniform vec4 uUv;
+varying vec2 vU; uniform mediump vec3 uC, uE; uniform mediump float uEi, uO, uR, uM, uAt, uKn; uniform sampler2D uMap, uNor, uEm; uniform sampler2DArray uTx; uniform float uLy, uSnow; uniform vec4 uUv;
 #ifdef MR
 varying mediump vec4 vMR;
 #endif
@@ -218,6 +219,9 @@ if(!gl_FrontFacing) n=-n;
 #endif
 #ifdef NOR
 { vec3 p=dFdx(vW), q=dFdy(vW); vec2 s=dFdx(vU), r=dFdy(vU); vec3 x=cross(q,n), y=cross(n,p), A=x*s.x+y*r.x, B=x*s.y+y*r.y; float d=max(dot(A,A),dot(B,B)); float k=d==0.?0.:inversesqrt(d); vec3 m=texture(uNor,u).xyz*2.-1.; m.xy*=uKn; n=normalize(A*(m.x*k)+B*(m.y*k)+n*m.z); }
+#endif
+#ifdef WIND
+if(uSnow>.01) c=mix(c,vec3(.80,.85,.93),uSnow*.55*smoothstep(-.1,.75,n.y+c.g*.6));
 #endif
 mediump float d=dot(n,uL); 
 #ifdef WIND
