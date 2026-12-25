@@ -51,12 +51,12 @@ export const PLNEW = {};
 export function plates(m, c, bb, v = '') {
   pm ||= new T.MeshStandardMaterial({ map: plateTexture(), roughness: .45, metalness: 0 }); const rc = new T.Raycaster(), Q = [], body = m.getObjectByName('body'), hw = .26, hh = .055;
   c.plate.forEach((y, i) => {
-    if (!y) return; const s = i ? -1 : 1, key = [c.id, v, i, y].join('|'); let r = PL[key]; if (!r) { r = PLNEW[key] = find() || [0]; } if (r.length > 1) Q.push(new T.PlaneGeometry(.52, .11).applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(-r[1], i ? Math.PI : 0, 0, 'YXZ')).setPosition(0, y, r[0] * s)));
+    if (!y) return; const s = i ? -1 : 1, key = [c.id, v, i, y].join('|'); let r = PL[key]; if (!r) { r = PLNEW[key] = find() || [0]; } if (r.length > 1) Q.push(new T.PlaneGeometry(.52, c.id === 'rav4' && !i ? .165 : .11).applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(-r[1], i ? Math.PI : 0, 0, 'YXZ')).setPosition(0, y, r[0] * s)));
     function find() { const hit = (x, yy) => { rc.set(new T.Vector3(x, yy, s * (Math.abs(i ? bb.min.z : bb.max.z) + 1)), new T.Vector3(0, 0, -s)); return rc.intersectObject(body, true).find(h => h.distance < 1.9)?.point.z; };
     const hz = (x, yy) => { const z = hit(x, yy); return z === undefined ? -9 : z * s; };
     // صفحه‌ای که روی گوشه‌ها و وسط بنشیند و توی بدنه فرو نرود
     const xs = [-hw, -hw / 2, 0, hw / 2, hw], top = Math.max(...xs.map(x => hz(x, y + hh))), bot = Math.max(...xs.map(x => hz(x, y - hh))), mid = Math.max(...xs.map(x => hz(x, y))); if (mid < 0) return null;
-    let a = top > 0 && bot > 0 ? Math.atan2(bot - top, 2 * hh) : 0; a = T.MathUtils.clamp(a, -.45, .45); const z = Math.max(mid, top > 0 && bot > 0 ? (top + bot) / 2 : mid) + .008 + (i ? 0 : { gt3: .014, maybach: .014, pride: .035, peugeot206: .035 }[c.id] || 0);
+    let a = top > 0 && bot > 0 ? Math.atan2(bot - top, 2 * hh) : 0; a = T.MathUtils.clamp(a, -.45, .45); const z = Math.max(mid, top > 0 && bot > 0 ? (top + bot) / 2 : mid) + .008 + (i ? 0 : { rav4: .035, gt3: .014, maybach: .014, pride: .035, peugeot206: .035 }[c.id] || 0);
     return [+z.toFixed(4), +a.toFixed(4)]; }
   });
   if (Q.length) { const p = new T.Mesh(Q.length > 1 ? mergeGeometries(Q) : Q[0], pm); p.name = 'plate'; m.add(p); }
