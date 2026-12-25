@@ -56,7 +56,7 @@ export const clearLog = () => $('log').replaceChildren();
 export function list({ title, text = '', cols, rows, back, num = 1 }) {
   $('sht').textContent = title; $('shp').textContent = bd(text); $('shp').hidden = !text; const b = $('shi'), n = cols?.length || Math.max(1, ...rows.map(r => r.c.length)); b.style.setProperty('--n', n); b.dataset.n = n;
   $('shc').hidden = !cols; if (cols) { $('shc').style.setProperty('--n', n); $('shc').dataset.n = n; $('shc').replaceChildren(...cols.map(c => el('span', '', c))); }
-  b.replaceChildren(...rows.map((r, i) => { const e = el('button', (r.k || '') + (r.dim ? ' dim' : '')); r.c.forEach((c, j) => { const s = el('span', r.t?.[j] || ''); if (!j && num) s.append(el('em', '', `[${fa(i + 1)}]`)); if (!j && r.sw) { const w = el('i'); w.style.background = r.sw; s.append(w); } s.append(bd(c)); e.append(s); }); e.onclick = () => r.f?.(e); if (r.id) e.dataset.id = r.id; return e; })); b.scrollTop = 0;
+  b.replaceChildren(...rows.map((r, i) => { const e = el('button', (r.k || '') + (r.dim ? ' dim' : '')); r.c.forEach((c, j) => { const s = el('span', r.t?.[j] || ''); if (!j && num) s.append(el('em', '', fa(i + 1))); if (!j && r.sw) { const w = el('i'); w.style.background = r.sw; s.append(w); } s.append(bd(c)); e.append(s); }); e.onclick = () => r.f?.(e); if (r.id) e.dataset.id = r.id; return e; })); b.scrollTop = 0;
   const k = $('shk'); k.hidden = !back; k.onclick = back || null; if (!$('dsh').open) $('dsh').showModal();
 }
 export const shut = () => $('dsh').open && $('dsh').close();
