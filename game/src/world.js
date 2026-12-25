@@ -156,7 +156,7 @@ export function createWorld(scene, M, Q, progress) {
       for (const g of G2) { const P = g.flat(), x0 = Math.min(...P.map(v => v[0])), x1 = Math.max(...P.map(v => v[0])), z0 = Math.min(...P.map(v => v[1])), z1 = Math.max(...P.map(v => v[1])), r = (x1 - x0 + z1 - z0) / 4; if (r < .035) continue; const c = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.min(r * .95, .6), h }; if (!out.some(o => Math.hypot(o.x - c.x, o.z - c.z) + c.r < o.r + .06)) out.push(c); } }
     return out; }, STEM = {}, STN = new Set(['wA', 'wB', 'wC', 'wF', 'palmT']);
   const stem = (n, x, y, z, a, s, Q) => { const L = STEM[n] ||= n === 'lY' ? [{ x: 0, z: 0, r: .56, h: 1 }] : stems(n), c = Math.cos(a), d = Math.sin(a); for (const o of L) { const X = x + (o.x * c + o.z * d) * s, Z = z + (o.z * c - o.x * d) * s, r = o.r * s; if (Math.hypot(X - x, Z - z) + r < (SOL[n] === 1 ? .2 : SOL[n] || .2) * s) continue; if (Q.some(p => Math.hypot(p.x - X, p.z - Z) < 1 + r)) continue; addCol({ x: X, z: Z, r, h: 1.9, y, man: 1 }); } };
-  const solids = () => { const Q = Object.values(W.pois); for (const [n, x, y, z, a, s] of sol) { if (n === 'lY' || STN.has(n)) stem(n, x, y, z, a, s, Q); if (Math.abs(y - ground(x, z)) > .6 || n === 'umbrella' && z < 782) continue; /* راه سکوهای پرش باز بماند */ if (n === 'bench') { for (const k of [-.72, -.36, 0, .36, .72]) addCol({ x: x + Math.cos(a) * k, z: z - Math.sin(a) * k, r: .3, h: .9, y: ground(x, z) }); continue; } const K = SOL[n]; if (Array.isArray(K)) { if (n === 'rock' && s * K[2] < .45 || W.halls?.some(h => x > h[0] && x < h[2] && z > h[1] && z < h[3]) || Q.some(p => Math.hypot(p.x - x, p.z - z) < .9)) continue; /* ردیف دایره در راستای بلندترین ضلع */ const [hx, hz] = K, r = Math.min(hx, hz) * s, L = (Math.max(hx, hz) * s - r), m = Math.ceil(L / (r * .8)), ax = hx >= hz ? [Math.cos(a), -Math.sin(a)] : [Math.sin(a), Math.cos(a)]; for (let i = -m; i <= m; i++) { const k = m ? i / m * L : 0, X = x + ax[0] * k, Z = z + ax[1] * k; if (!solidAt(X, Z, .02)) addCol({ x: X, z: Z, r, h: K[2] * s, y: ground(x, z) }); } continue; } if (SOL[n] === 1) SOL[n] = trunk(n); if (!solidAt(x, z, .04) && !(n === 'bin' && Q.some(p => Math.hypot(p.x - x, p.z - z) < 1))) addCol({ x, z, r: SOL[n] * s, h: n === 'bin' ? 1 : 4, y: ground(x, z) }); } W.solidN = sol.length; sol.length = 0;
+  const solids = function* () { let yn = 0; const Q = Object.values(W.pois); for (const [n, x, y, z, a, s] of sol) { if (++yn % 50 === 0) yield; if (n === 'lY' || STN.has(n)) stem(n, x, y, z, a, s, Q); if (Math.abs(y - ground(x, z)) > .6 || n === 'umbrella' && z < 782) continue; /* راه سکوهای پرش باز بماند */ if (n === 'bench') { for (const k of [-.72, -.36, 0, .36, .72]) addCol({ x: x + Math.cos(a) * k, z: z - Math.sin(a) * k, r: .3, h: .9, y: ground(x, z) }); continue; } const K = SOL[n]; if (Array.isArray(K)) { if (n === 'rock' && s * K[2] < .45 || W.halls?.some(h => x > h[0] && x < h[2] && z > h[1] && z < h[3]) || Q.some(p => Math.hypot(p.x - x, p.z - z) < .9)) continue; /* ردیف دایره در راستای بلندترین ضلع */ const [hx, hz] = K, r = Math.min(hx, hz) * s, L = (Math.max(hx, hz) * s - r), m = Math.ceil(L / (r * .8)), ax = hx >= hz ? [Math.cos(a), -Math.sin(a)] : [Math.sin(a), Math.cos(a)]; for (let i = -m; i <= m; i++) { const k = m ? i / m * L : 0, X = x + ax[0] * k, Z = z + ax[1] * k; if (!solidAt(X, Z, .02)) addCol({ x: X, z: Z, r, h: K[2] * s, y: ground(x, z) }); } continue; } if (SOL[n] === 1) SOL[n] = trunk(n); if (!solidAt(x, z, .04) && !(n === 'bin' && Q.some(p => Math.hypot(p.x - x, p.z - z) < 1))) addCol({ x, z, r: SOL[n] * s, h: n === 'bin' ? 1 : 4, y: ground(x, z) }); } W.solidN = sol.length; sol.length = 0;
     for (const s of SOLIDS.split(';')) { const [a, b, w, d, h] = s.split(',').map(v => v / 100), x = a + w / 2, z = b + d / 2; if (!Q.some(p => p.x > a - .32 && p.x < a + w + .32 && p.z > b - .32 && p.z < b + d + .32)) addCol({ x0: a, z0: b, x1: a + w, z1: b + d, h, y: ground(x, z), soft: 1 }); } };
   const mt = new T.Matrix4(), qt = new T.Quaternion(), YA = new T.Vector3(0, 1, 0);
   function prop(n, x, y, z, a = 0, s = 1, col) { if (n === 'flower') { n = 'flw' + flower(col ?? 0xf3f0ea); col = undefined; } if (mute || dry || FL?.geo || n === 'pool' && Q.fast && y < 3) return; if (FL?.f) { const f = FL.f; [x, z] = FL.at(x, z); y += f.y; a += f.a; } /* گوشی نور چراغ را از نقشه‌ی نور می‌گیرد */ const k = n + '|' + Math.floor(x / PC) + ',' + Math.floor(z / PC); const l = inst.get(k) || inst.set(k, []).get(k); if (SOL[n]) sol.push([n, x, y, z, a, typeof s === 'number' ? s : s[0]]); const sv = typeof s === 'number' ? new T.Vector3(s, s, s) : new T.Vector3(...s); l.push([new T.Matrix4().compose(new T.Vector3(x, y, z), qt.setFromAxisAngle(YA, a), sv), col]); }
@@ -167,8 +167,8 @@ export function createWorld(scene, M, Q, progress) {
   // دورتر از این فاصله دیده نمی‌شوند؛ برای سبک ماندن روی گوشی
   const FAR = { plaque: 60, art: 330, decal: 150, ao: 70, polished: 130, parquet: 130, wTile: 130, wBrick: 130, wWhite: 130, wConc: 130, wWalnut: 130,  woodFloor: 130,  pane: 120, lampPanel: 120, inwall: 130, tile: 130, concreteFloor: 160, mark: 230, paint: 300, neon: 420, prop: 330, marble: 480, doors: 480, shop0: 480, shop1: 480, shop2: 480, roof: 900, walk: 800, paver: 700, yard: 700, grass: 900 };
   const cityM = [], CM = {}; async function build() {
-    buildTerrain(); progress('Kooh o Sahel'); await pause();
-    buildRoads(); progress('Khiaboon-ha'); await pause();
+    await ease(buildTerrain()); progress('Kooh o Sahel'); await pause();
+    await ease(buildRoads()); progress('Khiaboon-ha'); await pause();
     for (let i = 0; i < NX - 1; i++) { for (let j = 0; j < NZ - 1; j++) { const s = superAt(i, j); if (s && (i !== s.a || j !== s.c)) continue; block(i, j, s ? s.b : i, s ? s.d : j, s?.k); const a = air(); if (a) await a; } progress('Mahalle-ha'); await pause(); }
     buildOutside(); await pause(); await ease(buildPOIs()); progress('Maghaze-ha'); await pause();
     if (Q.fast) { // همه‌ی متریال‌های هر تکه در یک هندسه: بنا، جزئیات نزدیک، ویترین، خط‌کشی
@@ -179,7 +179,7 @@ export function createWorld(scene, M, Q, progress) {
     for (const [k, g] of geos) { const [mn] = k.split('|'); const m = M[mn]; if (!m.vertexColors) { m.vertexColors = true; m.needsUpdate = true; } const o = new T.Mesh(g.build(), m); o.castShadow = !NOCAST.has(mn); o.receiveShadow = true; o.matrixAutoUpdate = false; o.geometry.computeBoundingBox(); o.userData.far = o.geometry.boundingBox.max.y > 34 ? 2600 : FAR[mn] || 1500; scene.add(o); W.chunks.push(o); const a = air(); if (a) await a; }
     geos.clear(); await pause(); await ease(buildFar()); await pause();
     // هر نوع وسیله حداکثر دو فراخوان رسم: نزدیک (کامل، سایه‌دار) و دور (سبک)؛ فقط نمونه‌های جلوی دوربین پر می‌شوند
-    solids(); await pause(); buildGraph(); await pause(); const by = new Map(); for (const [k, l] of inst) { const [n, c] = k.split('|'), [a, b] = c.split(',').map(Number), m = new Float32Array(l.length * 16), cl = l.some(q => q[1] !== undefined) ? new Float32Array(l.length * 3).fill(1) : null; l.forEach(([M4, col], i) => { M4.toArray(m, i * 16); if (cl && col !== undefined) new T.Color(col).toArray(cl, i * 3); }); (by.get(n) || by.set(n, []).get(n)).push({ x: (a + .5) * PC, z: (b + .5) * PC, m, c: cl, n: l.length }); }
+    await ease(solids()); await pause(); buildGraph(); await pause(); const by = new Map(); for (const [k, l] of inst) { const [n, c] = k.split('|'), [a, b] = c.split(',').map(Number), m = new Float32Array(l.length * 16), cl = l.some(q => q[1] !== undefined) ? new Float32Array(l.length * 3).fill(1) : null; l.forEach(([M4, col], i) => { M4.toArray(m, i * 16); if (cl && col !== undefined) new T.Color(col).toArray(cl, i * 3); }); (by.get(n) || by.set(n, []).get(n)).push({ x: (a + .5) * PC, z: (b + .5) * PC, m, c: cl, n: l.length }); }
     for (const [n, cells] of by) { { const a = air(); if (a) await a; } const t = PT[n], tot = cells.reduce((a, c) => a + c.n, 0), col = cells.some(c => c.c), mk = (geo, cast) => { const o = new T.InstancedMesh(geo, t.mat, tot); o.instanceMatrix.setUsage(T.DynamicDrawUsage); if (col) { o.instanceColor = new T.InstancedBufferAttribute(new Float32Array(tot * 3).fill(1), 3); o.instanceColor.setUsage(T.DynamicDrawUsage); } o.castShadow = cast; o.receiveShadow = true; o.frustumCulled = false; o.matrixAutoUpdate = false; o.name = n; if (Q.fast) o.renderOrder = 1; o.count = 0; scene.add(o); W.props.push(o); return o; }; W.fields.push({ t, cells, col, a: mk(t.geo, t.cast), b: t.far > t.near ? mk(t.lod || t.geo, false) : null, mk }); }
     inst.clear(); progress('Amade');
   }
@@ -191,17 +191,17 @@ export function createWorld(scene, M, Q, progress) {
   }
 
   // ───── زمین و آب ─────
-  function buildTerrain() {
+  function* buildTerrain() {
     const n = GM + 1, nz = GN + 1, nn = n * nz, p = new Float32Array(nn * 3), c = new Float32Array(nn * 3), uv = new Float32Array(nn * 2), wt = new Float32Array(nn * 4), idx = [], col = new T.Color(), a = new T.Color();
     const C = { sand: new T.Color(0xcdb58a), dry: new T.Color(0xa08a5c), green: new T.Color(0x71804a), rock: new T.Color(0x82776a), snow: new T.Color(0xf0f4f8), dirt: new T.Color(0x9b8260) };
-    for (let j = 0; j < nz; j++) for (let i = 0; i < n; i++) {
+    for (let j = 0; j < nz; j++) { yield; for (let i = 0; i < n; i++) {
       const q = j * n + i, x = GX + i * CELL, z = GZ + j * CELL, h = H[q], sl = Math.hypot((H[Math.min(q + 1, nn - 1)] - H[Math.max(q - 1, 0)]), (H[Math.min(q + n, nn - 1)] - H[Math.max(q - n, 0)])) / (2 * CELL), f = fbm(x * .013, z * .013, 3);
       p.set([x, h, z], q * 3); uv.set([x / 9, z / 9], q * 2);
       col.copy(C.dry).lerp(C.green, smooth(.4, .62, f) * (x < -950 ? .25 : 1)); const sc = x > 2250 ? FM.coast(x) : 757; if (z > sc - 12) col.copy(C.sand);
       col.lerp(C.rock, smooth(.34, .75, sl)); col.lerp(C.snow, smooth(190, 310, h + f * 90) * (1 - smooth(.9, 1.4, sl) * .6)); col.lerp(C.dirt, roadMask[q] * .85); if (h < SEA) col.multiplyScalar(.55);
       c.set([col.r, col.g, col.b], q * 3); { const rk = smooth(.3, .7, sl), sn = smooth(190, 310, h + f * 90) * (1 - smooth(.9, 1.4, sl) * .6); const gr = rk < .2 ? FM.green(x, z) * (1 - rk * 5) : 0; wt.set([gr > .01 ? -gr : rk, z > sc - 12 ? 1 : Math.max(smooth(sc - 22, sc - 5, z), x < -1420 ? FM.sandy(x, z) : 0), roadMask[q] * .85, sn], q * 4); }
       if (i < GM && j < GN) idx.push(q, q + n + 1, q + 1, q, q + n, q + n + 1);
-    }
+    } } yield;
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('color', new T.BufferAttribute(c, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setAttribute('wt', new T.BufferAttribute(wt, 4)); g.setIndex(idx); g.computeVertexNormals();
     M.terrain = new T.MeshStandardMaterial({ roughness: 1, bumpMap: M.groundDetail, bumpScale: 2.2 });
     M.terrain.onBeforeCompile = s => { Object.assign(s.uniforms, { dt: { value: M.groundDetail }, tR: { value: M.t_rock }, tG: { value: M.t_dry }, tS: { value: M.t_sand }, tD: { value: M.t_dirt }, tL: { value: M.grass.map } });
@@ -209,7 +209,7 @@ export function createWorld(scene, M, Q, progress) {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D dt, tR, tG, tS, tD, tL; varying vec4 vW; vec3 two(sampler2D t, vec2 u) { return texture2D(t, u).rgb * .55 + texture2D(t, u * .173 + .37).rgb * .45; }').replace('#include <color_fragment>', `{ vec2 u = vBumpMapUv; float m = texture2D(dt, u * .021).r, k = texture2D(dt, u * .13).r; vec3 q = two(tG, u * .9) * mix(vec3(1.05, 1., .84), vec3(.72, .86, .62), smoothstep(.45, .7, m));
         q = mix(q, two(tR, u * .32) * 1.05, smoothstep(.3, .7, vW.x + (k - .6) * .5)); if (vW.x < -.01) q = mix(q, two(tL, u * 2.2) * vec3(.9, .84, .8), -vW.x); q = mix(q, two(tS, u * 1.6), vW.y); q = mix(q, two(tD, u * 1.2), vW.z); q = mix(q, vec3(.86, .9, .95) * (.8 + k * .3), smoothstep(.35, .65, vW.w + (k - .6) * .6)); diffuseColor.rgb *= q * (.62 + m * .6); }`); };
     if (Q.fast) { // زمین تکه‌تکه: تکه‌ی صاف زیر شهر فقط دو مثلث است و پشت دوربین رسم نمی‌شود
-      M.terrain.userData.K = 'terrain'; const S = 20, TL = new Map(); for (let b = 0; b < GN; b += S) for (let a = 0; a < GM; a += S) { const at = (i, j) => j * n + i, o0 = at(a, b); let flat = true; for (let j = b; j <= b + S && flat; j++) for (let i = a; i <= a + S; i++) { const q = at(i, j); if (Math.abs(H[q] - H[o0]) > 1e-4 || wt[q * 4] !== wt[o0 * 4] || Math.abs(wt[q * 4 + 1] - wt[o0 * 4 + 1]) > .01 || Math.abs(wt[q * 4 + 2] - wt[o0 * 4 + 2]) > .01) { flat = false; break; } }
+      M.terrain.userData.K = 'terrain'; const S = 20, TL = new Map(); for (let b = 0; b < GN; b += S, yield) for (let a = 0; a < GM; a += S) { const at = (i, j) => j * n + i, o0 = at(a, b); let flat = true; for (let j = b; j <= b + S && flat; j++) for (let i = a; i <= a + S; i++) { const q = at(i, j); if (Math.abs(H[q] - H[o0]) > 1e-4 || wt[q * 4] !== wt[o0 * 4] || Math.abs(wt[q * 4 + 1] - wt[o0 * 4 + 1]) > .01 || Math.abs(wt[q * 4 + 2] - wt[o0 * 4 + 2]) > .01) { flat = false; break; } }
         const tk = Math.floor(b / 40) + ',' + Math.floor(a / 40), { I, I2, I4, bx } = TL.get(tk) || TL.set(tk, { I: [], I2: [], I4: [], bx: new T.Box3() }).get(tk), st = flat ? S : 1, vv = new T.Vector3(); for (let j = b; j < b + S; j += st) for (let i = a; i < a + S; i += st) { const q = at(i, j), r = at(i + st, j), d = at(i, j + st), e = at(i + st, j + st); I.push(q, e, r, q, d, e); if (flat) { I2.push(q, e, r, q, d, e); I4.push(q, e, r, q, d, e); } } if (!flat) for (const [k, L] of [[2, I2], [4, I4]]) for (let j = b; j < b + S; j += k) for (let i = a; i < a + S; i += k) { // کوه دور با خانه‌های درشت؛ لبه‌ها کامل می‌ماند تا درز باز نشود
           const l = i === a, r = i + k === a + S, u = j === b, w = j + k === b + S; if (!l && !r && !u && !w) { const q = at(i, j), y = at(i + k, j), d = at(i, j + k), e = at(i + k, j + k); L.push(q, e, y, q, d, e); continue; } const E = [], c = at(i + k / 2, j + k / 2); for (let s = 0; s < k; s += l ? 1 : k) E.push(at(i, j + s)); for (let s = 0; s < k; s += w ? 1 : k) E.push(at(i + s, j + k)); for (let s = 0; s < k; s += r ? 1 : k) E.push(at(i + k, j + k - s)); for (let s = 0; s < k; s += u ? 1 : k) E.push(at(i + k - s, j)); for (let s = 0; s < E.length; s++) L.push(c, E[s], E[(s + 1) % E.length]); } for (let j = b; j <= b + S; j += st) for (let i = a; i <= a + S; i += st) { const q = at(i, j) * 3; bx.expandByPoint(vv.set(p[q], p[q + 1], p[q + 2])); } }
       W.land = []; for (const { I, I2, I4, bx } of TL.values()) { const mk = I => { const h = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'wt']) h.setAttribute(k, g.attributes[k]); h.setIndex(I); h.boundingBox = bx; h.boundingSphere = bx.getBoundingSphere(new T.Sphere()); return h; }, G = [mk(I), mk(I2), mk(I4)], o = new T.Mesh(G[0], M.terrain); o.matrixAutoUpdate = false; o.renderOrder = 2; scene.add(o); if (I2.length < I.length) W.land.push([o, G, bx]); } }
@@ -226,7 +226,7 @@ export function createWorld(scene, M, Q, progress) {
   }
 
   // ───── خیابان ─────
-  function buildRoads() {
+  function* buildRoads() {
     const white = 0xe9e7df, yel = 0xe2a92a;
     const mk = (x0, z0, x1, z1, c) => G('mark', (x0 + x1) / 2, (z0 + z1) / 2).flat(x0, z0, x1, z1, .012, 1, c);
     const AS = 9;
@@ -244,7 +244,7 @@ export function createWorld(scene, M, Q, progress) {
       if (w > 8) median(a + 7, z - 1.1, b - 7, z + 1.1, true); else for (const o of [-.17, .17]) mk(a + 6, z + o - .06, b - 6, z + o + .06, yel);
       for (const x of [a + 1, b - 4]) for (let k = -w + 1; k < w - .8; k += 1.1) mk(x, z + k, x + 3, z + k + .55, white);
     }
-    wearRoads();
+    yield* wearRoads();
     // چراغ راهنما
     for (let i = 1; i < NX - 1; i++) for (let j = 1; j < NZ; j++) if (nodeOk(i, j) && (XM.has(i) || ZM.has(j))) { const w = hwX(i) + 1, d = hwZ(j) + 1; signal(XS[i] + w, ZS[j] + d, Math.PI, 0); signal(XS[i] - w, ZS[j] - d, 0, 0); signal(XS[i] + w, ZS[j] - d, -Math.PI / 2, 1); signal(XS[i] - w, ZS[j] + d, Math.PI / 2, 1); }
     // مسیرهای بیرون شهر
@@ -262,7 +262,7 @@ export function createWorld(scene, M, Q, progress) {
     if (rubber) { const n = Math.round(l * 2 / .5); for (let k = 0; k < n; k++) strip('mark', lerp(-l, l, k / n), lerp(-l, l, (k + 1) / n), .004, k % 2 ? 0xe5ad1c : 0x1d1d1f, -1, 1, 1); } else { strip('asphalt', -l, l, .004, 0xb9b6b0); const n = Math.round(l * 2 / 1.1); for (let k = 0; k < n; k += 1) strip('mark', lerp(-l, l, (k + .2) / n), lerp(-l, l, (k + .75) / n), .012, k % 2 ? 0xe2a92a : 0xe9e7df, -.72, .72, 1); }
     addBump({ x, z, h, w: hw, l, ew }); W.humps.push([x, z]);
   }
-  function wearRoads() {
+  function* wearRoads() {
     const Q = rng(907); W.humps = []; W.holes = [];
     const seg = (cx, cz, L, w, ew, D) => { if (L < 40) return; const at = (s, o) => ew ? [cx - L / 2 + s, cz + o] : [cx + o, cz - L / 2 + s], bad = { ghetto: 2.4, indus: 1.9, mid: 1.1, beach: .8, down: .6, north: .5 }[D] || 1, big = w > 8, taken = [];
       if (!big && Q() < (D === 'down' ? .25 : .5)) { const s = L * Q.range(.36, .64), [x, z] = at(s, 0); hump(x, z, w, ew, Q() < .4); taken.push(s); }
@@ -273,7 +273,7 @@ export function createWorld(scene, M, Q, progress) {
       for (let k = 0; k < L / 30; k++) { const [s, o] = spot(1.6), [x, z] = at(s, o); decal(5, x, z, Q.range(.4, 1), Q.range(.4, 1.2), Q() * 6.28); }
       if (Q() < .6) { const [s, o] = spot(2.4), [x, z] = at(s, o); decal(6, x, z, 1.25, Q.range(3, 6), ang + Q.range(-.1, .1)); } if (Q() < .7) { const [s, o] = spot(1.2), [x, z] = at(s, o); decal(7, x, z, .42, .42, Q()); } };
     const D = (i, j) => district(clamp(i, 0, NX - 2), clamp(j, 0, NZ - 2));
-    for (let i = 0; i < NX; i++) for (let j = 0; j < NZ - 1; j++) if (nsSeg(i, j)) { const a = ZS[j] + hwZ(j), b = ZS[j + 1] - hwZ(j + 1); seg(XS[i], (a + b) / 2, b - a, hwX(i), false, D(i, j)); }
+    for (let i = 0; i < NX; i++) for (let j = 0; j < NZ - 1; j++) if (nsSeg(i, j)) { yield; const a = ZS[j] + hwZ(j), b = ZS[j + 1] - hwZ(j + 1); seg(XS[i], (a + b) / 2, b - a, hwX(i), false, D(i, j)); }
     for (let i = 0; i < NX - 1; i++) for (let j = 0; j < NZ; j++) if (ewSeg(i, j)) { const a = XS[i] + hwX(i), b = XS[i + 1] - hwX(i + 1); seg((a + b) / 2, ZS[j], b - a, hwZ(j), true, D(i, j)); }
   }
   function median(x0, z0, x1, z1, ew) {

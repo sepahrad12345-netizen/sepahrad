@@ -12,7 +12,7 @@ python3 - $G $T/x/assets/www <<'P'
 import json,os,re,sys
 g,o=sys.argv[1:3]; n=0
 for p in [*json.load(open(g+'/app/files.json')),'app/files.json']:
-    if re.search(r'^(showroom|character|index)\.html$|models/cars/[^.]+\.glb$|\.md$',p): continue
+    if re.search(r'^(showroom|character|index)\.html$|models/cars/[^.]+\.glb$|^assets/hq/|\.md$',p): continue
     d=os.path.join(o,p); os.makedirs(os.path.dirname(d),exist_ok=True); os.link(os.path.join(g,p),d) if os.stat(g).st_dev==os.stat(o).st_dev else __import__('shutil').copyfile(os.path.join(g,p),d); n+=1
 print(n,'files')
 P

@@ -22,7 +22,7 @@ import { makeJobs } from './jobs.js';
 import { busKit } from './bus.js';
 import { Car, carsHit, HIT } from './drive.js';
 import { dmg, strike, makeDebris, makeSmoke, damageTick } from './damage.js';
-import { clamp, damp, dampAng, angDiff, fa } from './util.js';
+import { clamp, damp, dampAng, angDiff, fa, pause } from './util.js';
 import { makeNight, NU } from './night.js';
 import { list as uiList, $, icons, SET, saveSet, myName, log, T as LG } from './ui.js';
 import { makeRP, JOBLV, PAYLV } from './rp.js';
@@ -57,6 +57,7 @@ import { doorsOf } from './doors.js';
 import { makeSfx } from './sfx.js';
 import { makeUltra } from './ultra.js';
 import { makePC } from './pc.js';
+import { enhance } from './skinhq.js';
 import { snowfall } from './noel.js';
 import { hook, loadFast, sharpen, shadows, capture, cubeRT, envAt, groundMap, G as FU, warmer } from './fast.js';
 const q = new URLSearchParams(location.search), cv = $('c'), stop = t => { $('msg').textContent = t; };
@@ -109,15 +110,15 @@ async function boot() {
   if (slim) await prime('./assets/fast/start.bin');
   const [M, props, trees] = await Promise.all([makeMaterials(slim ? { fast: 1, c: 1024, m: 512 } : low ? { c: 768, m: 384 } : phone && SET.gfx !== 'high' ? { c: 1024, m: 512 } : phone ? { c: 1536, m: 768 } : { c: 2048, m: 1024 }, slim ? 4 : ultra ? 16 : 8, () => tick('Rang va namaye sakhteman-ha')), loadProps(slim ? 4 : ultra ? 16 : 8, low ? 1536 : phone ? 2048 : 4096, slim), loadTrees(), sky(), slim && loadFast(r, () => tick('Baft-haye shahr'))]); M.props = props; M.trees = trees; await kitMats(M, slim);
   MT = M;
-  if (slim) M.grass.color.multiply(new T.Color(1.02, .84, .92)); W = createWorld(sc, M, WQ, t => tick(t)); await W.build(); if (slim) await groundMap(W); NT = makeNight({ sc, W, M, sun, env: ENV, low }); if (slim) for (const l of [sun, NT.hemi, NT.lamp, NT.beam]) l.visible = false;
+  if (slim) M.grass.color.multiply(new T.Color(1.02, .84, .92)); await pause(); W = createWorld(sc, M, WQ, t => tick(t)); await pause(); await W.build(); if (slim) await groundMap(W); NT = makeNight({ sc, W, M, sun, env: ENV, low }); if (slim) for (const l of [sun, NT.hemi, NT.lamp, NT.beam]) l.visible = false;
   stop('Mashin-ha va shakhsiat'); hero = new T.Group(); sc.add(hero); DEB = makeDebris(sc, W, (n, d, v) => SFX.at(n, d, v)); MV = makeMover({ P, W, hero, thud: v => { if (P.swim) SFX.play('splash', .7); if (v > 21) return LF?.wasted('Az ertefa-e ziad oftadi.'); if (v > 9) { shake = .5; crash(4); JB.S.energy = Math.max(1, JB.S.energy - (v - 9) * 5); } } }); await wear(SKINS[0]); tick();
   await Promise.all([...new Set(CITY)].map(id => kit(id).then(() => tick()).catch(e => { if (!OPT.includes(id) || !/HTTP 4/.test(e.message)) { if (OPT.includes(id)) return CITY.splice(0, 99, ...CITY.filter(c => c !== id)); throw e; } for (const L of [CARS, VEH, ALL]) L.splice(L.findIndex(c => c.id === id), 1); for (let i; (i = CITY.indexOf(id)) >= 0;) CITY.splice(i, 1); })));
 }
 const prep = m => m.traverse(o => { if (!o.isMesh) return; const k = o.material; o.receiveShadow = true; o.castShadow = !slim; o.frustumCulled = false; if (k.name === 'tank' || k.name === 'opacity') { k.transparent = false; k.alphaTest = k.name === 'tank' ? .5 : .4; k.side = T.DoubleSide; k.depthWrite = true; } if (k.name === 'eye') k.normalMap = null; k.userData.nor = 1; for (const t of [k.map, k.normalMap]) if (t) t.anisotropy = 4; });
 let body, skin, emo = null; const EM = {}; async function wear(k) { // شخصیت را عوض می‌کند؛ حرکت‌ها داخل فایل خودش است
-  const [g, gt] = await Promise.all([glb(k.src), loadGait(k.f ? 'f' : 'm')]), m = g.scene, old = body; prep(m);
-  if (old) { rig.stop(); hero.remove(old); old.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const v of Object.values(o.material)) if (v?.isTexture) v.dispose(); o.material.dispose(); } }); }
-  body = m; skin = k; hero.add(m); m.updateMatrixWorld(true); groomMe(); fitMe(); rig = new Rig(m, g.animations, gt, k.f); rider = new Rider(m); emo = null; play(P.car || P.ride ? 'Sit' : 'Idle', 0); rig.update(0); JB?.reskin(rig.acts.Sit.getClip());
+  const [g, gt] = await Promise.all([glb(k.src), loadGait(k.f ? 'f' : 'm')]), m = g.scene, old = body; prep(m); if (ultra) enhance(m, k.id);
+  if (old) { old.userData.gone = 1; rig.stop(); hero.remove(old); old.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const v of Object.values(o.material)) if (v?.isTexture) v.dispose(); o.material.dispose(); } }); }
+  body = m; skin = k; hero.add(m); m.updateMatrixWorld(true); groomMe(); fitMe(); rig = new Rig(m, g.animations, gt, k.f, k.st); rider = new Rider(m); emo = null; play(P.car || P.ride ? 'Sit' : 'Idle', 0); rig.update(0); JB?.reskin(rig.acts.Sit.getClip());
 }
 const play = (n, f = .22) => rig.play(n, f);
 

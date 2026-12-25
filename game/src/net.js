@@ -70,7 +70,7 @@ export function makeNet(X) {
   const free = g => g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const v of Object.values(o.material)) if (v?.isTexture) v.dispose(); o.material.dispose(); } });
   async function body(o, s) {
     if (o.bs === s) return; o.bs = s; const old = o.g; o.g = null; if (old) { old.removeFromParent(); o.rig.stop(); free(old); } if (!s) return;
-    try { const sk = X.SKINS.find(k => k.id === s), [g, gt] = await Promise.all([glb(sk.src), loadGait(sk.f ? 'f' : 'm')]); if (o.dead || o.bs !== s) return free(g.scene); X.prep(g.scene); const w = new T.Group(); w.add(g.scene); o.g = w; o.rig = new Rig(g.scene, g.animations, gt, sk.f); o.rider = new Rider(g.scene); o.tint = null; o.seat = null; o.hk = ''; } catch { if (o.bs === s) { o.bs = null; o.retry = performance.now() + 4000; } }
+    try { const sk = X.SKINS.find(k => k.id === s), [g, gt] = await Promise.all([glb(sk.src), loadGait(sk.f ? 'f' : 'm')]); if (o.dead || o.bs !== s) return free(g.scene); X.prep(g.scene); const w = new T.Group(); w.add(g.scene); o.g = w; o.rig = new Rig(g.scene, g.animations, gt, sk.f, sk.st); o.rider = new Rider(g.scene); o.tint = null; o.seat = null; o.hk = ''; } catch { if (o.bs === s) { o.bs = null; o.retry = performance.now() + 4000; } }
   }
   // ماشین هر بازیکن. هر درخواست شماره‌ی خودش را دارد تا مدلی که دیر رسیده دوتا نشود؛ تا مدل برسد یک ماشین ساده جایش را نگه می‌دارد
   const unseat = o => { if (o.bd) { o.bd.stop(); o.bd = null; } if (o.g) { sc.add(o.g); o.seat = null; } for (const p of R.values()) if (p !== o && p.ride?.of === o.id && p.g) { if (p.bd) { p.bd.stop(); p.bd = null; } sc.add(p.g); p.seat = null; } };
