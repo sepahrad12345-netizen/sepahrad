@@ -123,7 +123,7 @@ let body, skin, emo = null; const EM = {}; async function wear(k) { // شخصی�
 const play = (n, f = .22) => rig.play(n, f);
 
 // حرکت‌های نمایشی؛ فایلش فقط بار اول می‌آید
-let emoK = null; const loadEm = s => EM[s] ||= glb(`./assets/models/skins/emotes_${s}.glb`).then(g => Object.fromEntries(g.animations.map(a => [a.name, a]))).catch(e => { EM[s] = null; throw e; });
+let emoK = null; const loadEm = s => EM[s] ||= Promise.all(['', '2'].map(k => glb(`./assets/models/skins/emotes${k}_${s}.glb`))).then(G => Object.fromEntries(G.flatMap(g => g.animations).map(a => [a.name, a]))).catch(e => { EM[s] = null; throw e; });
 async function emote(k) {
   if (!k) { if (emo) { emo = null; play('Idle'); } return; } if (P.car || P.ride) return log('Aval az mashin piade sho.', 'err', 'Khata:'); const s = skin.f ? 'f' : 'm', b = body; loadEm(s); if (!body.userData.em) say('Ye lahze...');
   try { const L = await EM[s]; if (body !== b || P.car) return; body.userData.em = 1; if (emo && emoK === k) return; rig.play('em_' + k, .25, L[k]); emo = 1; emoK = k; RP.on('emote'); } catch { say('Animation naresid; internet ro check kon'); }
