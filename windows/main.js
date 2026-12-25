@@ -4,6 +4,7 @@ const HOST = '5-61-29-53.sslip.io', HOME = `https://${HOST}/play.html`, WWW = pa
 const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', json: 'application/json', webp: 'image/webp', png: 'image/png', woff2: 'font/woff2', wasm: 'application/wasm', glb: 'model/gltf-binary', mp3: 'audio/mpeg', txt: 'text/plain' };
 for (const s of ['force_high_performance_gpu', 'ignore-gpu-blocklist', 'disable-background-timer-throttling']) app.commandLine.appendSwitch(s);
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion'); app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+app.setPath('userData', path.join(app.getPath('appData'), 'Negin Shahr')); // اسم قبلی بازی؛ تا ورود و تنظیمات کسی نپرد
 if (!app.requestSingleInstanceLock()) app.quit();
 let win = null, live = null; const mine = JSON.parse(fs.readFileSync(path.join(WWW, 'app/files.json'), 'utf8'));
 const get = async p => { const r = await net.fetch(`https://${HOST}${p}`, { bypassCustomProtocolHandlers: true, cache: 'no-store', signal: AbortSignal.timeout(6000) }); if (!r.ok) throw new Error('http ' + r.status); return r; };
@@ -20,8 +21,8 @@ const ours = u => { try { return new URL(u).origin === `https://${HOST}`; } catc
 const fit = () => { if (!win) return; const [, h] = win.getContentSize(); win.webContents.setZoomFactor(Math.max(1, Math.min(3, h / 760))); }; // دکمه‌ها و نوشته‌ها با اندازه‌ی نمایشگر جور می‌شود
 function open() {
   const b = screen.getPrimaryDisplay().workAreaSize; Menu.setApplicationMenu(null);
-  win = new BrowserWindow({ width: Math.min(1600, b.width), height: Math.min(900, b.height), minWidth: 960, minHeight: 540, fullscreen: !process.argv.includes('--window'), backgroundColor: '#000000', title: 'Negin Shahr', icon: path.join(WWW, 'app/icon-512.png'), autoHideMenuBar: true, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, spellcheck: false } });
-  const w = win.webContents; w.setUserAgent(w.getUserAgent().replace(/ (NeginShahr|negin-shahr|Electron)\/\S+/g, '') + ' NeginPC/1');
+  win = new BrowserWindow({ width: Math.min(1600, b.width), height: Math.min(900, b.height), minWidth: 960, minHeight: 540, fullscreen: !process.argv.includes('--window'), backgroundColor: '#000000', title: 'Iran 021', icon: path.join(WWW, 'app/icon-512.png'), autoHideMenuBar: true, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, spellcheck: false } });
+  const w = win.webContents; w.setUserAgent(w.getUserAgent().replace(/ (NeginShahr|negin-shahr|Iran021|iran-021|Electron)\/\S+/g, '') + ' NeginPC/1');
   w.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   w.on('will-navigate', (e, url) => { if (ours(url) && /^\/(play\.html)?$/.test(new URL(url).pathname)) return; e.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); });
   w.on('before-input-event', (e, k) => { if (k.type !== 'keyDown') return; if (k.key === 'F11' || k.key === 'Enter' && k.alt) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } else if (k.key === 'F5') { w.reload(); e.preventDefault(); } else if (k.control && /^[wrWR+=0-]$/.test(k.key)) e.preventDefault(); });

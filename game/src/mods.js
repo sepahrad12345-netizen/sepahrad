@@ -150,7 +150,7 @@ const rims = new Map(); function rim(d, c) { // شعاع ۱ = شعاع چرخ، 
 }
 
 // ───── استیکر: همه‌ی طرح‌ها در یک بافت؛ رنگ از رأس ─────
-export const ART = [['Matn-e khodam', 't'], ['Shooti', 'w'], ['یا علی', 'w'], ['سلطان جاده', 'w'], ['بیمه‌ی ابوالفضل', 'w'], ['Negin Shahr', 'w'], ['رفیق بی‌کلک مادر', 'w'], ['تنها در جاده', 'w'], ['TURBO', 'w'], ['Khat-e mosabeghe', 'g', 1], ['Shole', 'g'], ['Chang', 'g'], ['Cheshm', 'g'], ['Bal', 'g'], ['Saeghe', 'g'], ['Shatranji', 'g', 1], ['Khat-e sorat', 'g', 1]];
+export const ART = [['Matn-e khodam', 't'], ['Shooti', 'w'], ['یا علی', 'w'], ['سلطان جاده', 'w'], ['بیمه‌ی ابوالفضل', 'w'], ['Iran 021', 'w'], ['رفیق بی‌کلک مادر', 'w'], ['تنها در جاده', 'w'], ['TURBO', 'w'], ['Khat-e mosabeghe', 'g', 1], ['Shole', 'g'], ['Chang', 'g'], ['Cheshm', 'g'], ['Bal', 'g'], ['Saeghe', 'g'], ['Shatranji', 'g', 1], ['Khat-e sorat', 'g', 1]];
 const cell = i => { if (i < 9) { const k = i - 1; return [k % 4 * 512, 512 + (k >> 2) * 128, 512, 128]; } const k = i - 9; return [k % 4 * 512, (k >> 2) * 256, 512, 256]; };
 const word = (x, t, X, Y, w, h) => { x.save(); x.translate(X + w / 2, Y + h / 2); const lat = /^[\x20-\x7e]+$/.test(t); x.direction = lat ? 'ltr' : 'rtl'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; let s = 104; x.font = `${lat ? 'italic ' : ''}900 ${s}px Vazirmatn`; const m = x.measureText(t).width; s *= Math.min(1, (w - 36) / m); x.font = `${lat ? 'italic ' : ''}900 ${s}px Vazirmatn`; x.fillText(t, 0, s * (lat ? .34 : .28)); x.restore(); };
 const draw = [

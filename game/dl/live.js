@@ -36,7 +36,7 @@ async function start() {
   pr = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(q)); gl.attachShader(pr, q); } gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.bindAttribLocation(pr, 0, 'p'); const l = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
   for (const n of ['P', 'N', 'R', 'C', 't', 'on', 'm']) U[n] = gl.getUniformLocation(pr, n); gl.uniform1i(U.P, 0); gl.uniform1i(U.N, 2);
-  await Promise.all([document.fonts.load('800 80px Changa', 'نگین شهر')]); await pick(); root.classList.add('gl');
+  await Promise.all([document.fonts.load('800 80px Changa', 'ایران ۰۲۱')]); await pick(); root.classList.add('gl');
   let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => pick().catch(() => {}), 160); }); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); dead = 1; root.classList.remove('gl'); });
   new IntersectionObserver(e => { seen = e[0].isIntersecting; }).observe(hero); draw(0); if (!still) requestAnimationFrame(loop);
 }

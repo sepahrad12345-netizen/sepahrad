@@ -1,7 +1,7 @@
 // دوچرخه‌ی کرایه‌ای «Negin Bike»؛ مدل دست‌ساز بازی، جلو به سمت z+
 import * as T from 'three';
 import { Geo } from './geo.js';
-export const BIKE = { id: 'bike', group: 'bike', name: 'Docharkhe', bike: 1, color: '#0f6d58', seat: [0, .455, -.3], credit: { author: 'Negin Shahr', title: 'City bike' } };
+export const BIKE = { id: 'bike', group: 'bike', name: 'Docharkhe', bike: 1, color: '#0f6d58', seat: [0, .455, -.3], credit: { author: 'Iran 021', title: 'City bike' } };
 export const BIKE_COL = ['#0f6d58', '#b3271e', '#1b4f9c', '#e0a01c', '#1a1c1f', '#e8e6df'];
 const SC = .93, SD = -.135; // اندازه‌ی دوچرخه و ارتفاع زین نسبت به قد شخصیت‌ها
 const R = .345, RZ = -.535, FZ = .535, BB = [0, .295, -.09], V = (...a) => new T.Vector3(...a), RUB = [.95, 0], MET = [.22, .92], PLA = [.6, 0], LEA = [.55, 0], PNT = [.3, .25, 1];

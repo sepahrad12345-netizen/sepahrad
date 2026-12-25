@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>نگین شهر برای ویندوز</title><link rel="icon" href="../game/app/icon-192.png">
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ایران ۰۲۱ برای ویندوز</title><link rel="icon" href="../game/app/icon-192.png">
 <style>
 @font-face{font-family:Changa;src:url(../game/dl/raqam.woff2) format('woff2');font-weight:200 800;unicode-range:U+06F0-06F9,U+066B-066C}
 @font-face{font-family:Changa;src:url(../game/dl/changa-fa.woff2) format('woff2');font-weight:200 800;unicode-range:U+0600-066A,U+066D-06EF,U+06FA-06FF,U+0750-077F,U+200C-200E,U+2010-2011,U+204F,U+FB50-FDFF,U+FE70-FEFC}
@@ -12,13 +12,13 @@ main{max-width:680px;margin:-90px auto 0;padding:0 22px 70px;position:relative}h
 h2{font-size:22px;margin:34px 0 8px}ol{list-style:persian;margin:0;padding-inline-start:22px;color:#c3cbc7}li{margin:6px 0}b{color:#fff;font-weight:600}bdi{font-weight:600;color:#fff}
 </style></head><body>
 <div class="top"><img src="shab.webp" alt="شب فیروزه شهر در نسخه‌ی ویندوز"></div>
-<main><h1>نگین شهر برای ویندوز</h1><p>نسخه‌ی کامل با بالاترین گرافیک، ۳۲۵ مگابایت، برای ویندوز ۱۰ و ۱۱ شصت‌وچهار بیتی.</p>
+<main><h1>ایران ۰۲۱ برای ویندوز</h1><p>نسخه‌ی کامل با بالاترین گرافیک، ۳۲۵ مگابایت، برای ویندوز ۱۰ و ۱۱ شصت‌وچهار بیتی.</p>
 <button id="go" type="button">دانلود برای ویندوز</button><div id="bar" hidden><i></i></div><p id="st" role="status"></p>
-<h2>نصب</h2><ol><li>تا آخر دانلود این صفحه رو باز نگه دار.</li><li>فایل <bdi>NeginShahr-Setup.exe</bdi> رو از پوشه‌ی Downloads باز کن.</li><li>اگه پیام آبی ویندوز اومد، اول <bdi>More info</bdi> و بعد <bdi>Run anyway</bdi> رو بزن.</li><li>بزن <bdi>Install</bdi>. آیکون بازی میاد روی دسکتاپ.</li></ol></main>
+<h2>نصب</h2><ol><li>تا آخر دانلود این صفحه رو باز نگه دار.</li><li>فایل <bdi>Iran021-Setup.exe</bdi> رو از پوشه‌ی Downloads باز کن.</li><li>اگه پیام آبی ویندوز اومد، اول <bdi>More info</bdi> و بعد <bdi>Run anyway</bdi> رو بزن.</li><li>بزن <bdi>Install</bdi>. آیکون بازی میاد روی دسکتاپ.</li></ol></main>
 <script type="module">
 // تکه‌های فایل نصب گرفته، تک‌تک با اثر انگشتشان سنجیده و کنار هم گذاشته می‌شود
 const $ = i => document.getElementById(i), fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]), hex = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('');
-let file = null; const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = 'NeginShahr-Setup.exe'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 600000); };
+let file = null; const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = 'Iran021-Setup.exe'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 600000); };
 async function part(urls, h, on) {
   for (let k = 0; k < 8; k++) { let got = 0; try {
     const c = new AbortController(); let t; const alive = () => { clearTimeout(t); t = setTimeout(() => c.abort(), 30000); }; alive(); const r = await fetch(urls[k % urls.length], { signal: c.signal, cache: k > 1 ? 'reload' : 'default' }); if (!r.ok) throw 0; const q = r.body.getReader(), L = [];

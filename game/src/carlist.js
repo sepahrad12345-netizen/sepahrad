@@ -62,7 +62,7 @@ CARS.push(
   { id: 'f8', group: 'sport', name: 'Ferrari F8 Tributo', color: '#a01218', plate: [0, 0.55], credit: by("Ddiaz Design", "2020 Ferrari F8 Tributo", '8a86c4d634f64f8b8ee836bc93fa6ac8') },
   { id: 'chiron', group: 'sport', name: 'Bugatti Chiron', color: '#12244a', plate: [0, 0.6], credit: by("DisneyCars", "2023 Bugatti Chiron Profilee", '6da5092ee455446cb050e4c6b4a3ac05') });
 export const WORKS = [
-  { id: 'bus', group: 'work', name: 'Otoboos Shahri', color: '#1d6b57', plate: [.55, .72], seat: [.62, .54, 4.0], base: 5.9, credit: { author: 'Negin Shahr', title: 'City bus' } },
+  { id: 'bus', group: 'work', name: 'Otoboos Shahri', color: '#1d6b57', plate: [.55, .72], seat: [.62, .54, 4.0], base: 5.9, credit: { author: 'Iran 021', title: 'City bus' } },
   { id: 'titan', group: 'work', name: 'Vanet Bari', color: '#e9e9e4', plate: [.45, .62], seat: [.38, .42, 1.18], credit: by('kekis69', 'Mazda Titan 92 Lowpoly', 'mazda-titan-92-lowpoly-d1496fb911e749f89f07ec1e9e7e2445') },
   { id: 'sprinter', group: 'work', name: 'Van', color: '#e9e9e4', plate: [.45, .6], seat: [.45, .42, .98], credit: by('Savelliy 07', 'Mercedes-Benz Sprinter', 'mercedes-benz-sprinter-152f62800be34652af0545487129ca2e') },
 ];

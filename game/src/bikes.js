@@ -5,7 +5,7 @@ import { MOTO, motoKit } from './moto.js';
 import { scootKit } from './scooter.js';
 import { clamp, damp, lerp, smooth } from './util.js';
 import { boost } from './bikemod.js';
-const S = 'https://sketchfab.com/3d-models/none-', by = (author, title, url) => ({ author, title, url }), HAND = { author: 'Negin Shahr', title: 'Hand-built scooter' };
+const S = 'https://sketchfab.com/3d-models/none-', by = (author, title, url) => ({ author, title, url }), HAND = { author: 'Iran 021', title: 'Hand-built scooter' };
 const CRF = by('Jacobdesigns', '(FREE) Honda CRF 450', S + 'c80f0e732e844580af412958c9d67315'), YZ = by('tevy.dev', 'Dirt bike (CC0)', 'https://tevy.dev/models/dirt-bike'), NJ = by('Jonrss', 'Kawashaki ninja h2', 'https://sketchfab.com/3d-models/kawashaki-ninja-h2-73eebe213a3043d1a1eb277c8ce05b5f'), CB = by('ᗩᒪE᙭. Kᗩ.', 'Honda CB 750 F Super Sport 1970', S + 'f121301624174b179ca4d50158797b03'), BK = by('Silyboy', 'GSX-R 750', S + '3e05cd872ef0458ca3d6b0770bb03622');
 // a: شتاب، top: متر بر ثانیه، g: سرعت پایان هر دنده، lean: بیشترین خوابیدن، kick: هندل، snd: صدای موتور، off: چسبندگی در خاک
 // seat/grip/peg: جای نشستن، دسته و جاپا؛ hunch: خم بودن تنه، sl: کج شدن موتور موقع ایستادن

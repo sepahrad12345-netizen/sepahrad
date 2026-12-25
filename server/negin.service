@@ -1,5 +1,5 @@
 [Unit]
-Description=Negin Shahr game server
+Description=Iran 021 game server
 After=network.target
 
 [Service]

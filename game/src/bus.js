@@ -1,4 +1,4 @@
-// اتوبوس شهری نگین‌شهر؛ مدل دست‌ساز خود بازی، جلو به سمت z+
+// اتوبوس شهری ایران ۰۲۱؛ مدل دست‌ساز خود بازی، جلو به سمت z+
 import * as T from 'three';
 import { Geo } from './geo.js';
 import { signTexture } from './tex.js';

@@ -3,7 +3,7 @@ import * as T from 'three';
 import { Geo } from './geo.js';
 import { signTexture } from './tex.js';
 import { Part, YZ, axle, fender, solidMat } from './bike.js';
-export const MOTO = { id: 'moto', group: 'moto', name: 'Motor Peyk', bike: 1, moto: 1, color: '#b3262b', seat: [0, .43, -.16], credit: { author: 'Negin Shahr', title: 'Courier motorbike' } };
+export const MOTO = { id: 'moto', group: 'moto', name: 'Motor Peyk', bike: 1, moto: 1, color: '#b3262b', seat: [0, .43, -.16], credit: { author: 'Iran 021', title: 'Courier motorbike' } };
 const R = .3, RZ = -.6, FZ = .63, RUB = [.93, 0], MET = [.2, .95], ALU = [.42, .8], PLA = [.55, 0], SKIN = [.72, 0], PNT = [.24, .2, 1], BLK = [.5, .3], O = [0, .74, .4], CH = 0xd2d6d8, AL = 0x9b9fa2, DK = 0x17181a;
 const M4 = () => new T.Matrix4(), SGN = [1, -1];
 // پوسته‌ی نرم از مقطع‌های پشت سر هم: [z, نصف عرض, پایین, بالا, گردی]

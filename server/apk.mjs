@@ -16,9 +16,9 @@ export async function build(ROOT, log = () => {}) {
 }
 // دانلود با ادامه از وسط، برای اینترنت‌های ضعیف
 export function send(q, r, p) {
-  const m = /^\/apk\/([0-9a-f]{12})\/negin-shahr\.apk$/.exec(p), a = m ? have(m[1]) : null; if (!m && APK.cur) { r.writeHead(302, { location: `/apk/${APK.cur.v}/negin-shahr.apk`, 'cache-control': 'no-store', 'content-length': 0 }); return r.end(); }
-  if (!a) { r.writeHead(APK.cur ? 302 : 404, { ...(APK.cur ? { location: `/apk/${APK.cur.v}/negin-shahr.apk` } : {}), 'cache-control': 'no-store', 'content-length': 0 }); return r.end(); }
-  const tag = `"${a.v}"`, H = { 'content-type': 'application/vnd.android.package-archive', 'content-disposition': 'attachment; filename="negin-shahr.apk"', 'accept-ranges': 'bytes', etag: tag, 'cache-control': 'public, max-age=31536000, immutable' };
+  const m = /^\/apk\/([0-9a-f]{12})\/(?:negin-shahr|iran021)\.apk$/.exec(p), a = m ? have(m[1]) : null; if (!m && APK.cur) { r.writeHead(302, { location: `/apk/${APK.cur.v}/iran021.apk`, 'cache-control': 'no-store', 'content-length': 0 }); return r.end(); }
+  if (!a) { r.writeHead(APK.cur ? 302 : 404, { ...(APK.cur ? { location: `/apk/${APK.cur.v}/iran021.apk` } : {}), 'cache-control': 'no-store', 'content-length': 0 }); return r.end(); }
+  const tag = `"${a.v}"`, H = { 'content-type': 'application/vnd.android.package-archive', 'content-disposition': 'attachment; filename="iran021.apk"', 'accept-ranges': 'bytes', etag: tag, 'cache-control': 'public, max-age=31536000, immutable' };
   let s = 0, e = a.size - 1, c = 200; const g = /^bytes=(\d*)-(\d*)$/.exec(q.headers.range || ''); if (g && (g[1] || g[2]) && (!q.headers['if-range'] || q.headers['if-range'] === tag)) { if (g[1]) { s = +g[1]; if (g[2]) e = Math.min(e, +g[2]); } else s = Math.max(0, a.size - +g[2]); if (s > e) { r.writeHead(416, { 'content-range': `bytes */${a.size}`, 'content-length': 0 }); return r.end(); } c = 206; H['content-range'] = `bytes ${s}-${e}/${a.size}`; }
   r.writeHead(c, { ...H, 'content-length': e - s + 1 }); if (q.method === 'HEAD') return r.end(); const f = fs.createReadStream(a.f, { start: s, end: e, highWaterMark: 262144 }); f.on('error', () => r.destroy()); r.on('close', () => f.destroy()); f.pipe(r);
 }

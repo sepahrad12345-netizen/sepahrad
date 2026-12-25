@@ -1,5 +1,5 @@
 #!/bin/bash
-# نصب کامل سرور نگین شهر روی اوبونتو. دوباره اجرا کردنش بی‌خطر است و چیزی را پاک نمی‌کند.
+# نصب کامل سرور ایران ۰۲۱ روی اوبونتو. دوباره اجرا کردنش بی‌خطر است و چیزی را پاک نمی‌کند.
 #   curl -fsSL https://sepahrad12345-netizen.github.io/sepahrad/server/install.sh | sudo bash -s -- example.ir
 # بدون دامنه هم کار می‌کند: یک آدرس رایگان sslip.io از روی آی‌پی ساخته می‌شود.
 set -Eeuo pipefail
@@ -44,14 +44,14 @@ step "5/6  Rah andazi"
 install -m 644 $DIR/server/negin.service /etc/systemd/system/negin.service
 cat > /etc/systemd/system/negin-update.service <<EOF
 [Unit]
-Description=Negin Shahr update
+Description=Iran 021 update
 [Service]
 Type=oneshot
 ExecStart=/usr/local/sbin/negin-update
 EOF
 cat > /etc/systemd/system/negin-update.timer <<EOF
 [Unit]
-Description=Negin Shahr update every 10 minutes
+Description=Iran 021 update every 10 minutes
 [Timer]
 OnBootSec=5min
 OnUnitActiveSec=10min

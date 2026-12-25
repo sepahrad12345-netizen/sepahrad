@@ -26,7 +26,7 @@ export async function login(u, p) {
   if (await NETA.ready) { const ok = await ask('login', { u, p }); if (ok && vip) { bossK = makeKey(u, p); bossK.catch(() => {}); } return ok; }
   if (own(u) && !all[u].vip) { if (await hash(u, p, all[u].salt) !== all[u].hash) return false; vip = false; enter(u); return true; }
   if (await hash(u, p, SALT) !== HASH) return false;
-  if (!own(u)) { all[u] = { vip: 1, name: 'Raees Negin Shahr', age: 0, ...card() }; put(); } vip = true; bossK = makeKey(u, p); bossK.catch(() => {}); enter(u); return true;
+  if (!own(u)) { all[u] = { vip: 1, name: 'Raees Shahr', age: 0, ...card() }; put(); } vip = true; bossK = makeKey(u, p); bossK.catch(() => {}); enter(u); return true;
 }
 export async function signup(u, p, name, age) {
   if (await NETA.ready) return ask('signup', { u, p, name, age });

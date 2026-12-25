@@ -49,7 +49,7 @@ def to(a): return Image.fromarray((np.clip(a, 0, 1) * 255).astype('uint8'))
 fr = lambda im: np.asarray(im.convert('RGB'), np.float32) / 255
 RED = np.array([.63, .075, .055]); k = wear(256, 512, 1., 1.); a = chip(k[..., None] * RED, .86); im = to(a); d = ImageDraw.Draw(im)
 d.rectangle([18, 150, 238, 494], outline=(92, 12, 10), width=4); d.line([20, 154, 236, 154], fill=(206, 70, 58), width=2); d.rounded_rectangle([34, 52, 222, 104], 8, fill=(120, 18, 14)); d.rectangle([46, 66, 210, 84], fill=(10, 8, 8)); d.polygon([(40, 56), (216, 56), (208, 70), (48, 70)], fill=(196, 40, 32)); d.line([42, 57, 214, 57], fill=(236, 120, 106), width=2)
-d.rounded_rectangle([54, 190, 202, 300], 6, fill=(236, 230, 214), outline=(70, 60, 50), width=3); text(im, (128, 222), 'POST', 46, (30, 34, 40)); text(im, (128, 256), 'Bardasht: 9 / 16', 17, (60, 60, 62), w=600); text(im, (128, 280), 'Negin Shahr', 15, (120, 30, 26), w=600); d.ellipse([112, 340, 144, 372], fill=(150, 146, 136), outline=(50, 46, 40), width=2); d.rectangle([125, 350, 131, 364], fill=(20, 20, 20))
+d.rounded_rectangle([54, 190, 202, 300], 6, fill=(236, 230, 214), outline=(70, 60, 50), width=3); text(im, (128, 222), 'POST', 46, (30, 34, 40)); text(im, (128, 256), 'Bardasht: 9 / 16', 17, (60, 60, 62), w=600); text(im, (128, 280), 'Iran 021', 15, (120, 30, 26), w=600); d.ellipse([112, 340, 144, 372], fill=(150, 146, 136), outline=(50, 46, 40), width=2); d.rectangle([125, 350, 131, 364], fill=(20, 20, 20))
 for yy in (180, 300, 420): d.rectangle([232, yy, 246, yy + 34], fill=(118, 16, 12), outline=(70, 8, 6))
 put(0, 512, fr(im), .35, .1); a = chip(wear(256, 512, 1.)[..., None] * RED, .84); put(256, 512, a, .38, .1)
 # دکه‌ی روزنامه
