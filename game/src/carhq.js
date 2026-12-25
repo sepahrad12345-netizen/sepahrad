@@ -8,13 +8,13 @@ const wire = (m, key, frag) => { const was = m.onBeforeCompile, k0 = m.userData.
 // وزن بازتاب زنده: فقط ماشین نزدیکِ دوربینِ بازتاب
 const W = 'float pw = pbK * smoothstep(7., 4., length(vPw - pbP));';
 export function lacquer(m) {
-  if (m.userData.lac) return; m.userData.lac = 1; if (m.isMeshPhysicalMaterial) { if (!m.metalnessMap) { m.metalness = .28; m.roughness = .46; } m.clearcoat = 1; m.clearcoatRoughness = .025; m.envMapIntensity = 1; }
+  if (m.userData.lac) return; m.userData.lac = 1; if (m.isMeshPhysicalMaterial) { if (!m.metalnessMap) { m.metalness = .12; m.roughness = .42; m.specularIntensity = .3; } m.clearcoat = 1; m.clearcoatRoughness = .025; m.envMapIntensity = 1; }
   if (!m.isMeshPhysicalMaterial) return; wire(m, 'lac', f => f
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-{ float nv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.), vd = length(vViewPosition), fl = 1. - nv; diffuseColor.rgb *= mix(1.06, .52, fl * fl); float lm = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb = max(mix(vec3(lm), diffuseColor.rgb, 1.12), 0.);
+{ float nv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.), vd = length(vViewPosition), fl = 1. - nv; diffuseColor.rgb *= mix(.92, .42, fl * fl); float lm = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb = max(mix(vec3(lm), diffuseColor.rgb, 1.3), 0.);
   float sz = 420.; vec3 q = floor(vPo * sz); float h = ph(q), g = ph(q + 17.), nr = smoothstep(7., 1.2, vd); if (nr > 0.) { normal = normalize(normal + (vec3(h, g, ph(q + 5.)) - .5) * .05 * nr * step(.5, metalnessFactor + .3)); diffuseColor.rgb *= 1. + (h - .5) * .07 * nr; } }`)
     .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-{ ${W} if (pw > .001) { vec3 r = inverseTransformDirection(reflect(-geometryViewDir, geometryClearcoatNormal), viewMatrix); vec3 e = clamp(textureCube(pbT, pbox(r)).rgb, 0., 9.); clearcoatRadiance = mix(clearcoatRadiance, e, pw); vec3 r2 = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); radiance = mix(radiance, clamp(textureCube(pbT, r2, 4.5).rgb, 0., 3.), pw * .7); } }`));
+{ iblIrradiance = mix(iblIrradiance, vec3(dot(iblIrradiance, vec3(.33))) * vec3(1.03, 1., .96), .75) * .86; ${W} if (pw > .001) { vec3 r = inverseTransformDirection(reflect(-geometryViewDir, geometryClearcoatNormal), viewMatrix); vec3 e = clamp(textureCube(pbT, pbox(r)).rgb, 0., 9.); clearcoatRadiance = mix(clearcoatRadiance, e, pw); vec3 r2 = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); radiance = mix(radiance, clamp(textureCube(pbT, r2, 4.5).rgb, 0., 3.), pw * .7); } }`));
 }
 export function glaze(m) { if (m.userData.lac) return; m.userData.lac = 1; wire(m, 'glz', f => f.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
 { ${W} if (pw > .001) { vec3 r = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix); radiance = mix(radiance, clamp(textureCube(pbT, pbox(r)).rgb, 0., 9.), pw); } }`)); }
