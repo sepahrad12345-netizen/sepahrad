@@ -1,7 +1,7 @@
 // ساختن ذره‌ذره‌ی منطقه‌های دور: جا و برخورد هر چیز از اول هست، ولی شکلش وقتی نزدیک می‌شوی در تکه‌های حدود یک میلی‌ثانیه‌ای ساخته می‌شود
 import * as T from 'three';
 import { Geo } from './geo.js';
-import { ease, rng, hash2 } from './util.js';
+import { clamp, ease, rng, hash2 } from './util.js';
 import { cityGeoG, caster, uncast, groundMapG, useGround } from './fast.js';
 const OPS = ['quad', 'quadW', 'wall', 'flat', 'box', 'rbox', 'bbox', 'tube', 'lathe', 'latheAt', 'add'];
 class Rec { constructor() { this.o = []; } } for (const k of OPS) Rec.prototype[k] = function (...a) { this.o.push(k, a); return this; };
@@ -21,7 +21,7 @@ export function makeLive({ W, M, Q, scene, FAR, NOCAST, CM, cityM, setR }) {
     tick(cam, dt, night) {
       const p = cam.position; for (const s of L.spins) s.f(p, dt, night); if (Math.abs(p.x) < 200 && !job && !L.any) return; useGround(p.x > 1570 ? 1 : p.x < -1090 ? 2 : 0);
       const jump = Math.hypot(p.x - lx, p.z - lz) > 160; lx = p.x; lz = p.z; if (jump) hot = 90; else if (hot) hot--;
-      let near = cur ? Math.hypot(cur.x - p.x, cur.z - p.z) : 1e9; if (!job) next(p); if (!job) return; near = Math.hypot(cur.x - p.x, cur.z - p.z); const t0 = performance.now(), lim = hot && near < 420 ? 14 : near < 260 ? 5 : 1.1; do { if (job.next().done) { job = null; next(p); if (!job) break; } } while (performance.now() - t0 < lim && !L.one); L.one = 0;
+      let near = cur ? Math.hypot(cur.x - p.x, cur.z - p.z) : 1e9; if (!job) next(p); if (!job) return; near = Math.hypot(cur.x - p.x, cur.z - p.z); const t0 = performance.now(), slow = clamp(dt * 60, 1, 8), lim = hot && near < 420 ? Math.max(14, 6 * slow) : near < 260 ? Math.max(5, 2.6 * slow) : 1.1 * slow; /* فریم کند است؟ سهم ساخت هم به همان نسبت بیشتر می‌شود */ do { if (job.next().done) { job = null; next(p); if (!job) break; } } while (performance.now() - t0 < lim && !L.one); L.one = 0;
     },
     // پیش از ورود: هر چه دور بازیکن است کامل ساخته شود
     async fill(p, R = 420) { lx = p.x; lz = p.z; if (p.x > 1200) await ease(gm(1)); else if (p.x < -800) await ease(gm(2)); for (;;) { const t = pickT(p, R); if (!t) break; let n = 0; for (const _ of build(t)) if (++n % 40 === 0) await new Promise(y => setTimeout(y)); } },
@@ -29,7 +29,7 @@ export function makeLive({ W, M, Q, scene, FAR, NOCAST, CM, cityM, setR }) {
   };
   function run(s) { let mine = rng(s.r || (s.id * 7919 + 17)); const was = setR(mine); try { s.f(mine); } finally { setR(was); } }
   const pickT = (p, R) => { let b = null, d = R; for (const t of tiles.values()) { const q = Math.hypot(t.x - p.x, t.z - p.z); if (!t.st && q < d) { d = q; b = t; } } return b; };
-  let scan = 0; function next(p) { if (--scan > 0) return; const g = p.x > 800 ? 1 : p.x < -500 ? 2 : 0; if (g && !gmd[g]) { cur = { x: p.x + 600, z: p.z }; job = gm(g); return; } const t = pickT(p, NEAR); if (t) { cur = t; job = build(t); scan = 0; return; } scan = 20; let n = 0; for (const t of tiles.values()) if (t.st === 2) { if (Math.hypot(t.x - p.x, t.z - p.z) > DROP) drop(t); else n++; } L.any = n; }
+  let scan = 0; function next(p) { if (--scan > 0) return; const g = p.x > 800 ? 1 : p.x < -500 ? 2 : 0; if (g && !gmd[g]) { cur = { x: p.x + (hot ? 100 : 400), z: p.z }; job = gm(g); return; } const t = pickT(p, NEAR); if (t) { cur = t; job = build(t); scan = 0; return; } scan = 20; let n = 0; for (const t of tiles.values()) if (t.st === 2) { if (Math.hypot(t.x - p.x, t.z - p.z) > DROP) drop(t); else n++; } L.any = n; }
   const gmd = {}; function* gm(k) { gmd[k] = 1; if (!Q.fast) return; yield* groundMapG(W, k, k === 1 ? [1400, -860, 3980, 430] : [-2700, -120, -880, 520], 2); }
   function drop(t) { for (const o of t.O) { scene.remove(o); if (o.userData.own) { o.geometry.dispose(); if (o.userData.own === 2) { o.material.map?.dispose(); o.material.dispose(); const i = W.signs.indexOf(o.material); if (i >= 0) W.signs.splice(i, 1); } } if (o.castShadow) uncast(o); o.userData.sg?.dispose(); for (const A of [W.chunks, cityM]) { const i = A.indexOf(o); if (i >= 0) A.splice(i, 1); } } t.O = []; t.st = 0; }
   const put = (t, o) => { o.matrixAutoUpdate = false; o.updateMatrix(); o.updateMatrixWorld(true); o.updateMatrixWorld = () => {}; o.visible = false; o.receiveShadow = true; o.geometry.computeBoundingBox(); if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); scene.add(o); t.O.push(o); W.chunks.push(o); };
