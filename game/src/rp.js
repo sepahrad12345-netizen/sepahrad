@@ -1,4 +1,5 @@
 // بخش نقش‌آفرینی: دستورهای اسلش‌دار، ماموریت‌ها، مسیریاب، کوله‌پشتی، فروشگاه، شهرداری و منوی چرخشی
+import { KEYS } from './pc.js';
 import { redeem } from './redeem.js';
 import { who, isVip } from './account.js';
 import { keepName } from './account.js';
@@ -95,8 +96,8 @@ export function makeRP(X) {
   const shop = back => { if (!ready()) return; const s = S(); list({ title: 'Forooshgah', text: `Mojoodi: ${tm(s.money)}`, cols: ['Vasile', 'Noe', 'Gheymat'], back, rows: Object.entries(ITEMS).map(([id, it]) => ({ c: [it.n + (s.inv?.[id] ? ` ×${fa(s.inv[id])}` : ''), it.k, tm(it.p)], sw: it.neon, t: ['', '', 'g'], id, f: () => { if (buy(id)) shop(back); } })) }); };
   // ───── تنظیمات ─────
   function settings() {
-    const cyc = (k, o) => { const ks = Object.keys(o); SET[k] = [...ks][(ks.indexOf(String(SET[k])) + 1) % ks.length]; if (!isNaN(SET[k])) SET[k] = +SET[k]; saveSet(); X.applySet(k); settings(); }, R = [['Keyfiat Graphic', 'gfx', { auto: 'Khodkar', high: 'Bala', low: 'Sabok' }], ['Seda', 'sound', { 1: 'Roshan', 0: 'Khamoosh' }], ['Hasasiat Doorbin', 'sens', { '0.6': 'Kam', 1: 'Mamooli', '1.5': 'Ziad' }], ['Farman-e Mashin', 'ctl', { 0: 'Joystick', 1: 'Dokme chap va rast', 2: 'Ghorbilak' }], ['Namayesh FPS', 'fps', { 0: 'Khamoosh', 1: 'Roshan' }]];
-    list({ title: 'Tanzimat', num: 0, rows: [...R.map(([n, k, o]) => ({ c: [n, o[SET[k]]], t: ['', 'a'], id: k, f: () => cyc(k, o) })), { c: ['Site va Poshtibani', ''], f: () => { shut(); $('dst').showModal(); } }, { c: ['Sazande-ha', ''], f: () => { shut(); $('dlr').showModal(); } }] });
+    const cyc = (k, o) => { const ks = Object.keys(o); SET[k] = [...ks][(ks.indexOf(String(SET[k])) + 1) % ks.length]; if (!isNaN(SET[k])) SET[k] = +SET[k]; saveSet(); X.applySet(k); settings(); }, R = [['Keyfiat Graphic', 'gfx', /NeginPC/.test(navigator.userAgent) ? { auto: 'Ultra Khodkar', high: 'Ultra Kamel', low: 'Sabok' } : { auto: 'Khodkar', high: 'Bala', low: 'Sabok' }], ['Seda', 'sound', { 1: 'Roshan', 0: 'Khamoosh' }], ['Hasasiat Doorbin', 'sens', { '0.6': 'Kam', 1: 'Mamooli', '1.5': 'Ziad' }], ['Farman-e Mashin', 'ctl', { 0: 'Joystick', 1: 'Dokme chap va rast', 2: 'Ghorbilak' }], ['Namayesh FPS', 'fps', { 0: 'Khamoosh', 1: 'Roshan' }]];
+    list({ title: 'Tanzimat', num: 0, rows: [...R.map(([n, k, o]) => ({ c: [n, o[SET[k]]], t: ['', 'a'], id: k, f: () => cyc(k, o) })), ...(document.body.classList.contains('pc') ? [{ c: ['Kelid-haye Keyboard', ''], f: () => { shut(); setTimeout(() => list({ title: 'Kelid-ha', num: 0, rows: KEYS.map(k => ({ c: k, t: ['a', ''] })) }), 60); } }] : []), { c: ['Site va Poshtibani', ''], f: () => { shut(); $('dst').showModal(); } }, { c: ['Sazande-ha', ''], f: () => { shut(); $('dlr').showModal(); } }] });
   }
   // ───── منوی چرخشی ─────
   function main() {

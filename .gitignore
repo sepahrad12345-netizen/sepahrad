@@ -17,3 +17,4 @@ server/backup/
 *.apk
 *.jks
 *.idsig
+windows/*.exe
