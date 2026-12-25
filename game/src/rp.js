@@ -9,7 +9,7 @@ import { like } from './names.js';
 import { topOf } from './drive.js';
 const D = (a, b, c, d) => Math.hypot(a - c, b - d), dig = s => String(s).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), m2 = d => fa(d > 999 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m');
 export const PAYLV = 20; // حداقل لول برای پول دادن به بقیه
-export const JOBLV = { pizza: 1, factory: 1, fish: 1, farm: 1, garbage: 2, taxi: 3, mine: 4, post: 5, mechanic: 6, bus: 8, market: 10, carwash: 12, truck: 14, garden: 16, wood: 18, ambulance: 20, electric: 22, fire: 25, patrol: 28, bakery: 30, tanker: 32, smuggle: 35, mover: 38, cash: 42, tow: 46, antismug: 50, reporter: 54, builder: 58, vip: 62, tester: 66, broker: 72, gold: 78, express: 85, detective: 92, diamond: 100 }; // ۳۵ شغل
+export const JOBLV = { pizza: 1, factory: 1, fish: 1, farm: 1, garbage: 2, taxi: 3, mine: 4, post: 5, mechanic: 6, bus: 8, market: 10, carwash: 12, truck: 14, freight: 15, garden: 16, wood: 18, ambulance: 20, electric: 22, fire: 25, patrol: 28, bakery: 30, tanker: 32, smuggle: 35, mover: 38, cash: 42, tow: 46, antismug: 50, reporter: 54, builder: 58, vip: 62, tester: 66, broker: 72, gold: 78, express: 85, detective: 92, diamond: 100 }; // ۳۶ شغل
 export const ITEMS = {
   water: { n: 'Ab Madani', k: 'Khoraki', p: 4e3, e: 6 }, cro: { n: 'Croissant', k: 'Khoraki', p: 12e3, e: 16 }, sand: { n: 'Hamburger', k: 'Khoraki', p: 25e3, e: 32 }, pill: { n: 'Jabe Daroo', k: 'Daroo', p: 90e3, e: 55 }, aid: { n: 'Band va Gaz', k: 'Daroo', p: 40e3, e: 20 }, ring: { n: 'Halghe Ezdevaj', k: 'Hedie', p: 1.5e6 },
   can: { n: 'Galon Benzin', k: 'Mashin', p: 60e3 }, tool: { n: 'Jabe Abzar', k: 'Mashin', p: 120e3 },
@@ -52,7 +52,8 @@ export function makeRP(X) {
     ['Khane-ha', 'Kharid va modiriat-e khane', () => by('house').map(p => ({ ...p, name: p.name + ((S().homes || []).includes(p.id) ? ' (Khane Khodam)' : '') }))],
     ['Shoghl-ha', 'Mahal-e estekhdam', () => J().pois.filter(p => p.svc.startsWith('job:'))],
     ['Tafrih', 'Mosabeghe, borj, parkour ba mashin', () => [...by('race', 'tower'), ...X.W().ramps.slice(0, 1).map(() => { const r = [...X.W().ramps].sort((a, b) => D(a.x, a.z, P.x, P.z) - D(b.x, b.z, P.x, P.z))[0]; return { id: 'g_ramp', name: 'Sakkoo Paresh', x: r.x - r.s * 22, z: r.z }; })]],
-    ['Mahalle-ha', 'Hame mahalle-haye shahr', areas]];
+    ['Mahalle-ha', 'Hame mahalle-haye shahr', areas],
+    ['Firooze Shahr va Roosta', 'Foroodgah, pist, varzeshgah, shahr-e bazi', () => [['Markaz-e Firooze Shahr', 3230, 60], ['Sahel-e Firooze', 3080, 350], ['Pist-e Negin', 2300, -66], ['Parking-e Drift', 2100, 40], ['Foroodgah Negin', 2440, -560], ['Varzeshgah Azadi', 2752, -170], ['Shahr-e Bazi', 3735, 130], ['Tappe Firooze', 3390, -800], ['Terminal-e Bar', 2600, -512], ['Roosta-ye Kahgel', -2060, 222], ['Karvansara-ye Ghadimi', -2555, 288]].map(([n, x, z]) => at(n, { x, z }))]];
   function gps(i) { if (!ready()) return; if (i === undefined) return list({ title: 'GPS', text: 'Koja mikhay beri?', rows: [...CAT.map((c, k) => ({ c: [c[0], c[1]], id: 'cat' + k, f: () => gps(k) })), ...(J().gps ? [{ c: ['Khamoosh Kardan-e Masir', ''], t: ['r'], id: 'off', f: () => { J().setGps(null); shut(); X.say('Masiryab khamoosh shod'); } }] : [])] });
     const L = CAT[i][2]().filter(Boolean); list({ title: 'GPS / ' + CAT[i][0], text: L.length ? '' : 'Inja felan chizi nist.', back: () => gps(), rows: L.map(p => [D(p.x, p.z, P.x, P.z), p]).sort((a, b) => /^g_/.test(b[1].id) - /^g_/.test(a[1].id) || (/^g_/.test(a[1].id) && i !== 9 ? 0 : a[0] - b[0])).map(([d, p]) => ({ c: [p.name, m2(d)], id: p.id, f: () => go(p) })) }); }
   // ───── شغل‌ها ─────

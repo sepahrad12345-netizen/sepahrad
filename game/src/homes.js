@@ -68,6 +68,18 @@ export const HOMES = [
   H('h11', 'Villa Sadaf', 66.5e6, 'E', { blk: '8,10', x: .235, set: 14, look: 'beach', ext: ['hPlast', 0xffffff], acc: 0x9a6a42, wall: 0xf8f5ee, floor: ['parquet', 0xfaf8ff], back: 'wWhite', gar: 1, pool: [6.6, 8.4, 7, 4.6], fur: { bed5: 'bed2', sofa3: 'sofa2', hang5: 'hang2', rug1: 'rug4' }, mark: 0xeee6d8 }),
   H('house2', 'Villa Saheli', 80e6, 'E', { blk: '8,10', x: .745, set: 14, look: 'modern', m: -1, ext: ['hWhite', 0xffffff], acc: 0x23262b, wall: 0xf5f2ea, floor: ['polished', 0xeae2d4], back: 'wWalnut', gar: 1, pool: [6.5, 8.4, 7.2, 5], mark: 0x2f9aa8 }),
   H('house3', 'Penthouse Aseman', 178e6, 'P', { blk: '8,5', x: .5, set: 7, look: 'sky', ext: ['hPlast', 0x2a2d33], acc: 0xc9a050, wall: 0xf4f0e6, floor: ['polished', 0xefe6d6], back: 'wWalnut', pool: [-1, 0, 0, 0], mark: 0xffd36a }),
+  H('f1', 'Villa Khalij', 58e6, 'D', { blk: 'F1', set: 13, look: 'beach', ext: ['hPlast', 0xffffff], acc: 0x9a6a42, wall: 0xf8f5ee, floor: ['parquet', 0xfaf8ff], back: 'wWhite', gar: 1, pool: [3.4, 8.6, 5.8, 3.6], fur: { sofa4: 'sofa2', bed3: 'bed2' }, mark: 0x5fc4d0 }),
+  H('f2', 'Villa Morvarid', 92e6, 'E', { blk: 'F1', set: 14, look: 'modern', m: -1, ext: ['hWhite', 0xffffff], acc: 0x23262b, wall: 0xf5f2ea, floor: ['polished', 0xeae2d4], back: 'wWalnut', gar: 1, pool: [6.5, 8.4, 7.2, 5], mark: 0xe8e2f0 }),
+  H('f3', 'Villa Firooze', 105e6, 'E', { blk: 'F1', set: 14, look: 'classic', ext: ['marble', 0xf7f1e6], acc: 0x17756f, wall: 0xf8f2e6, floor: ['parquet', 0xa89c94], back: 'wWhite', gar: 1, pool: [-6.6, 8.6, 6, 5], mark: 0x18b5ab }),
+  H('f4', 'Khane Mowj', 34e6, 'C', { blk: 'F1', set: 12, look: 'loft', ext: ['hBrick', 0xf0d8c8], acc: 0x1f2226, wall: 0xf0ebe2, floor: ['parquet', 0x8a8080], back: 'wBrick', gar: 1, fur: { sofa4: 'sofa1' }, mark: 0x5f86a8 }),
+  H('f5', 'Villa Tappe', 47e6, 'D', { blk: 'F2', set: 13, look: 'loft', ext: ['hConc', 0xf6f2ea], acc: 0x5a3a26, wall: 0xf3efe6, floor: ['polished', 0xe6ddd0], back: 'wWalnut', gar: 1, fur: { bed3: 'bed5' }, mark: 0x9a7bb0 }),
+  H('f6', 'Khane Aftab', 21e6, 'C', { blk: 'F2', set: 12, look: 'modern', m: -1, ext: ['hPlast', 0xf4f1ea], acc: 0x2a2c30, wall: 0xf3efe6, floor: ['parquet', 0xe2dcd8], back: 'wWalnut', gar: 1, mark: 0xe0a030 }),
+  H('f7', 'Khane Shabnam', 9e6, 'B', { blk: 'F2', set: 12, look: 'cottage', ext: ['hWhite', 0xffffff], acc: 0x3d5a4c, wall: 0xf3f0e8, floor: ['parquet', 0xf2f0f6], gar: 1, mark: 0x7d9a72 }),
+  H('f8', 'Amarat Bala', 118e6, 'E', { blk: 'F2', set: 15, look: 'classic', m: -1, ext: ['marble', 0xf2ece0], acc: 0xc79a4b, wall: 0xf6f0e4, floor: ['polished', 0xf0e6d4], back: 'wWhite', gar: 1, pool: [6.5, 8.4, 7.2, 5], mark: 0xf0c04e }),
+  H('f9', 'Khane Kahgel', 1.4e6, 'A', { blk: 'F3', set: 8, look: 'cottage', ext: ['hPlast', 0xd8b98c], acc: 0x5b3d25, wall: 0xefe2c8, floor: ['parquet', 0xd6d2d2], mark: 0xb0713f }),
+  H('f10', 'Khane Nakhl', 1.8e6, 'A', { blk: 'F3', set: 9, look: 'cottage', m: -1, ext: ['hPlast', 0xcfae80], acc: 0x1c5f63, wall: 0xf0e6d0, floor: ['parquet', 0xc9b8a0], fur: { bed1: 'bed2', sofa1: 'sofa2' }, mark: 0x3f7a55 }),
+  H('f11', 'Khane Badgir', 2.6e6, 'B', { blk: 'F3', set: 9, look: 'cottage', ext: ['hPlast', 0xe0c49a], acc: 0x6d4a2c, wall: 0xf0e6d0, floor: ['parquet', 0xd0b898], mark: 0xd0a24e }),
+  H('f12', 'Bagh-e Kavir', 6.5e6, 'C', { blk: 'F3', set: 10, look: 'modern', ext: ['hPlast', 0xd3b487], acc: 0x5b3d25, wall: 0xf3ead6, floor: ['parquet', 0xd6c2a8], gar: 1, mark: 0xc9803a }),
 ];
 export const HBLK = {}; for (const h of HOMES) (HBLK[h.blk] ||= []).push(h);
 const DEEP = { '3,7': 24, '3,3': 26, '6,1': 30, '4,1': 36, '8,10': 36, '8,5': 34 };
@@ -177,5 +189,5 @@ export function makeHomes(X) {
   // جای در و راه ماشین روی پیاده‌رو باید خالی باشد
   const spans = (k, x0, x1) => { const L = HBLK[k], n = L.length, W0 = x1 - x0, need = L.map(h => PLAN[h.plan].w + (h.gar ? 4.6 : 0) + 3), sum = need.reduce((a, b) => a + b), ex = (W0 - sum) / n; let x = x0; return L.map((h, i) => { const a = x; x += need[i] + ex; return [h, a, x]; }); };
   const clear = (k, x0, x1) => k === '8,5' ? [[(x0 + x1) / 2 - 4, (x0 + x1) / 2 + 4]] : spans(k, x0, x1).flatMap(([h, a, b]) => { const p = PLAN[h.plan], m = h.m || 1, gw = h.gar ? 4.3 : 0, ox = (a + b) / 2 - m * gw / 2, w = p.w / 2, L = [[ox + m * p.door - 4, ox + m * p.door + 4]]; if (h.gar) { const u = ox + m * (w + .1), v = ox + m * (w + 4.5); L.push([Math.min(u, v) - .8, Math.max(u, v) + .8]); } return L; });
-  return { row(k, x0, z0, x1, z1) { if (k === '8,5') return tower(HBLK[k][0], x0, x1, z0, z1); for (const [h, a, b] of spans(k, x0, x1)) plot(h, a, b, z0, z1); }, clear };
+  return { row(k, x0, z0, x1, z1) { if (k === '8,5') return tower(HBLK[k][0], x0, x1, z0, z1); for (const [h, a, b] of spans(k, x0, x1)) plot(h, a, b, z0, z1); }, clear, split: spans, plot };
 }
