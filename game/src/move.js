@@ -12,8 +12,8 @@ export function makeMover({ P, W, hero, thud }) {
       if (P.air && P.tryChute?.()) return 'chute'; if (v || wind || P.air || P.car || P.ride || P.swim || rest > 0) return false; const s = Math.sin(P.h), c = Math.cos(P.h), hit = Math.min(W.ray(P.x, P.y + .45, P.z, s, 0, c, 1.35), W.ray(P.x, P.y + .85, P.z, s, 0, c, 1.35));
       if (hit < 1.3) { // دیوار جلوست: قدش چقدر است و آن طرفش جا هست؟
         let top = 0; for (let h = .5; h <= 2.55; h += .1) if (W.ray(P.x, P.y + h, P.z, s, 0, c, hit + .6) > hit + .5) { top = h; break; }
-        if (top) { let to = null; for (let L = hit + .5; L < hit + 2.4; L += .15) { const x = P.x + s * L, z = P.z + c * L, g = W.ground(x, z); if (g > P.y - 4 && !W.push(x, z, .34, g + .1)) { to = [x, g, z]; break; } }
-          if (!to && top <= 2.3) { const L = hit + .55, x = P.x + s * L, z = P.z + c * L, y = floor(x, z, P.y + top + .15, 0); if (y > P.y + .2 && !W.push(x, z, .3, y + .15)) to = [x, y, z]; }
+        if (top) { let to = null; for (let L = hit + .5; L < hit + 2.4; L += .15) { const x = P.x + s * L, z = P.z + c * L, g = W.ground(x, z); if (g > P.y - 4 && !W.push(x, z, .34, g + .1, 1)) { to = [x, g, z]; break; } }
+          if (!to && top <= 2.3) { const L = hit + .55, x = P.x + s * L, z = P.z + c * L, y = floor(x, z, P.y + top + .15, 0); if (y > P.y + .2 && !W.push(x, z, .3, y + .15, 1)) to = [x, y, z]; }
           if (to) { v = { t: 0, d: .5 + top * .22, a: [P.x, P.y, P.z], b: to, w: [P.x + s * (hit + .1), P.y + top, P.z + c * (hit + .1)], over: to[1] < P.y + top - .3 }; P.v = 0; land = null; return 'vault'; } }
       }
       runk = clamp((P.v - 1.2) / 2.2, 0, 1); wind = { t: 0, d: WIND[runk > .5 ? 1 : 0] }; land = null; lp.side = -lp.side; seq = seq % 1e6 + 1; return 'jump';
