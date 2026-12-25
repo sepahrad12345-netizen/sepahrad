@@ -55,4 +55,4 @@ export function act(R, g, kind, u, H, goal, time, sc) {
   if (kind === 'give') { const k = smooth(.05, .4, u) * (1 - smooth(.62, .95, u)); hand(R, 'R', n.clone().addScaledVector(fw, .52).addScaledVector(UP, -.22).addScaledVector(right, .06), k, right, -1, .4); }
 }
 // ثانیه‌ی هر کار و لحظه‌ای که جسم عوض می‌شود
-export const TIME = { put: 1.7, pick: 1.5, bell: 1.35, give: 1.2 }, AT = { put: .55, pick: .46, bell: .44, give: .5 };
+export const TIME = { put: 1.7, pick: 1.5, bell: 1.35, give: 1.2, aid: 3 }, AT = { put: .55, pick: .46, bell: .44, give: .5 };
