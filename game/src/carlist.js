@@ -61,6 +61,14 @@ CARS.push(
   { id: 'gt3', group: 'sport', name: 'Porsche 911 GT3 RS', color: '#c2451d', plate: [0.57, 0.64], credit: by("ChevroletSS", "Porsche 911 GT3", 'none-78d5c47ab2554c2592b7e499179a0792') },
   { id: 'f8', group: 'sport', name: 'Ferrari F8 Tributo', color: '#a01218', plate: [0, 0.55], credit: by("Ddiaz Design", "2020 Ferrari F8 Tributo", '8a86c4d634f64f8b8ee836bc93fa6ac8') },
   { id: 'chiron', group: 'sport', name: 'Bugatti Chiron', color: '#12244a', plate: [0, 0.6], credit: by("DisneyCars", "2023 Bugatti Chiron Profilee", '6da5092ee455446cb050e4c6b4a3ac05') });
+CARS.push(
+  { id: 'azera', group: 'city', name: 'Hyundai Azera', color: '#aeb2b5', plate: [0.42, 0.8], credit: by("Nieve5677", "2009 Hyundai Azera", '711b67ea05f9441a863dce4badaca660') },
+  { id: 'jacj3', group: 'city', name: 'JAC J3', color: '#e9e9e4', plate: [0.42, 0.82], credit: by("Rafael Novais", "Jac J3 - All Black Car", 'a44f33e047b645c0a164e06f4ca4e24c') },
+  { id: 'p406', group: 'city', name: 'Peugeot 406', color: null, plate: [0.4, 0.74], credit: by("DisneyCars", "1998 Peugeot 406", '4b55488b331041c299955a937334113b') },
+  { id: 'rav4', group: 'suv', name: 'Toyota RAV4', color: '#e9e9e4', plate: [0.5, 0.92], credit: by("tonielpro520", "2021 Toyota RAV4 Hybrid", 'de74fe4e98004c92b1103947597d1b53') },
+  { id: 'xtrail', group: 'suv', name: 'Nissan X-Trail', color: '#7d1420', plate: [0.52, 0.88], credit: by("Ddiaz Design", "2023 Nissan X-Trail 4x4-i", 'f9f2cbdacac74ee7acfe1c731195ccaa') },
+  { id: 'carnival', group: 'suv', name: 'Kia Carnival', color: '#33373b', plate: [0.46, 0.86], credit: by("Doz3", "Kia Carnival 2011", '855c464351f244cbaafa8269a5d472df') },
+  { id: 'frontier', group: 'suv', name: 'Nissan Vanet Do Kabin', color: '#12244a', plate: [0, 0.62], credit: by("David_Holiday", "Nissan Frontier/Navara", '144b72c190b54463a29e0fe0075824fa') });
 export const WORKS = [
   { id: 'bus', group: 'work', name: 'Otoboos Shahri', color: '#1d6b57', plate: [.55, .72], seat: [.62, .54, 4.0], base: 5.9, credit: { author: 'Iran 021', title: 'City bus' } },
   { id: 'titan', group: 'work', name: 'Vanet Bari', color: '#e9e9e4', plate: [.45, .62], seat: [.38, .42, 1.18], credit: by('kekis69', 'Mazda Titan 92 Lowpoly', 'mazda-titan-92-lowpoly-d1496fb911e749f89f07ec1e9e7e2445') },

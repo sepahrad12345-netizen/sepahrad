@@ -639,5 +639,12 @@
   "glass": "Meshpart150Mtl|Meshpart168Mtl|Meshpart220Mtl",
   "drop": "Sombra1Mtl|Eje1Mtl|Meshpart203Mtl|Meshpart265Mtl",
   "tris": 80000
- }
+ },
+ {"id": "azera", "file": "hyundai-azera.glb", "len": 4.895, "paint": "front_doo|right_doo|tail|front|rear_do38|rear_door|front_bum|rear_bump|trunk|hood|roof|lamps_fro_3|Object13", "glass": "rear_wind|windshiel|front_doo_1|right_doo_1|rear_do38_1|rear_door_1|tail_wi39(_1)?|tail_wind(_1)?", "tyre": "tyre0.*", "tail": "tail_ligh", "recolor": {"tail_ligh": [0.34, 0.012, 0.012], "Object07": [0.02, 0.02, 0.022]}, "tris": 85000},
+ {"id": "xtrail", "file": "nissan-x-trail.glb", "len": 4.68, "paint": "Car_Paint", "glass": "Glass|glass_black", "tail": "red_glass", "tyre": "xtluntaiB1", "tris": 80000},
+ {"id": "rav4", "file": "toyota-rav4.glb", "len": 4.6, "paint": "Silver_Sky_Metallic", "glass": "Color_M09|Color_M08", "tyre": "Tires", "tail": "Color_A0[68]", "tris": 85000},
+ {"id": "carnival", "flip": 1, "file": "kia-carnival.glb", "len": 4.81, "paint": "Meshescarnivalkcvl05411Mtl.003", "glass": "Windows.003", "tyre": "Tire.002", "tail": "Tailight_glass.001|Taillight.002", "tris": 80000},
+ {"id": "jacj3", "flip": 1, "file": "jac-j3.glb", "len": 3.97, "paint": "Color_A06", "glass": "Translucent_Glass_Gray_1", "tail": "Color_A11(_1)?", "smooth": 35},
+ {"id": "p406", "flip": 1, "file": "peugeot-406.glb", "len": 4.555, "paint": "Body1Mtl", "glass": "Glass1Mtl", "tyre": "RlWheel1Mtl", "drop": "Engine1Mtl|PlateFrame1Mtl"},
+ {"id": "frontier", "file": "nissan-frontier.glb", "len": 5.18, "paint": "Navara", "glass": "Glass1", "chrome": "material", "tyre": "mat(97|98|101|102|105|106|109|110)", "drop": "mat29|mat12[234]", "tris": 75000, "smooth": 40}
 ]

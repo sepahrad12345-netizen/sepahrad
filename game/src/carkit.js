@@ -28,6 +28,7 @@ export async function loadCar(c, base = './assets/models/cars/', lod = false) {
     }
     if (k.name === 'solid' || k.name === 'glassy') { if (!k.userData.mr) mrMat(k); if (k.name === 'solid') { paint ||= k; if (c.color) k.color.set(c.color); } }
     if (k.name === 'glass' || k.name === 'lens' || k.name === 'glassy') { k.depthWrite = false; k.envMapIntensity = 1.5; o.renderOrder = 2; }
+    if (c.id === 'peugeot206' && o.geometry.attributes.color && !o.geometry.userData.nt) { const a = o.geometry.attributes.color; o.geometry.userData.nt = 1; for (let i = 0; i < a.count; i++) if (a.getY(i) > a.getX(i) * 1.6 && a.getY(i) > .3) a.setXYZ(i, .20, .215, .225); }
     if (/Tire_Cover/.test(k.name)) k.color.set(0xa3a7ab);
     for (const t of [k.map, k.normalMap]) if (t) t.anisotropy = 8;
   });
