@@ -5,6 +5,17 @@ import { glb } from './load.js';
 import { PL } from './platepos.js';
 // «solid»: چند متریال که در tools/join_cars.mjs یکی شده‌اند؛ خواص هر رأس در _mr است
 export function mrMat(m) { m.userData.mr = 1; m.vertexColors = true; m.roughness = m.metalness = 1; m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _mr; varying vec4 vMR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMR = _mr;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMR;').replace('#include <color_fragment>', 'diffuseColor.rgb = mix(vec3(1.), diffuseColor.rgb, vMR.z) * vColor.rgb; diffuseColor.a *= vMR.w;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMR.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMR.y;'); }; m.customProgramCacheKey = () => 'mr'; return m; }
+// محور بعضی چرخ‌ها در فایل اصلی کمی کج است و موقع چرخیدن لنگ می‌زند؛ لبه‌ی دو طرف لاستیک در ۱۶ جهت سنجیده و صاف می‌شود
+const VV = new T.Vector3(); export function tilt(w) {
+  w.updateWorldMatrix(true, true); const inv = w.matrixWorld.clone().invert(), M = new T.Matrix4(), P = []; w.traverse(o => { if (!o.isMesh) return; M.multiplyMatrices(inv, o.matrixWorld); const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) { VV.fromBufferAttribute(a, i).applyMatrix4(M); P.push(VV.x, VV.y, VV.z); } });
+  let R = 0; for (let i = 0; i < P.length; i += 3) R = Math.max(R, Math.hypot(P[i + 1], P[i + 2])); const N = 16, lo = Array(N).fill(9), hi = Array(N).fill(-9); for (let i = 0; i < P.length; i += 3) { if (Math.hypot(P[i + 1], P[i + 2]) < R * .86) continue; const k = Math.floor((Math.atan2(P[i + 2], P[i + 1]) / 6.28318531 + 1) * N) % N; lo[k] = Math.min(lo[k], P[i]); hi[k] = Math.max(hi[k], P[i]); }
+  let n = 0, b = 0, c = 0, m = 0; const X = []; for (let k = 0; k < N; k++) if (hi[k] > lo[k]) { const x = (lo[k] + hi[k]) / 2; X.push([x, (k + .5) / N * 6.28318531]); m += x; n++; } if (n < N) return null; m /= n; for (const [x, t] of X) { b += (x - m) * Math.cos(t) * 2 / n; c += (x - m) * Math.sin(t) * 2 / n; }
+  let e0 = 0, e1 = 0; for (const [x, t] of X) { e0 += (x - m) ** 2; e1 += (x - m - b * Math.cos(t) - c * Math.sin(t)) ** 2; } return { b: b / (R * .95), c: c / (R * .95), deg: Math.atan(Math.hypot(b, c) / (R * .95)) * 57.3, fit: e0 ? 1 - e1 / e0 : 0 };
+}
+function trueUp(w, again = 1) {
+  const t = tilt(w); if (!t || t.deg < .35 || t.deg > 12 || t.fit < .8) return; const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(1, -t.b, -t.c).normalize(), new T.Vector3(1, 0, 0));
+  if (w.isMesh) { w.geometry = w.geometry.clone().applyQuaternion(q); } for (const o of w.children) { o.position.applyQuaternion(q); o.quaternion.premultiply(q); } if (again) trueUp(w, 0);
+}
 export async function loadCar(c, base = './assets/models/cars/', lod = false) {
   const g = await glb(base + c.id + (lod === 'mid' || lod === 'near' ? '.' + lod : lod ? '.lod' : '') + '.glb'), m = g.scene, wheels = []; let paint;
   const phys = new Map();
@@ -20,6 +31,7 @@ export async function loadCar(c, base = './assets/models/cars/', lod = false) {
     if (/Tire_Cover/.test(k.name)) k.color.set(0xa3a7ab);
     for (const t of [k.map, k.normalMap]) if (t) t.anisotropy = 8;
   });
+  for (const w of wheels) trueUp(w);
   if (lod === true) return m; m.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(m); plates(m, c, bb, lod || '');
   return { root: m, wheels, bb, setColor: x => c.color && paint?.color.set(x) };
 }
