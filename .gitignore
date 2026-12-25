@@ -14,3 +14,6 @@ game/assets/models/cars/pars.near.glb
 server/node_modules/
 server/*.db*
 server/backup/
+*.apk
+*.jks
+*.idsig

@@ -7,7 +7,7 @@ const net = gate(5), dec = gate(2), wait = ms => new Promise(r => setTimeout(r, 
 export const stat = { bytes: 0, files: 0, retry: 0, hit: 0, live: 0 };
 class LoadError extends Error { constructor(kind, file, why) { super(`${kind}: ${file} ${why || ''}`.trim()); this.kind = kind; } }
 // چیزی که یک بار آمد در حافظه‌ی گوشی می‌ماند و دفعه‌ی بعد از اینترنت گرفته نمی‌شود
-let db; const DB = () => db ||= new Promise(y => { const t = setTimeout(() => y(null), 2500); try { const q = indexedDB.open('negin-files', 1); q.onupgradeneeded = () => q.result.createObjectStore('f'); q.onsuccess = () => { clearTimeout(t); y(q.result); }; q.onerror = q.onblocked = () => { clearTimeout(t); y(null); }; } catch { clearTimeout(t); y(null); } });
+let db; const DB = () => db ||= new Promise(y => { if (/NeginApp/.test(navigator.userAgent)) return y(null); /* فایل‌ها داخل خود برنامه‌اند */ const t = setTimeout(() => y(null), 2500); try { const q = indexedDB.open('negin-files', 1); q.onupgradeneeded = () => q.result.createObjectStore('f'); q.onsuccess = () => { clearTimeout(t); y(q.result); }; q.onerror = q.onblocked = () => { clearTimeout(t); y(null); }; } catch { clearTimeout(t); y(null); } });
 const op = async (mode, f) => { const d = await DB(); if (!d) return null; return new Promise(y => { const t = setTimeout(() => y(null), 6000), z = v => { clearTimeout(t); y(v ?? null); }; try { const q = f(d.transaction('f', mode).objectStore('f')); q.onsuccess = () => z(q.result); q.onerror = () => z(null); } catch { z(null); } }); };
 const key = url => { const i = url.indexOf('assets/'); return i < 0 ? '' : url.slice(i + 7); };
 const had = new Map(); export async function prime(url) { // بسته‌ی شروع: فایل‌های داخلش دیگر جدا گرفته نمی‌شوند
