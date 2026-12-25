@@ -1,6 +1,7 @@
 // دموی قابل بازی: شخصیت، ماشین، ترافیک، دوربین، رادار و کنترل لمسی
 import { hasLamp } from './lamps.js';
 import * as AC from './account.js';
+import { kitMats } from './kit.js';
 import * as ONL from './online.js';
 import { makeVoice } from './voice.js';
 import { wearFit, NOFIT, cleanFit } from './outfit.js';
@@ -102,7 +103,7 @@ let TOWN, SMUG, MO, ALIVE, COPS, COLT, TEL, WAKE = null, telA = 0, telS = 0, tel
 async function boot() {
   await Promise.all(['800 100px Vazirmatn', '40px Lalezar'].map(f => document.fonts.load(f, 'ب۱۲سلامAa1').catch(() => {})));
   if (slim) await prime('./assets/fast/start.bin');
-  const [M, props, trees] = await Promise.all([makeMaterials(slim ? { fast: 1, c: 1024, m: 512 } : low ? { c: 768, m: 384 } : phone && SET.gfx !== 'high' ? { c: 1024, m: 512 } : phone ? { c: 1536, m: 768 } : { c: 2048, m: 1024 }, slim ? 4 : 8, () => tick('Rang va namaye sakhteman-ha')), loadProps(slim ? 4 : 8, low ? 1536 : phone ? 2048 : 4096, slim), loadTrees(), sky(), slim && loadFast(r, () => tick('Baft-haye shahr'))]); M.props = props; M.trees = trees;
+  const [M, props, trees] = await Promise.all([makeMaterials(slim ? { fast: 1, c: 1024, m: 512 } : low ? { c: 768, m: 384 } : phone && SET.gfx !== 'high' ? { c: 1024, m: 512 } : phone ? { c: 1536, m: 768 } : { c: 2048, m: 1024 }, slim ? 4 : 8, () => tick('Rang va namaye sakhteman-ha')), loadProps(slim ? 4 : 8, low ? 1536 : phone ? 2048 : 4096, slim), loadTrees(), sky(), slim && loadFast(r, () => tick('Baft-haye shahr'))]); M.props = props; M.trees = trees; await kitMats(M, slim);
   MT = M;
   if (slim) M.grass.color.multiply(new T.Color(1.02, .84, .92)); W = createWorld(sc, M, WQ, t => tick(t)); await W.build(); if (slim) groundMap(W); NT = makeNight({ sc, W, M, sun, env: ENV, low }); if (slim) for (const l of [sun, NT.hemi, NT.lamp, NT.beam]) l.visible = false;
   stop('Mashin-ha va shakhsiat'); hero = new T.Group(); sc.add(hero); DEB = makeDebris(sc, W, (n, d, v) => SFX.at(n, d, v)); MV = makeMover({ P, W, hero, thud: v => { if (P.swim) SFX.play('splash', .7); if (v > 21) return LF?.wasted('Az ertefa-e ziad oftadi.'); if (v > 9) { shake = .5; crash(4); JB.S.energy = Math.max(1, JB.S.energy - (v - 9) * 5); } } }); await wear(SKINS[0]); tick();

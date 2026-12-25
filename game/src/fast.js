@@ -26,8 +26,8 @@ function put(o, L, z) {
   L.forEach((l, i) => { if (o.n) ext ? gl.compressedTexSubImage3D(o.target, i, 0, 0, z, l.w, l.h, 1, IF(), l.d) : gl.texSubImage3D(o.target, i, 0, 0, z, l.w, l.h, 1, gl.RGBA, gl.UNSIGNED_BYTE, l.d); else ext ? gl.compressedTexSubImage2D(o.target, i, 0, 0, l.w, l.h, IF(), l.d) : gl.texSubImage2D(o.target, i, 0, 0, l.w, l.h, gl.RGBA, gl.UNSIGNED_BYTE, l.d); });
 }
 const bind = (t, o) => { const p = R.properties.get(t), old = p.__webglTexture; p.__webglInit = true; p.__webglTexture = o.x; if (old) gl.deleteTexture(old); R.state.unbindTexture?.(); };
-export const TX = { city: new T.DataArrayTexture(), strip: new T.DataArrayTexture(), props: new T.DataArrayTexture(), t_leaf: new T.Texture(), t_palm: new T.Texture(), road_decal: new T.Texture() };
-const SET = { city: [1024, 1024, 37], strip: [4096, 512, 4], props: [2048, 2048, 2] }, ONE = { t_leaf: [1024, 1024], t_palm: [512, 1024, 0, 1], road_decal: [2048, 1024] };
+export const TX = { city: new T.DataArrayTexture(), strip: new T.DataArrayTexture(), props: new T.DataArrayTexture(), t_leaf: new T.Texture(), t_palm: new T.Texture(), t_plant: new T.Texture(), road_decal: new T.Texture() };
+const SET = { city: [1024, 1024, 37], strip: [4096, 512, 4], props: [2048, 2048, 3] }, ONE = { t_leaf: [1024, 1024], t_palm: [512, 1024, 0, 1], t_plant: [1024, 1024, 0, 1], road_decal: [2048, 1024] };
 async function upload(P, k, slow) {
   for (const [name, [w, h, n]] of Object.entries(SET)) { const q = Object.keys(P).filter(f => f.startsWith(name + '_')); if (!q.length) continue; const o = make(gl.TEXTURE_2D_ARRAY, w / k, h / k, n); await Promise.all(q.map(async f => { const L = await open(P[f]); if (slow) await slow(); put(o, L, +f.slice(name.length + 1)); })); bind(TX[name], o); }
   for (const [name, [w, h, , c]] of Object.entries(ONE)) if (P[name]) { const o = make(gl.TEXTURE_2D, w / k, h / k, 0, c), L = await open(P[name]); if (slow) await slow(); put(o, L); bind(TX[name], o); }
