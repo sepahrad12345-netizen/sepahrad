@@ -1,9 +1,9 @@
 import { CARS, CMD } from './data.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], still = matchMedia('(prefers-reduced-motion:reduce)').matches, fa = n => n.toLocaleString('fa'), cl = v => Math.max(0, Math.min(1, v));
 // روی گیت‌هاب فایل نصبی نیست؛ از سرور بازی گرفته می‌شود
-const far = /github\.io$/.test(location.hostname) ? 'https://5-61-29-53.sslip.io' : ''; if (far) { for (const a of $$('.dl')) a.href = far + '/negin-shahr.apk'; for (const a of $$('.play')) a.href = far + '/'; }
+const far = /github\.io$/.test(location.hostname) ? 'https://5-61-29-53.sslip.io' : ''; if (far) { for (const a of $$('.dl')) a.href = far + '/negin-shahr.apk'; for (const a of $$('.play')) a.href = far + '/play'; }
 else fetch('/negin-shahr.apk', { method: 'HEAD' }).then(r => { const n = +r.headers.get('content-length'); if (r.ok && n > 1e6) for (const e of $$('.sz')) e.textContent = fa(Math.round(n / 1e6)) + ' مگابایت'; else if (!r.ok) off(); }).catch(() => {});
-function off() { for (const a of $$('.dl')) { a.href = '/'; a.querySelector('b').textContent = 'بازی در مرورگر'; a.querySelector('small').textContent = 'بدون نصب'; a.dataset.off = 1; } $('.nt').textContent = 'فایل برنامه تا چند دقیقه‌ی دیگر آماده می‌شود'; }
+function off() { for (const a of $$('.dl')) { a.href = '/play'; a.querySelector('b').textContent = 'بازی در مرورگر'; a.querySelector('small').textContent = 'بدون نصب'; a.dataset.off = 1; } $('.nt').textContent = 'فایل برنامه تا چند دقیقه‌ی دیگر آماده می‌شود'; }
 for (const a of $$('.dl')) a.addEventListener('click', () => { if (a.dataset.off) return; $('#started').textContent = 'دانلود شروع شد. تا تمام شود این را بخوان:'; setTimeout(() => $('#install').scrollIntoView(), 700); });
 // ویدیوها: همیشه خودشان پخش می‌شوند و از اول تکرار می‌شوند؛ اسکرول کاری به آن‌ها ندارد
 const wide = matchMedia('(min-aspect-ratio:1/1)'), save = navigator.connection?.saveData;

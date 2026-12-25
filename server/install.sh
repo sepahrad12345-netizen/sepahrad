@@ -69,7 +69,9 @@ G reset -q --hard "\$NEW" || exit 1; systemctl restart negin
 if up; then echo "updated \$NEW"; else echo "bad \$NEW, back to \$OLD"; echo "\$NEW" > /var/lib/negin-bad; G reset -q --hard "\$OLD"; systemctl restart negin; fi
 EOF
 chmod 755 /usr/local/sbin/negin-update
-printf '%s {\n\treverse_proxy 127.0.0.1:8080\n}\n' "$D" > /etc/caddy/negin
+# آدرس‌های قبلی هم روشن می‌مانند تا لینک‌ها و برنامه‌ی نصب‌شده از کار نیفتند
+O=$(sed -n 's/^\([a-z0-9.-]*\) {$/\1/p' /etc/caddy/negin 2>/dev/null || true); [ -z "$IP" ] || O="$O ${IP//./-}.sslip.io"
+for d in $D $(printf '%s\n' $O | grep -vxF -- "$D" | sort -u || true); do printf '%s {\n\treverse_proxy 127.0.0.1:8080\n}\n' "$d"; done > /etc/caddy/negin.new; mv /etc/caddy/negin.new /etc/caddy/negin
 # فقط Caddyfile پیش‌فرض خود اوبونتو جایگزین می‌شود؛ فایل دست‌نوشته می‌ماند و یک خط می‌گیرد
 if ! grep -q '^import /etc/caddy/negin' /etc/caddy/Caddyfile 2>/dev/null; then if grep -v '^\s*#' /etc/caddy/Caddyfile 2>/dev/null | grep -q '/usr/share/caddy'; then cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.old; echo 'import /etc/caddy/negin' > /etc/caddy/Caddyfile; else echo 'import /etc/caddy/negin' >> /etc/caddy/Caddyfile; fi; fi
 if command -v ufw >/dev/null && ufw status | grep -q '^Status: active'; then ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; fi
@@ -81,6 +83,6 @@ if [ -z "$R" ]; then echo "Domain $D hanooz be jaei vasl nist. Tooye panel-e dom
 elif [ -n "$IP" ] && [ "$R" != "$IP" ]; then echo "Domain $D alan be $R vasle, na $IP. Record A ro dorost kon."; fi
 ok=; for i in $(seq 25); do curl -fsS -m 5 "https://$D/api/hello" 2>/dev/null | grep -q negin && { ok=1; break; }; sleep 2; done
 if [ -n "$ok" ]; then printf '\n\033[1;32mTamoom shod.\033[0m\n'; else printf '\nServer rooshane, vali HTTPS hanooz amade nist. Bad az dorost shodan-e domain khodesh dorost mishe.\n'; fi
-printf 'Bazi:   https://%s\nPanel:  https://%s/panel\n' "$D" "$D"
+printf 'Site:   https://%s\nBazi:   https://%s/play\nPanel:  https://%s/panel\n' "$D" "$D" "$D"
 }
 main "$@"
