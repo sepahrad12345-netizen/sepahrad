@@ -1,5 +1,5 @@
 // نقشه‌ی شهر: خیابان‌ها، محله‌ها، ساختمان‌ها، کوه، ساحل، بندر
-import { detail, defPlants, defBits } from './detail.js';
+import { detail, defBits } from './detail.js';
 import { SOLIDS } from './solids.js';
 import { parkedBike, tintBike, solidMat, BIKE_COL } from './bike.js';
 import { mrMat } from './carkit.js';
@@ -139,7 +139,7 @@ export function createWorld(scene, M, Q, progress) {
     for (const s of SOLIDS.split(';')) { const [a, b, w, d, h] = s.split(',').map(v => v / 100), x = a + w / 2, z = b + d / 2; if (!Q.some(p => p.x > a - .32 && p.x < a + w + .32 && p.z > b - .32 && p.z < b + d + .32)) addCol({ x0: a, z0: b, x1: a + w, z1: b + d, h, y: ground(x, z), soft: 1 }); } };
   const mt = new T.Matrix4(), qt = new T.Quaternion(), YA = new T.Vector3(0, 1, 0);
   function prop(n, x, y, z, a = 0, s = 1, col) { if (mute || dry || n === 'pool' && Q.fast && y < 3) return; /* گوشی نور چراغ را از نقشه‌ی نور می‌گیرد */ const k = n + '|' + Math.floor(x / PC) + ',' + Math.floor(z / PC); const l = inst.get(k) || inst.set(k, []).get(k); if (SOL[n]) sol.push([n, x, y, z, a, typeof s === 'number' ? s : s[0]]); const sv = typeof s === 'number' ? new T.Vector3(s, s, s) : new T.Vector3(...s); l.push([new T.Matrix4().compose(new T.Vector3(x, y, z), qt.setFromAxisAngle(YA, a), sv), col]); }
-  definePropTypes(defProp, M, Q); defineInterior(defProp, M); defPlants(defProp, M); defBits(defProp, M); { const bm = mrMat(solidMat()), g0 = parkedBike(0), g1 = parkedBike(1); BIKE_COL.forEach((c, i) => defProp('bike' + i, tintBike(g0, c), bm, 150, true, 11, tintBike(g1, c))); } W.wind = W_wind;
+  definePropTypes(defProp, M, Q); defineInterior(defProp, M); defBits(defProp, M); { const bm = mrMat(solidMat()), g0 = parkedBike(0), g1 = parkedBike(1); BIKE_COL.forEach((c, i) => defProp('bike' + i, tintBike(g0, c), bm, 150, true, 11, tintBike(g1, c))); } W.wind = W_wind;
   // تنه و برگ یک درخت با هم می‌چرخند
   const tree = (k, x, y, z, s = 1) => { const a = R() * 7; if (k !== 'Y') prop('w' + k, x, y, z, a, s); prop('l' + k, x, y, z, a, s); };
 
