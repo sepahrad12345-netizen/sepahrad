@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>نگین شهر برای ویندوز</title><link rel="icon" href="../game/app/icon-192.png">
+<style>
+@font-face{font-family:Changa;src:url(../game/dl/raqam.woff2) format('woff2');font-weight:200 800;unicode-range:U+06F0-06F9,U+066B-066C}
+@font-face{font-family:Changa;src:url(../game/dl/changa-fa.woff2) format('woff2');font-weight:200 800;unicode-range:U+0600-066A,U+066D-06EF,U+06FA-06FF,U+0750-077F,U+200C-200E,U+2010-2011,U+204F,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Changa;src:url(../game/dl/changa-en.woff2) format('woff2');font-weight:200 800;unicode-range:U+0000-00FF,U+2013-2014,U+2018-201D,U+2026}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font:400 17px/1.9 Changa,Tahoma,sans-serif;background:#000 url(../game/dl/grain.webp) 0 0/180px;color-scheme:dark}
+.top{position:relative;height:min(56vh,560px);overflow:hidden}.top img{width:100%;height:100%;object-fit:cover;display:block}.top::after{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(#0000,#000)}
+main{max-width:680px;margin:-90px auto 0;padding:0 22px 70px;position:relative}h1{font-size:clamp(32px,6vw,52px);line-height:1.3;margin:0 0 6px;font-weight:700}p{margin:0 0 22px;color:#c3cbc7}
+#go{width:100%;min-height:66px;border:0;border-radius:13px;color:#fff;font:600 20px Changa,Tahoma;cursor:pointer;background:linear-gradient(#11704c,#0c5a3d 45%,#08432d);box-shadow:inset 0 1px 0 #ffffff4d}#go:hover{filter:brightness(1.15)}#go:focus-visible{outline:2px solid #fff;outline-offset:3px}#go:disabled{cursor:default;filter:saturate(.5)}
+#bar{height:8px;border-radius:4px;background:#ffffff1f;margin:18px 0 8px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#1fa06e}#st{min-height:32px;color:#e6ebe8;margin:0}
+h2{font-size:22px;margin:34px 0 8px}ol{list-style:persian;margin:0;padding-inline-start:22px;color:#c3cbc7}li{margin:6px 0}b{color:#fff;font-weight:600}bdi{font-weight:600;color:#fff}
+</style></head><body>
+<div class="top"><img src="shab.webp" alt="شب فیروزه شهر در نسخه‌ی ویندوز"></div>
+<main><h1>نگین شهر برای ویندوز</h1><p>نسخه‌ی کامل با بالاترین گرافیک، ۳۲۵ مگابایت، برای ویندوز ۱۰ و ۱۱ شصت‌وچهار بیتی.</p>
+<button id="go" type="button">دانلود برای ویندوز</button><div id="bar" hidden><i></i></div><p id="st" role="status"></p>
+<h2>نصب</h2><ol><li>تا آخر دانلود این صفحه رو باز نگه دار.</li><li>فایل <bdi>NeginShahr-Setup.exe</bdi> رو از پوشه‌ی Downloads باز کن.</li><li>اگه پیام آبی ویندوز اومد، اول <bdi>More info</bdi> و بعد <bdi>Run anyway</bdi> رو بزن.</li><li>بزن <bdi>Install</bdi>. آیکون بازی میاد روی دسکتاپ.</li></ol></main>
+<script type="module">
+// تکه‌های فایل نصب گرفته، تک‌تک با اثر انگشتشان سنجیده و کنار هم گذاشته می‌شود
+const $ = i => document.getElementById(i), fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]), hex = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('');
+let file = null; const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = 'NeginShahr-Setup.exe'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 600000); };
+async function part(urls, h, on) {
+  for (let k = 0; k < 8; k++) { let got = 0; try {
+    const c = new AbortController(); let t; const alive = () => { clearTimeout(t); t = setTimeout(() => c.abort(), 30000); }; alive(); const r = await fetch(urls[k % urls.length], { signal: c.signal, cache: k > 1 ? 'reload' : 'default' }); if (!r.ok) throw 0; const q = r.body.getReader(), L = [];
+    for (;;) { const { done, value } = await q.read(); if (done) break; alive(); L.push(value); got += value.length; on(value.length); } clearTimeout(t); const b = new Blob(L); if (!(await hex(await b.arrayBuffer())).startsWith(h)) throw 0; return b;
+  } catch { on(-got); await new Promise(y => setTimeout(y, k ? Math.min(8000, 600 * 2 ** k) : 0)); } } throw new Error('net');
+}
+const have = new Map(); async function run() {
+  if (file) return save(); $('go').disabled = true; $('go').textContent = 'در حال دانلود…'; $('bar').hidden = false; $('st').textContent = '';
+  try {
+    const R = await (await fetch('dl/recipe.json', { cache: 'no-cache' })).json(), raw = `https://raw.githubusercontent.com/sepahrad12345-netizen/sepahrad/${R.commit}/game/`; let n = 0; const on = v => { n += v; const p = Math.max(0, Math.min(100, Math.floor(n / R.size * 100))); $('bar').firstChild.style.width = p + '%'; $('st').textContent = `${fa(p)}٪، ${fa(Math.round(n / 1e6))} از ${fa(Math.round(R.size / 1e6))} مگابایت`; };
+    const J = [...R.chunks.map(([l, h], i) => ['#' + i, ['dl/' + i + '.bin?' + h], h, l]), ...R.parts.filter(p => p[0]).map(([f, l, h]) => [f, ['../game/' + f + '?' + h, raw + f], h, l])]; let i = 0;
+    await Promise.all(Array.from({ length: 6 }, async () => { while (i < J.length) { const [k, u, h, l] = J[i++]; if (have.has(k)) on(l); else have.set(k, await part(u, h, on)); } }));
+    const rest = new Blob(R.chunks.map((c, i) => have.get('#' + i))); file = new Blob(R.parts.map(([f, a, b]) => f ? have.get(f) : rest.slice(a, a + b)), { type: 'application/octet-stream' }); if (file.size !== R.size) throw file = null;
+    window.done = R.sha; save(); $('go').textContent = 'ذخیره‌ی دوباره‌ی فایل'; $('st').textContent = 'دانلود کامل شد. فایل توی پوشه‌ی Downloads هست.';
+  } catch { $('go').textContent = 'ادامه‌ی دانلود'; $('st').textContent = 'اینترنت قطع شد. دکمه رو بزن تا از همون‌جا ادامه بده.'; } $('go').disabled = false;
+}
+$('go').onclick = run;
+</script></body></html>
