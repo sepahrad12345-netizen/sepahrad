@@ -6,9 +6,9 @@ import { parkedBike, tintBike, solidMat, BIKE_COL } from './bike.js';
 import { mrMat } from './carkit.js';
 import * as T from 'three';
 import { hook } from './hair.js';
-import { rng, clamp, lerp, smooth, fbm, noise2, hash2, dist, pause } from './util.js';
+import { rng, clamp, lerp, smooth, fbm, noise2, hash2, dist, pause, air, ease } from './util.js';
 import { Geo } from './geo.js';
-import { caster, cityGeo, cityMat, pick, flip, UP } from './fast.js';
+import { caster, cityGeoG, cityMat, pick, flip, UP } from './fast.js';
 import { signTexture } from './tex.js';
 import { defineInterior, makePlaces } from './places.js';
 import { HBLK, homeDeep, makeHomes } from './homes.js';
@@ -161,25 +161,25 @@ export function createWorld(scene, M, Q, progress) {
   const cityM = [], CM = {}; async function build() {
     buildTerrain(); progress('Kooh o Sahel'); await pause();
     buildRoads(); progress('Khiaboon-ha'); await pause();
-    for (let i = 0; i < NX - 1; i++) { for (let j = 0; j < NZ - 1; j++) { const s = superAt(i, j); if (s && (i !== s.a || j !== s.c)) continue; block(i, j, s ? s.b : i, s ? s.d : j, s?.k); } progress('Mahalle-ha'); await pause(); }
-    buildOutside(); buildPOIs(); progress('Maghaze-ha'); await pause();
+    for (let i = 0; i < NX - 1; i++) { for (let j = 0; j < NZ - 1; j++) { const s = superAt(i, j); if (s && (i !== s.a || j !== s.c)) continue; block(i, j, s ? s.b : i, s ? s.d : j, s?.k); const a = air(); if (a) await a; } progress('Mahalle-ha'); await pause(); }
+    buildOutside(); await pause(); await ease(buildPOIs()); progress('Maghaze-ha'); await pause();
     if (Q.fast) { // همه‌ی متریال‌های هر تکه در یک هندسه: بنا، جزئیات نزدیک، ویترین، خط‌کشی
       Object.assign(M.paint.userData, { L: ['city', 0] }); Object.assign(M.prop.userData, { L: ['city', 0], gloss: .1 }); M.mark.userData = { L: ['city', 1] }; M.neon.userData = { L: ['city', 0], K: 5 }; M.lampGlow.userData = { L: ['city', 0], K: 6 }; M.lampPanel.userData = { L: ['city', 0], K: 6 }; const by = new Map(), _ = Object.assign(CM, { a: cityMat(), s: cityMat('strip'), m: cityMat('city', { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) }); CM.b = CM.a;
       for (const [k, g] of geos) { const [mn, c] = k.split('|'), m = M[mn], L = m.userData.L; if (!L || m.transparent || !g.i.length) continue; const far = FAR[mn] || 1500, t = L[0] === 'strip' ? 's' : mn === 'mark' ? 'm' : far <= 330 ? 'b' : 'a', id = t + '|' + c, e = by.get(id) || by.set(id, { t, P: [], far: 0, cast: false }).get(id); e.P.push({ g, m }); e.far = Math.max(e.far, t === 'a' ? 900 : far); e.cast ||= !NOCAST.has(mn); geos.delete(k); }
-      for (const e of by.values()) { const o = new T.Mesh(cityGeo(e.P), CM[e.t]); o.castShadow = e.cast; o.matrixAutoUpdate = false; o.name = 'city_' + e.t; o.userData.far = o.geometry.boundingBox.max.y > 34 ? 2600 : e.t === 'a' ? 1500 : e.far; scene.add(o); W.chunks.push(o); cityM.push(o); if (o.castShadow) caster(o); await 0; }
+      for (const e of by.values()) { const o = new T.Mesh(await ease(cityGeoG(e.P)), CM[e.t]); o.castShadow = e.cast; o.matrixAutoUpdate = false; o.name = 'city_' + e.t; o.userData.far = o.geometry.boundingBox.max.y > 34 ? 2600 : e.t === 'a' ? 1500 : e.far; scene.add(o); W.chunks.push(o); cityM.push(o); if (o.castShadow) caster(o); await 0; }
     }
-    for (const [k, g] of geos) { const [mn] = k.split('|'); const m = M[mn]; if (!m.vertexColors) { m.vertexColors = true; m.needsUpdate = true; } const o = new T.Mesh(g.build(), m); o.castShadow = !NOCAST.has(mn); o.receiveShadow = true; o.matrixAutoUpdate = false; o.geometry.computeBoundingBox(); o.userData.far = o.geometry.boundingBox.max.y > 34 ? 2600 : FAR[mn] || 1500; scene.add(o); W.chunks.push(o); }
-    geos.clear(); await pause(); buildFar(); await pause();
+    for (const [k, g] of geos) { const [mn] = k.split('|'); const m = M[mn]; if (!m.vertexColors) { m.vertexColors = true; m.needsUpdate = true; } const o = new T.Mesh(g.build(), m); o.castShadow = !NOCAST.has(mn); o.receiveShadow = true; o.matrixAutoUpdate = false; o.geometry.computeBoundingBox(); o.userData.far = o.geometry.boundingBox.max.y > 34 ? 2600 : FAR[mn] || 1500; scene.add(o); W.chunks.push(o); const a = air(); if (a) await a; }
+    geos.clear(); await pause(); await ease(buildFar()); await pause();
     // هر نوع وسیله حداکثر دو فراخوان رسم: نزدیک (کامل، سایه‌دار) و دور (سبک)؛ فقط نمونه‌های جلوی دوربین پر می‌شوند
-    solids(); buildGraph(); const by = new Map(); for (const [k, l] of inst) { const [n, c] = k.split('|'), [a, b] = c.split(',').map(Number), m = new Float32Array(l.length * 16), cl = l.some(q => q[1] !== undefined) ? new Float32Array(l.length * 3).fill(1) : null; l.forEach(([M4, col], i) => { M4.toArray(m, i * 16); if (cl && col !== undefined) new T.Color(col).toArray(cl, i * 3); }); (by.get(n) || by.set(n, []).get(n)).push({ x: (a + .5) * PC, z: (b + .5) * PC, m, c: cl, n: l.length }); }
-    for (const [n, cells] of by) { const t = PT[n], tot = cells.reduce((a, c) => a + c.n, 0), col = cells.some(c => c.c), mk = (geo, cast) => { const o = new T.InstancedMesh(geo, t.mat, tot); o.instanceMatrix.setUsage(T.DynamicDrawUsage); if (col) { o.instanceColor = new T.InstancedBufferAttribute(new Float32Array(tot * 3).fill(1), 3); o.instanceColor.setUsage(T.DynamicDrawUsage); } o.castShadow = cast; o.receiveShadow = true; o.frustumCulled = false; o.matrixAutoUpdate = false; o.name = n; if (Q.fast) o.renderOrder = 1; o.count = 0; scene.add(o); W.props.push(o); return o; }; W.fields.push({ t, cells, col, a: mk(t.geo, t.cast), b: t.far > t.near ? mk(t.lod || t.geo, false) : null, mk }); }
+    solids(); await pause(); buildGraph(); await pause(); const by = new Map(); for (const [k, l] of inst) { const [n, c] = k.split('|'), [a, b] = c.split(',').map(Number), m = new Float32Array(l.length * 16), cl = l.some(q => q[1] !== undefined) ? new Float32Array(l.length * 3).fill(1) : null; l.forEach(([M4, col], i) => { M4.toArray(m, i * 16); if (cl && col !== undefined) new T.Color(col).toArray(cl, i * 3); }); (by.get(n) || by.set(n, []).get(n)).push({ x: (a + .5) * PC, z: (b + .5) * PC, m, c: cl, n: l.length }); }
+    for (const [n, cells] of by) { { const a = air(); if (a) await a; } const t = PT[n], tot = cells.reduce((a, c) => a + c.n, 0), col = cells.some(c => c.c), mk = (geo, cast) => { const o = new T.InstancedMesh(geo, t.mat, tot); o.instanceMatrix.setUsage(T.DynamicDrawUsage); if (col) { o.instanceColor = new T.InstancedBufferAttribute(new Float32Array(tot * 3).fill(1), 3); o.instanceColor.setUsage(T.DynamicDrawUsage); } o.castShadow = cast; o.receiveShadow = true; o.frustumCulled = false; o.matrixAutoUpdate = false; o.name = n; if (Q.fast) o.renderOrder = 1; o.count = 0; scene.add(o); W.props.push(o); return o; }; W.fields.push({ t, cells, col, a: mk(t.geo, t.cast), b: t.far > t.near ? mk(t.lod || t.geo, false) : null, mk }); }
     inst.clear(); progress('Amade');
   }
-  function buildFar() {
+  function* buildFar() {
     M.mud = M.rocky.clone(); M.mud.userData = Q.fast ? { L: ['city', 14], K: 3 } : {}; M.mud.color.set(0xffffff); if (!Q.fast) M.mud.map = M.t_dirt || null; M.dirt = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: M.t_dirt || null }); if (Q.fast) M.dirt.userData = { L: ['city', 30], K: 3 };
     FL = W.live = makeLive({ W, M, Q, scene, FAR, NOCAST, CM, cityM, setR: r => { const o = R; R = r; return o; } }); const spun = new Set();
     let low = 0; const PLF = makePlaces({ low: () => low, G, W, R: Object.assign(() => R(), { range: (a, b) => R.range(a, b), int: (a, b) => R.int(a, b), pick: L => R.pick(L) }), M, bld, boxCol, cirCol, sign, prop, flat, poi: (...a) => poi(...a), STY: null, CURB, lots, scene, lit: (...a) => lit(...a), sty: () => STY });
-    FL.data(farSteps({ M, G, W, prop, tree, bld, boxCol, cirCol, addCol, sign, poi, lit, PL: PLF, low: v => { low = v; }, gas, homes: HM, terrain, CURB, STY: () => STY, rf: (x, z, a, y, f) => FL.frame(x, z, a, y, f), spin: o => { const k = o.at.join(); if (spun.has(k)) return; spun.add(k); spinner({ M, scene, W }, o, FL.spins); } }));
+    yield* FL.data(farSteps({ M, G, W, prop, tree, bld, boxCol, cirCol, addCol, sign, poi, lit, PL: PLF, low: v => { low = v; }, gas, homes: HM, terrain, CURB, STY: () => STY, rf: (x, z, a, y, f) => FL.frame(x, z, a, y, f), spin: o => { const k = o.at.join(); if (spun.has(k)) return; spun.add(k); spinner({ M, scene, W }, o, FL.spins); } }));
   }
 
   // ───── زمین و آب ─────
@@ -460,10 +460,10 @@ export function createWorld(scene, M, Q, progress) {
   function gantry(x, z, a, t, c) { const g = G('prop', x, z), w = 12.4; for (const s of [-w, w]) { g.tube(x + s, 0, z, x + s, 7.6, z, .2, .18, 8, 0x8d9499); cirCol(x + s, z, .3); } g.tube(x - w, 7.2, z, x + w, 7.2, z, .16, .16, 6, 0x8d9499).tube(x - w, 6.4, z, x + w, 6.4, z, .12, .12, 6, 0x8d9499); sign(t, x, 7, z + Math.cos(a) * .4, a, 11, 2.3, c, '#ffffff', 1); }
   function cabin() { const g = new Geo(), c = 0x7a5534; for (let k = 0; k < 9; k++) g.box(-4, k * .32, -3, 4, k * .32 + .3, 3, k % 2 ? c : 0x6d4a2c); g.quad([-4.6, 2.7, 3.7], [4.6, 2.7, 3.7], [4.6, 5, 0], [-4.6, 5, 0], undefined, 0x5b2f22).quad([4.6, 2.7, -3.7], [-4.6, 2.7, -3.7], [-4.6, 5, 0], [4.6, 5, 0], undefined, 0x5b2f22); g.quad([4, 2.8, 3], [4, 2.8, -3], [4, 4.8, 0], [4, 4.8, 0], undefined, c).quad([-4, 2.8, -3], [-4, 2.8, 3], [-4, 4.8, 0], [-4, 4.8, 0], undefined, c).box(-.6, 0, 3, .6, 2.1, 3.06, 0x3a281a).box(1.6, 1, 3, 3, 2, 3.06, 0xf0c878); return g; }
 
-  function buildPOIs() {
+  function* buildPOIs() {
     const side = (i, j, s, t = .5) => { const x0 = XS[i] + hwX(i), x1 = XS[i + 1] - hwX(i + 1), z0 = ZS[j] + hwZ(j), z1 = ZS[j + 1] - hwZ(j + 1); return s === 's' ? [lerp(x0, x1, t), z1 - 2.6] : s === 'n' ? [lerp(x0, x1, t), z0 + 2.6] : s === 'e' ? [x1 - 2.6, lerp(z0, z1, t)] : [x0 + 2.6, lerp(z0, z1, t)]; };
     buildFarm(); buildStops();
-    detail({ G, prop, W, M, STY, NX, NZ, XS, ZS, hwX, hwZ, WALK, CURB, CURBIN, XM, ZM, addCol, solidAt, ground, district, superAt, HBLK, SPEC: (i, j) => { const s = SPEC[i + ',' + j]; return !s || !NOISLE.has(i + ',' + j); }, nodeOk, nsSeg, ewSeg, lit, cirCol, sign });
+    yield; yield* detail({ G, prop, W, M, STY, NX, NZ, XS, ZS, hwX, hwZ, WALK, CURB, CURBIN, XM, ZM, addCol, solidAt, ground, district, superAt, HBLK, SPEC: (i, j) => { const s = SPEC[i + ',' + j]; return !s || !NOISLE.has(i + ',' + j); }, nodeOk, nsSeg, ewSeg, lit, cirCol, sign });
   }
 
   function buildFarm() {

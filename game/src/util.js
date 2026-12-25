@@ -25,3 +25,7 @@ export const fa = n => String(n);
 export const num = n => fa(Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, ','));
 export const toman = n => num(n) + ' Toman';
 export const pause = () => new Promise(r => setTimeout(r));
+// کار سنگین تکه‌تکه می‌شود تا صفحه یخ نزند: هر ۱۰ میلی‌ثانیه نوبت به لمس و نقاشی صفحه می‌رسد
+let beat = 0; const MC = new MessageChannel(), WT = []; MC.port1.onmessage = () => WT.shift()?.();
+export const air = () => performance.now() - beat < 10 ? null : new Promise(r => { WT.push(() => { beat = performance.now(); r(); }); MC.port2.postMessage(0); });
+export async function ease(g) { let r; while (!(r = g.next()).done) { const a = air(); if (a) await a; } return r.value; }

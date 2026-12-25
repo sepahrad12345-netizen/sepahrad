@@ -1,7 +1,7 @@
 // ساختن ذره‌ذره‌ی منطقه‌های دور: جا و برخورد هر چیز از اول هست، ولی شکلش وقتی نزدیک می‌شوی در تکه‌های حدود یک میلی‌ثانیه‌ای ساخته می‌شود
 import * as T from 'three';
 import { Geo } from './geo.js';
-import { rng, hash2 } from './util.js';
+import { ease, rng, hash2 } from './util.js';
 import { cityGeoG, caster, uncast, groundMapG, useGround } from './fast.js';
 const OPS = ['quad', 'quadW', 'wall', 'flat', 'box', 'rbox', 'bbox', 'tube', 'lathe', 'latheAt', 'add'];
 class Rec { constructor() { this.o = []; } } for (const k of OPS) Rec.prototype[k] = function (...a) { this.o.push(k, a); return this; };
@@ -16,15 +16,15 @@ export function makeLive({ W, M, Q, scene, FAR, NOCAST, CM, cityM, setR }) {
     late(f) { if (mode === 2) rec.late.push(f); },
     // قاب چرخیده برای برخوردها
     col(c) { const F = frame; if (!F) return c; if (c.r) { [c.x, c.z] = L.at(c.x, c.z); c.y = W.ground(c.x, c.z) ; return c; } const hx = (c.x1 - c.x0) / 2, hz = (c.z1 - c.z0) / 2, [x, z] = L.at((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2), a = Math.abs(F.c), b = Math.abs(F.s), ex = hx * a + hz * b, ez = hx * b + hz * a; return Object.assign(c, { x0: x - ex, x1: x + ex, z0: z - ez, z1: z + ez, y: c.y + F.y, o: [x, z, F.c, F.s, hx, hz] }); },
-    data(steps) { // گذر اول
-      const keep = { doors: W.doors, blank: W.blank, fronts: W.fronts, roofs: W.roofs, tops: W.tops }, jb = { ...W.job }; mode = 1; for (const [i, s] of steps.entries()) { s.id = i; W.doors = []; W.blank = []; W.fronts = []; W.roofs = []; W.tops = []; run(s); const k = Math.floor(s.x / TS) + ',' + Math.floor(s.z / TS); let t = tiles.get(k); if (!t) tiles.set(k, t = { x: (Math.floor(s.x / TS) + .5) * TS, z: (Math.floor(s.z / TS) + .5) * TS, S: [], st: 0, O: [] }); t.S.push(s); } mode = 0; Object.assign(W, keep); for (const k in W.job) if (!(k in jb)) delete W.job[k]; Object.assign(W.job, jb); },
+    *data(steps) { // گذر اول
+      const keep = { doors: W.doors, blank: W.blank, fronts: W.fronts, roofs: W.roofs, tops: W.tops }, jb = { ...W.job }; for (const [i, s] of steps.entries()) { mode = 0; yield; mode = 1; s.id = i; W.doors = []; W.blank = []; W.fronts = []; W.roofs = []; W.tops = []; run(s); const k = Math.floor(s.x / TS) + ',' + Math.floor(s.z / TS); let t = tiles.get(k); if (!t) tiles.set(k, t = { x: (Math.floor(s.x / TS) + .5) * TS, z: (Math.floor(s.z / TS) + .5) * TS, S: [], st: 0, O: [] }); t.S.push(s); } mode = 0; Object.assign(W, keep); for (const k in W.job) if (!(k in jb)) delete W.job[k]; Object.assign(W.job, jb); },
     tick(cam, dt, night) {
       const p = cam.position; for (const s of L.spins) s.f(p, dt, night); if (Math.abs(p.x) < 200 && !job && !L.any) return; useGround(p.x > 1570 ? 1 : p.x < -1090 ? 2 : 0);
       const jump = Math.hypot(p.x - lx, p.z - lz) > 160; lx = p.x; lz = p.z; if (jump) hot = 90; else if (hot) hot--;
       let near = cur ? Math.hypot(cur.x - p.x, cur.z - p.z) : 1e9; if (!job) next(p); if (!job) return; near = Math.hypot(cur.x - p.x, cur.z - p.z); const t0 = performance.now(), lim = hot && near < 420 ? 14 : near < 260 ? 5 : 1.1; do { if (job.next().done) { job = null; next(p); if (!job) break; } } while (performance.now() - t0 < lim && !L.one); L.one = 0;
     },
     // پیش از ورود: هر چه دور بازیکن است کامل ساخته شود
-    async fill(p, R = 420) { lx = p.x; lz = p.z; if (p.x > 1200) for (const _ of gm(1)); else if (p.x < -800) for (const _ of gm(2)); for (;;) { const t = pickT(p, R); if (!t) break; let n = 0; for (const _ of build(t)) if (++n % 40 === 0) await new Promise(y => setTimeout(y)); } },
+    async fill(p, R = 420) { lx = p.x; lz = p.z; if (p.x > 1200) await ease(gm(1)); else if (p.x < -800) await ease(gm(2)); for (;;) { const t = pickT(p, R); if (!t) break; let n = 0; for (const _ of build(t)) if (++n % 40 === 0) await new Promise(y => setTimeout(y)); } },
     any: 0,
   };
   function run(s) { let mine = rng(s.r || (s.id * 7919 + 17)); const was = setR(mine); try { s.f(mine); } finally { setR(was); } }
