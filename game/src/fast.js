@@ -276,6 +276,11 @@ const ENV = []; export function capture(r, sc, i, p) { const c = new T.WebGLCube
 let bl; const blank = () => { if (!bl) { const c = document.createElement('canvas'); c.width = c.height = 4; const x = c.getContext('2d'); x.fillStyle = '#8fa0b4'; x.fillRect(0, 0, 4, 4); bl = new T.CubeTexture([c, c, c, c, c, c]); bl.colorSpace = T.SRGBColorSpace; bl.needsUpdate = true; } return bl; };
 export const envAt = n => { G.uEnv.value = ENV[n > .5 ? 1 : 0] || ENV[0] || blank(); };
 // همه‌ی رسم‌ها از اینجا رد می‌شوند
+// چیزهایی که هنوز روی کارت گرافیک نرفته‌اند (هندسه، بافت، شیدر) یکی‌یکی و آرام آماده می‌شوند تا وسط رانندگی گیر نکند. خروجی: یک قدم؛ تا کار مانده true
+export function warmer(r, sc, L) {
+  const c = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); c.layers.set(7); c.position.y = -900; c.updateMatrixWorld(); const done = new Set(), vp = new T.Vector4();
+  return () => { let o; do o = L.pop(); while (o && (!o.parent || done.has(o.geometry) && done.has(o.material))); if (!o) return false; done.add(o.geometry); done.add(o.material); const u = o.userData, s = [o.visible, o.frustumCulled, u.hid, u.vis], au = sc.matrixWorldAutoUpdate; o.visible = true; o.frustumCulled = false; u.hid = false; if (u.vis === 0) u.vis = 1; o.layers.enable(7); sc.matrixWorldAutoUpdate = false; r.getViewport(vp); r.setViewport(0, 0, 1, 1); try { r.render(sc, c); } finally { r.setViewport(vp); sc.matrixWorldAutoUpdate = au; o.layers.disable(7); [o.visible, o.frustumCulled, u.hid, u.vis] = s; } return true; };
+}
 export function hook(r) {
   const o = r.renderBufferDirect; r.renderBufferDirect = function (cam, sc, geo, m, ob, gr) { if (mode) { if (!ob.castShadow || parts > 1 && ob.id % parts !== part) return; if (ob.userData.sg) { if (!ob.userData.sn) return; geo = ob.userData.sg; } return o.call(r, cam, sc, geo, depOf(m), ob, gr); } if (ob.userData.hid) return; const vis = ob.userData.vis; if (vis !== undefined && ob.isInstancedMesh) { if (!vis) return; const n = ob.count; ob.count = vis; o.call(r, cam, sc, geo, m.isMeshStandardMaterial ? fastOf(m) : m, ob, gr); ob.count = n; return; } return o.call(r, cam, sc, geo, m.isMeshStandardMaterial ? fastOf(m) : m, ob, gr); };
 }
