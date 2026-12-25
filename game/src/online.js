@@ -3,7 +3,7 @@ const TK = 'neginshahr_tok', DK = 'neginshahr_dirty', get = k => { try { return 
 let inn; const entered = new Promise(y => { inn = y; }); // تا کسی وارد حسابش نشده به شهر وصل نمی‌شود
 const SID = Array.from(crypto.getRandomValues(new Uint8Array(9)), b => b.toString(16).padStart(2, '0')).join(''); let link = () => false, revs = 0; // شناسه‌ی همین صفحه: وصل شدن دوباره با ورود از دستگاه دیگر اشتباه نمی‌شود
 let here = 0; export const now = () => here; let on = false, tok = '', rev = 0, user = '', next = null, busy = false, timer = 0, hooks = {}, gone = false;
-export const ready = (async () => { if (self.claude || !/^http/.test(location.protocol)) return false; try { const r = await fetch('./api/hello', { cache: 'no-store', signal: AbortSignal.timeout?.(6000) }); const j = r.ok ? await r.json() : {}; on = j.negin === 1; here = j.on | 0; } catch { on = false; } return on; })();
+export const ready = (async () => { if (self.claude || !/^http/.test(location.protocol)) return false; for (let i = 0; i < 3; i++) try { const r = await fetch('./api/hello', { cache: 'no-store', signal: AbortSignal.timeout?.(9000) }); const j = r.ok ? await r.json() : {}; on = j.negin === 1; here = j.on | 0; break; } catch { on = false; await new Promise(y => setTimeout(y, 600)); } return on; })();
 export const active = () => on, token = () => tok, hook = h => { hooks = { ...hooks, ...h }; };
 export async function api(k, o, keep = false) { const r = await fetch('./api/' + k, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o), keepalive: keep }), j = await r.json().catch(() => ({ e: 'err' })); return j; }
 // بعد از ورود: پیشرفت سرور جای نسخه‌ی این دستگاه می‌نشیند؛ مگر آخرین ذخیره‌ی همین دستگاه هنوز نرسیده باشد
