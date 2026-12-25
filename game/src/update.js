@@ -7,7 +7,10 @@ async function pull(j) { // فقط فایل‌های خود بازی، دور ا
   const R = await Promise.all(L.map(p => fetch('./' + p, { cache: 'reload' }).then(r => r.ok && r.arrayBuffer().then(() => true), () => false))); if (R.includes(false)) return false;
   await fetch(location.href, { cache: 'reload' }).catch(() => {}); try { localStorage.setItem(K, JSON.stringify(j)); } catch { return false; } return true;
 }
-export const comeback = () => { try { const v = JSON.parse(sessionStorage.getItem(B)); sessionStorage.removeItem(B); return v && Date.now() - v.t < 12e4 ? v : null; } catch { return null; } };
+export const comeback = () => { try { const v = JSON.parse(sessionStorage.getItem(B)); sessionStorage.removeItem(B); return v && Date.now() - v.t < 6e5 ? v : null; } catch { return null; } };
+// اگر مرورگر خودش صفحه را بست و دوباره باز کرد، بازیکن همان‌جا که بود برمی‌گردد، نه به صفحه‌ی ورود
+export const mark = s => { try { sessionStorage.setItem(B, JSON.stringify({ ...s, t: Date.now() })); } catch { /* ذخیره بسته است */ } };
+export const unmark = () => { try { sessionStorage.removeItem(B); } catch { /* */ } };
 export function watch({ playing, busy, save, state }) {
   let next = null, warn = 0, run = false, touched = false; const f = document.querySelector('#launch'); for (const n of ['pointerdown', 'focusin', 'input']) f?.addEventListener(n, () => { touched = true; }); // کسی که دست به فرم ورود زده، صفحه‌اش عوض نمی‌شود؛ بعد از ورود خبرش می‌آید
   const reload = async () => { if (run) return; run = true; if (!await pull(next)) { run = false; next = null; return; } if (playing()) { save(); try { sessionStorage.setItem(B, JSON.stringify({ ...state(), t: Date.now() })); } catch { /* دوباره وارد می‌شود */ } } location.reload(); };

@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glb } from './load.js';
+import { PL } from './platepos.js';
 // «solid»: چند متریال که در tools/join_cars.mjs یکی شده‌اند؛ خواص هر رأس در _mr است
 export function mrMat(m) { m.userData.mr = 1; m.vertexColors = true; m.roughness = m.metalness = 1; m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _mr; varying vec4 vMR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMR = _mr;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMR;').replace('#include <color_fragment>', 'diffuseColor.rgb = mix(vec3(1.), diffuseColor.rgb, vMR.z) * vColor.rgb; diffuseColor.a *= vMR.w;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMR.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMR.y;'); }; m.customProgramCacheKey = () => 'mr'; return m; }
 export async function loadCar(c, base = './assets/models/cars/', lod = false) {
@@ -19,7 +20,7 @@ export async function loadCar(c, base = './assets/models/cars/', lod = false) {
     if (/Tire_Cover/.test(k.name)) k.color.set(0xa3a7ab);
     for (const t of [k.map, k.normalMap]) if (t) t.anisotropy = 8;
   });
-  if (lod === true) return m; m.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(m); plates(m, c, bb);
+  if (lod === true) return m; m.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(m); plates(m, c, bb, lod || '');
   return { root: m, wheels, bb, setColor: x => c.color && paint?.color.set(x) };
 }
 export function plateTexture(code = ['۱۲', 'ب', '۳۴۵', '۱۱']) {
@@ -32,15 +33,18 @@ export function plateTexture(code = ['۱۲', 'ب', '۳۴۵', '۱۱']) {
   const t = new T.CanvasTexture(k); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 let pm;
-export function plates(m, c, bb) {
+// جای پلاک روی بدنه از قبل حساب شده (tools/platepos)؛ حساب کردنش روی گوشی هر بار که ماشینی می‌آمد بازی را نگه می‌داشت
+export const PLNEW = {};
+export function plates(m, c, bb, v = '') {
   pm ||= new T.MeshStandardMaterial({ map: plateTexture(), roughness: .45, metalness: 0 }); const rc = new T.Raycaster(), Q = [], body = m.getObjectByName('body'), hw = .26, hh = .055;
   c.plate.forEach((y, i) => {
-    if (!y) return; const s = i ? -1 : 1, hit = (x, yy) => { rc.set(new T.Vector3(x, yy, s * (Math.abs(i ? bb.min.z : bb.max.z) + 1)), new T.Vector3(0, 0, -s)); return rc.intersectObject(body, true).find(h => h.distance < 1.9)?.point.z; };
+    if (!y) return; const s = i ? -1 : 1, key = [c.id, v, i, y].join('|'); let r = PL[key]; if (!r) { r = PLNEW[key] = find() || [0]; } if (r.length > 1) Q.push(new T.PlaneGeometry(.52, .11).applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(-r[1], i ? Math.PI : 0, 0, 'YXZ')).setPosition(0, y, r[0] * s)));
+    function find() { const hit = (x, yy) => { rc.set(new T.Vector3(x, yy, s * (Math.abs(i ? bb.min.z : bb.max.z) + 1)), new T.Vector3(0, 0, -s)); return rc.intersectObject(body, true).find(h => h.distance < 1.9)?.point.z; };
     const hz = (x, yy) => { const z = hit(x, yy); return z === undefined ? -9 : z * s; };
     // صفحه‌ای که روی گوشه‌ها و وسط بنشیند و توی بدنه فرو نرود
-    const xs = [-hw, -hw / 2, 0, hw / 2, hw], top = Math.max(...xs.map(x => hz(x, y + hh))), bot = Math.max(...xs.map(x => hz(x, y - hh))), mid = Math.max(...xs.map(x => hz(x, y))); if (mid < 0) return;
+    const xs = [-hw, -hw / 2, 0, hw / 2, hw], top = Math.max(...xs.map(x => hz(x, y + hh))), bot = Math.max(...xs.map(x => hz(x, y - hh))), mid = Math.max(...xs.map(x => hz(x, y))); if (mid < 0) return null;
     let a = top > 0 && bot > 0 ? Math.atan2(bot - top, 2 * hh) : 0; a = T.MathUtils.clamp(a, -.45, .45); const z = Math.max(mid, top > 0 && bot > 0 ? (top + bot) / 2 : mid) + .008 + (i ? 0 : { gt3: .014, maybach: .014, pride: .035, peugeot206: .035 }[c.id] || 0);
-    Q.push(new T.PlaneGeometry(.52, .11).applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(-a, i ? Math.PI : 0, 0, 'YXZ')).setPosition(0, y, z * s)));
+    return [+z.toFixed(4), +a.toFixed(4)]; }
   });
   if (Q.length) { const p = new T.Mesh(Q.length > 1 ? mergeGeometries(Q) : Q[0], pm); p.name = 'plate'; m.add(p); }
 }

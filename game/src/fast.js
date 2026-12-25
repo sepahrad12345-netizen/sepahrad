@@ -110,7 +110,10 @@ function split(P, I, bk) {
   const J = new I.constructor(I.length); for (let t = 0; t < K; t++) { const e = L[id[t] / (7 * NB) | 0], q = id[t] % (7 * NB), o = e.n[q]; J[o] = I[t * 3]; J[o + 1] = I[t * 3 + 1]; J[o + 2] = I[t * 3 + 2]; e.n[q] += 3; } for (const e of L) e.n = null; I.set(J); return { L, all: J };
 }
 // C.was: همان بازه‌هایی که الان در بافر است؛ مقایسه دقیق است، نه با درهم‌سازی
-const setIx = (g, C, all, R, n) => { const o = C.was; if (o && o.length === n) { let i = 0; while (i < n && o[i] === R[i]) i++; if (i === n) return; } C.was = R.slice(0, n); const ix = g.index; let w = 0; for (let i = 0; i < n; i += 2) { ix.array.set(all.subarray(R[i], R[i + 1]), w); w += R[i + 1] - R[i]; } ix.clearUpdateRanges(); if (w) { ix.addUpdateRange(0, w); ix.needsUpdate = true; } g.setDrawRange(0, w); };
+// دو بافر نوبتی: همیشه در بافری نوشته می‌شود که کارت گرافیک همین الان از آن نمی‌خواند؛ وگرنه گوشی تا پایان کار قبلی می‌ایستد
+export const UP = { n: 0 };
+export const flip = (o, k, a) => { const b = a.alt ||= Object.assign(new a.constructor(a.array, a.itemSize, a.normalized).setUsage(T.DynamicDrawUsage), { alt: a }); o[k] = b; return b; };
+const setIx = (g, C, all, R, n) => { const o = C.was; if (o && o.length === n) { let i = 0; while (i < n && o[i] === R[i]) i++; if (i === n) return; } C.was = R.slice(0, n); const ix = flip(g, 'index', g.index); let w = 0; for (let i = 0; i < n; i += 2) { ix.array.set(all.subarray(R[i], R[i + 1]), w); w += R[i + 1] - R[i]; } ix.clearUpdateRanges(); if (w) { ix.addUpdateRange(0, w); ix.needsUpdate = true; UP.n += w * ix.array.BYTES_PER_ELEMENT; } g.setDrawRange(0, w); };
 const RB = new Uint32Array(20000);
 // بخش‌های دیدنی یک تکه. see(cell): فاصله‌ی افقی، یا منفی اگر دیده نمی‌شود
 export function pick(g, p, see, px, big, M = 0) {

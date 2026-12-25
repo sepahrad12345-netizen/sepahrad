@@ -36,5 +36,6 @@ export async function bitmap(url, max = 4096) {
     } catch (e) { err = e; await wait(400); } throw new LoadError('mem', short(url), err?.name + ' ' + err?.message);
   });
 }
+if (!self.claude) try { MeshoptDecoder.useWorkers?.(1); } catch { /* روی همین رشته باز می‌شود */ }
 const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 export const glb = async url => { const b = await get(url); return dec(() => L.parseAsync(b, url.slice(0, url.lastIndexOf('/') + 1)).catch(e => { throw new LoadError('parse', short(url), e.message); })); };

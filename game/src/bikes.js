@@ -10,6 +10,8 @@ const CRF = by('Jacobdesigns', '(FREE) Honda CRF 450', S + 'c80f0e732e844580af41
 // a: شتاب، top: متر بر ثانیه، g: سرعت پایان هر دنده، lean: بیشترین خوابیدن، kick: هندل، snd: صدای موتور، off: چسبندگی در خاک
 // seat/grip/peg: جای نشستن، دسته و جاپا؛ hunch: خم بودن تنه، sl: کج شدن موتور موقع ایستادن
 const base = (o, k) => ({ kick: 1, off: .72, hunch: 1, sl: .09, mass: 150, box: 1, ...k, ...o });
+// زاویه‌ای که دیده می‌شود: پیچ معمولی ۱۰ تا ۱۸ درجه، تندترین پیچ حدود ۲۵ درجه؛ فرمان‌پذیری عوض نمی‌شود
+export const tilt = a => .52 * Math.tanh(a / .82);
 const DIRT = { off: .97, lean: .72, agile: 1.15, brake: 9.4, hunch: .62, sl: .17, sus: 1.9 }, SPORT = { off: .5, lean: .9, agile: 1.02, brake: 12.6, kick: 0, sus: .8 };
 export const SPECS = {
   moto: base({ a: 4.6, top: 28, g: [8, 14, 20.5, 28], lean: .66, agile: 1, brake: 9.2, snd: 's125', sus: 1, wb: 1.23, wr: .3, W: .66, L: 1.98, seat: [0, .785, -.2], grip: [.335, 1.012, .212], peg: [.2, .285, .02], fl: [0, .8, .55], rl: [0, .615, -.89] }),
@@ -80,12 +82,12 @@ export function animate(car, dt) {
   const b = car.bike, m = b.m, v = car.vf, av = Math.abs(v), rid = b.rid > 0, e = k => dt ? 1 - Math.exp(-k * dt) : 1; if (rid && dt) b.rid--;
   const st = rid && av < 1.1 && !car.air ? 1 : 0; b.stand += (st - b.stand) * e(st ? 7 : 5);
   if (!car.own) { const t = clamp(Math.atan(v * v * Math.tan(car.steer) / 9.8 / car.base), -m.lean, m.lean); car.lean = (car.lean || 0) + (t - (car.lean || 0)) * e(7); if (!rid || !dt) { car.ff = car.rr = 0; if (!car.net) car.wy = 0; } else { const a = clamp((v - (car.pv0 ?? v)) / dt, -12, 12); car.ff = damp(car.ff || 0, -a * .0035 * m.sus, 9, dt); car.rr = damp(car.rr || 0, a * .003 * m.sus, 9, dt); } car.pv0 = v; }
-  const park = rid || av > .3 ? 0 : 1, lean = (car.lean || 0) * (1 - b.stand) + b.stand * m.sl + park * .16, cs = car.own ? car.cs || 0 : 0; b.pk = (b.pk || 0) + (park - (b.pk || 0)) * e(5);
+  const park = rid || av > .3 ? 0 : 1, lean = tilt(car.lean || 0) * (1 - b.stand) + b.stand * m.sl + park * .16, cs = car.own ? car.cs || 0 : 0; b.pk = (b.pk || 0) + (park - (b.pk || 0)) * e(5);
   const bar = clamp(car.steer * .9 - cs, -.62, .62) + b.pk * .42, ff = car.ff || 0, rr = car.rr || 0, w = -(car.wy || 0), s = Math.sin(w), c = Math.cos(w);
   for (const q of b.lo ? [b, b.lo] : [b]) { if (!q.steer) continue; q.steer.quaternion.setFromAxisAngle(AX, bar + (m.st0 || 0)); q.wf.rotation.x = q.wr.rotation.x = car.dist / m.wr % 6.2832; if (car.lock1) q.wr.rotation.x = car.lkA ??= q.wr.rotation.x; else car.lkA = undefined; q.body.rotation.x = w + (ff - rr) / m.wb; q.body.position.set(0, b.rz * s - (ff + rr) / 2, b.rz - b.rz * c); q.wf.position.y = b.fy + ff; q.wr.position.y = b.ry + rr; }
   if (b.ch && car.near !== false && (car.root.visible || b.ch.s === 9)) turn(b.ch, b, (car.lock1 ? b.ch.lk ??= car.dist : (b.ch.lk = undefined, car.dist)) / m.wr * b.ch.C.r, rr + (ff + rr) / 2);
   const k = b.pk > .5 ? 0 : 1.5; if (b.ks) { b.kk = (b.kk ?? k) + (k - (b.kk ?? k)) * e(8); b.ks.rotation.x = b.kk; } if (b.lid) { b.lv = (b.lv || 0) + (b.open - (b.lv || 0)) * e(9); b.lid.rotation.x = 1.25 * b.lv; }
-  b.tuck = damp(b.tuck || 0, (m.tuck || 0) * smooth(16, 40, av), 3, dt || 1); b.phi = car.lean || 0;
+  b.tuck = damp(b.tuck || 0, (m.tuck || 0) * smooth(16, 40, av), 3, dt || 1); b.phi = tilt(car.lean || 0);
   // مچ دست راست با گاز می‌چرخد: گاز که می‌دهی مچ پایین می‌آید، موقع دنده عوض کردن و ترمز برمی‌گردد
   { const a = dt ? (v - (b.v0 ?? v)) / dt : 0; b.v0 = v; b.ac = damp(b.ac || 0, a, 6, dt || 1); const t = !rid ? 0 : car.own && !car.net ? (car.th || 0) * (car.shT > 0 ? .3 : 1) : clamp(b.ac * .16 + av * .012, 0, 1); b.tw = damp(b.tw || 0, t, t > (b.tw || 0) ? 9 : 15, dt || 1); }
   return -lean;
