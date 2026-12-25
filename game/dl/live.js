@@ -1,27 +1,22 @@
-// صفحه‌ی اول زنده: همان عکس، با عمق، آسفالت خیس، باران و اسمِ شیشه‌ای
+// روی ویدیوی صفحه‌ی اول: باران و اسمِ شیشه‌ای که همان ویدیو از پشتش رد می‌شود
 const $ = s => document.querySelector(s), still = matchMedia('(prefers-reduced-motion:reduce)').matches, root = document.documentElement;
 const VS = '#version 300 es\nin vec2 p;out vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
 const FS = `#version 300 es
-precision highp float;in vec2 v;out vec4 o;uniform sampler2D P,M,N;uniform vec2 R;uniform vec4 C;uniform float t,z,on,tl,rn;uniform vec2 m;
+precision highp float;in vec2 v;out vec4 o;uniform sampler2D P,N;uniform vec2 R,m;uniform vec4 C;uniform float t,on;
 float h(vec2 a){a=fract(a*vec2(123.34,456.21));a+=dot(a,a+45.32);return fract(a.x*a.y);}
 vec2 cover(vec2 u){return C.xy+u*C.zw;}
-// حلقه‌ی قطره روی آب
-vec2 ring(vec2 q,float s){vec2 g=floor(q),f=fract(q)-.5,r=vec2(0.);for(int i=0;i<2;i++){float n=h(g+float(i)*17.3+s),T=t*.75+n*9.,k=fract(T),a=h(g+floor(T)+3.1*float(i)),b=h(g.yx+floor(T)*1.7);vec2 d=f-(vec2(a,b)-.5)*.5;float l=length(d),w=sin((l-k*.42)*62.)*smoothstep(.06,0.,abs(l-k*.42))*(1.-k);r+=d/(l+.001)*w;}return r;}
 float streak(vec2 u,float s,float sp,float w){u.x+=u.y*.05;vec2 q=u*vec2(s,s*.055);float c=floor(q.x);q.y+=t*sp+h(vec2(c,s))*40.;float n=h(vec2(c,floor(q.y))),y=fract(q.y);return step(.72,n)*smoothstep(w,0.,abs(fract(q.x)-.5))*smoothstep(0.,.25,y)*smoothstep(.62,.3,y);}
-void main(){vec2 u=vec2(v.x,1.-v.y),c=cover((u-vec2(.5,.62))/z+vec2(.5,.62));float A=R.x/R.y;vec4 k=texture(M,c);
- vec2 q=c+m*(k.g-.32)*vec2(.03,.016);k=texture(M,q);float g=smoothstep(.45,.9,k.r);
- if(g>0.){float d=max(.03,q.y-.6);vec2 w=vec2((q.x-.5)/d*1.6,1./d*1.3);vec2 r=ring(w*2.2,1.)+ring(w*3.7+5.,2.)*.6;r+=vec2(sin(w.y*9.+t*1.3+w.x*3.),cos(w.x*7.-t))*.10;q+=r*g*d*vec2(.022,.05)*rn;}
- vec3 a=texture(P,q).rgb;float L=.86+.14*sin(t*.9)*sin(t*.37);a+=a*vec3(1.6,.3,.2)*k.b*tl;a=mix(a*vec3(.10,.12,.14),a*L/.93,on);
- vec3 amb=textureLod(P,q,6.).rgb;float s=streak(vec2(u.x*A,u.y),34.,3.1,.05)*.5+streak(vec2(u.x*A+3.,u.y),58.,2.5,.07)*.34+streak(vec2(u.x*A+9.,u.y),96.,2.,.10)*.2;a+=(amb*1.5+.07)*s*rn*on;
+void main(){vec2 u=vec2(v.x,1.-v.y),q=cover(u);float A=R.x/R.y,K=0.;
+ vec3 amb=textureLod(P,q,5.).rgb;float s=streak(vec2(u.x*A,u.y),34.,3.1,.05)*.5+streak(vec2(u.x*A+3.,u.y),58.,2.5,.07)*.34+streak(vec2(u.x*A+9.,u.y),96.,2.,.10)*.2;vec3 a=(amb*1.5+.07)*s*on;
  // شیشه
  vec2 e=vec2(2.5)/R;float H=texture(N,v).g;vec2 n=vec2(texture(N,v+vec2(e.x,0.)).g-texture(N,v-vec2(e.x,0.)).g,texture(N,v+vec2(0.,e.y)).g-texture(N,v-vec2(0.,e.y)).g);float T=texture(N,v).r,F=texture(N,v).b;
- a*=1.-.62*F*(1.-T);
- if(T>.004){vec2 b=q+vec2(-n.x,n.y)*.16*C.zw;vec3 x=textureLod(P,b,2.6).rgb*.55+textureLod(P,b,4.6).rgb*.75;x=mix(x*vec3(.15),x,on);float r=length(n);vec2 l=normalize(vec2(-.45+m.x*.8,.85+m.y*.3));float f=dot(n/(r+1e-4),l);float W=smoothstep(.22,0.,abs(fract(v.x*.8+v.y*.25-t*.05+m.x*.3)-.5));
-  x+=.36+.10*v.y+W*.16;x+=vec3(1.,1.,.97)*smoothstep(.05,.5,r)*(max(f,0.)*1.05+max(-f,0.)*.42);x*=1.-.10*smoothstep(0.,.35,r)*(1.-abs(f));a=mix(a,min(x,1.),T);}
- o=vec4(a,1.);}`;
-const cv = $('#sky'), hero = $('#top'), h1 = $('#top h1'), wide = matchMedia('(min-aspect-ratio:1/1)'); let gl, pr, U = {}, tex = {}, iw = 1, ih = 1, res = 1, mx = 0, my = 0, tx = 0, ty = 0, t0 = 0, lit = 0, seen = 1, slow = 0, last = 0, dead = 0, zoom = 0;
+ K=1.-(1.-.62*F)*mix(.12,1.,on);a*=1.-K*.5;
+ if(T>.004){vec2 b=q+vec2(-n.x,n.y)*.16*C.zw;vec3 x=textureLod(P,b,.8).rgb*.55+textureLod(P,b,2.6).rgb*.75;x=mix(x*vec3(.15),x,on);float r=length(n);vec2 l=normalize(vec2(-.45+m.x*.8,.85+m.y*.3));float f=dot(n/(r+1e-4),l);float W=smoothstep(.22,0.,abs(fract(v.x*.8+v.y*.25-t*.05+m.x*.3)-.5));
+  x+=.36+.10*v.y+W*.16;x+=vec3(1.,1.,.97)*smoothstep(.05,.5,r)*(max(f,0.)*1.05+max(-f,0.)*.42);x*=1.-.10*smoothstep(0.,.35,r)*(1.-abs(f));a=mix(a,min(x,1.),T);K=mix(K,1.,T);}
+ o=vec4(a,K);}`;
+const cv = $('#sky'), hero = $('#top'), h1 = $('#top h1'), wide = matchMedia('(min-aspect-ratio:1/1)'); let gl, pr, U = {}, tex = {}, iw = 1, ih = 1, res = 1, mx = 0, my = 0, tx = 0, ty = 0, t0 = 0, lit = 0, seen = 1, slow = 0, last = 0, dead = 0, kf = 0; const vd = $('#vd'), sm = document.createElement('canvas'), sx = sm.getContext('2d', { alpha: false });
 const img = s => new Promise((y, n) => { const i = new Image(); i.onload = () => (i.decode ? i.decode() : Promise.resolve()).then(() => y(i), () => y(i)); i.onerror = n; i.src = s; });
-const pics = {}; const load = n => pics[n] ||= Promise.all([img(n + '.webp'), img(n + 'm.webp')]);
+const pics = {}; const load = n => pics[n] ||= img(n + '.webp');
 function up(k, unit, src, mip) { const t = tex[k] ||= gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, k === 'N'); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); if (mip) gl.generateMipmap(gl.TEXTURE_2D); }
 // اسم را در سه لایه می‌کشیم: لبه‌ی تیز، برجستگی، سایه
 function name() {
@@ -31,24 +26,26 @@ function name() {
 }
 function size() {
   const w = hero.clientWidth, h = hero.clientHeight, d = Math.min(1.6, devicePixelRatio || 1) * res; cv.width = Math.round(w * d); cv.height = Math.round(h * d); gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(U.R, cv.width, cv.height);
-  const a = w / h, b = iw / ih, X = a > b ? 1 : a / b, Y = a > b ? b / a : 1; gl.uniform4f(U.C, (1 - X) * (wide.matches ? .4 : .42), (1 - Y) * .92, X, Y);
+  const a = w / h, b = iw / ih, X = a > b ? 1 : a / b, Y = a > b ? b / a : 1; gl.uniform4f(U.C, (1 - X) * .5, (1 - Y) * (wide.matches ? .8 : 1) + (wide.matches ? 0 : .13 * Y), X, Y);
 }
-async function pick() { const [p, m] = await load(wide.matches ? 'wide1' : 'tall1'); iw = p.naturalWidth; ih = p.naturalHeight; up('P', 0, p, 1); up('M', 1, m); size(); name(); }
+// نسخه‌ی کوچک همین فریم، فقط برای شکست نور داخل حروف
+function feed(src) { sx.drawImage(src, 0, 0, sm.width, sm.height); up('P', 0, sm, 1); }
+async function pick() { const p = await load(wide.matches ? 'drive_w' : 'drive_t'); iw = p.naturalWidth; ih = p.naturalHeight; sm.width = iw > ih ? 384 : 192; sm.height = Math.round(sm.width * ih / iw); feed(p); size(); name(); }
 async function start() {
-  gl = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) throw 0;
+  gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' }); if (!gl) throw 0;
   pr = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(q)); gl.attachShader(pr, q); } gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.bindAttribLocation(pr, 0, 'p'); const l = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
-  for (const n of ['P', 'M', 'N', 'R', 'C', 't', 'z', 'on', 'tl', 'rn', 'm']) U[n] = gl.getUniformLocation(pr, n); gl.uniform1i(U.P, 0); gl.uniform1i(U.M, 1); gl.uniform1i(U.N, 2);
+  for (const n of ['P', 'N', 'R', 'C', 't', 'on', 'm']) U[n] = gl.getUniformLocation(pr, n); gl.uniform1i(U.P, 0); gl.uniform1i(U.N, 2);
   await Promise.all([document.fonts.load('800 80px Changa', 'نگین شهر')]); await pick(); root.classList.add('gl');
   let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => pick().catch(() => {}), 160); }); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); dead = 1; root.classList.remove('gl'); });
   new IntersectionObserver(e => { seen = e[0].isIntersecting; }).observe(hero); draw(0); if (!still) requestAnimationFrame(loop);
 }
 // چراغ‌ها مثل برق آمدنِ یک خیابان، تکه‌تکه روشن می‌شوند
 const lamp = s => s < 0 ? 0 : s < .10 ? .75 : s < .2 ? .12 : s < .42 ? .16 : s < .5 ? .95 : s < .6 ? .5 : Math.min(1, .5 + (s - .6) * 1.1);
-function draw(t) { const s = lit ? (t - lit) / 1000 : -1, bk = Math.max(0, Math.sin(t / 1000 * .42)) ** 18; gl.uniform1f(U.t, still ? 4 : t / 1000 % 900); gl.uniform1f(U.on, still ? 1 : lamp(s)); gl.uniform1f(U.tl, .25 + bk * 1.2); gl.uniform1f(U.rn, 1); gl.uniform2f(U.m, mx, my); gl.uniform1f(U.z, 1.035 + zoom * .42 + (still ? 0 : .012 * Math.sin(t / 9000))); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+function draw(t) { const s = lit ? (t - lit) / 1000 : -1; if (vd.readyState > 1 && vd.classList.contains('on') && kf++ % 2 === 0) feed(vd); gl.uniform1f(U.t, still ? 4 : t / 1000 % 900); gl.uniform1f(U.on, still ? 1 : lamp(s)); gl.uniform2f(U.m, mx, my); gl.drawArrays(gl.TRIANGLES, 0, 3); }
 let n = 0, sum = 0; function loop(t) {
-  if (dead) return; requestAnimationFrame(loop); if (!seen || document.hidden) { last = 0; return; } if (last && t - last < 26) return; const dt = last ? t - last : 33; last = t; mx += (tx - mx) * .06; my += (ty - my) * .06; zoom += ((+hero.dataset.p || 0) - zoom) * .14; draw(t);
-  // گوشی ضعیف: اول وضوح کم می‌شود، اگر باز سنگین بود تصویر ثابت می‌ماند
+  if (dead) return; requestAnimationFrame(loop); if (!seen || document.hidden) { last = 0; return; } if (last && t - last < 26) return; const dt = last ? t - last : 33; last = t; mx += (tx - mx) * .06; my += (ty - my) * .06; draw(t);
+  // گوشی ضعیف: اول وضوح کم می‌شود، اگر باز سنگین بود باران می‌ایستد و فقط ویدیو می‌ماند
   if (dt < 400) { sum += dt; if (++n === 24) { const a = sum / 24; n = sum = 0; if (a > 46 && lit && t - lit > 1500) { if (res > .5) { res *= .72; size(); } else if (++slow > 3) { gl.uniform1f(U.on, 1); draw(t); dead = 1; } } } }
 }
 addEventListener('pointermove', e => { tx = e.clientX / innerWidth * 2 - 1; ty = 1 - e.clientY / innerHeight * 2; }, { passive: true });
@@ -69,7 +66,7 @@ function draw2() { const im = on; if (!im.naturalWidth) return; const nw = im.na
 const light = () => { lit = performance.now(); root.classList.add('lit'); };
 async function intro() {
   const first = !still && !location.hash && !sessionStorage.getItem('ns_in'); if (!first) { box.remove(); return; } sessionStorage.setItem('ns_in', 1); document.body.style.overflow = 'hidden';
-  let skip; const tap = new Promise(y => skip = y); box.onclick = skip; const pic = await Promise.race([load(wide.matches ? 'wide1' : 'tall1').then(a => a[0]), tap, new Promise(y => setTimeout(y, 2600))]); 
+  let skip; const tap = new Promise(y => skip = y); box.onclick = skip; const pic = await Promise.race([load(wide.matches ? 'drive_w' : 'drive_t'), tap, new Promise(y => setTimeout(y, 2600))]); 
   if (pic?.naturalWidth) { on = pic; cut(); const a = performance.now(); gc.style.opacity = 1; await Promise.race([tap, new Promise(y => { const f = t => { const s = (t - a) / 1150; glow = Math.min(1, Math.max(0, s)); gmx = -.7 + s * 1.1; gmy = -.5 + s * .3; draw2(); s < 1 ? requestAnimationFrame(f) : y(); }; requestAnimationFrame(f); })]); }
   light(); document.body.style.overflow = ''; box.classList.add('go'); setTimeout(() => box.remove(), 1000);
 }

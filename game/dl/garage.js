@@ -1,9 +1,11 @@
 // گاراژ سه‌بعدی: مدل‌های خود بازی، زیر نور استودیو و روی کف براق
 import * as T from 'three';
 import { CARS, PAINTS } from '../src/carlist.js';
+import { CARS as LIST } from './data.js';
 import { loadCar } from '../src/carkit.js';
-const $ = s => document.querySelector(s), still = matchMedia('(prefers-reduced-motion:reduce)').matches, fa = n => n.toLocaleString('fa');
-const L = [['aventador', 'Aventador', 'لامبورگینی اونتادور', 90, '#c9a21a', .62], ['chiron', 'Chiron', 'بوگاتی شیرون', 220, 0, -.6], ['f8', 'F8 Tributo', 'فراری F8', 105, 0, .7], ['porsche911', '911', 'پورشه ۹۱۱', 56, '#33373b', -.7], ['panamera', 'Panamera', 'پورشه پانامرا', 54, 0, .8], ['m4', 'M4', 'ب‌ام‌و M4', 42, 0, -.55], ['cullinan', 'Cullinan', 'رولزرویس کالینان', 76, 0, .75], ['pride', 'Pride', 'پراید', 2, '#e9e9e4', -.7]];
+const PRICE = Object.fromEntries(LIST.map(([n, , p]) => [n, p])); const $ = s => document.querySelector(s), still = matchMedia('(prefers-reduced-motion:reduce)').matches, fa = n => n.toLocaleString('fa');
+const L = [['aventador', 'Aventador', 'لامبورگینی اونتادور', 90, '#c9a21a', .62], ['chiron', 'Chiron', 'بوگاتی شیرون', 220, 0, -.6], ['f8', 'F8 Tributo', 'فراری F8', 105, 0, .7], ['porsche911', '911', 'پورشه ۹۱۱', 56, '#33373b', -.7], ['panamera', 'Panamera', 'پورشه پانامرا', 54, 0, .8], ['m4', 'M4', 'ب‌ام‌و M4', 42, 0, -.55], ['cullinan', 'Cullinan', 'رولزرویس کالینان', 76, 0, .75], ['g63', 'G63', 'بنز G63', 0, 0, .7], ['gtr', 'GT-R', 'نیسان GT-R', 0, 0, -.65], ['amggt', 'AMG GT', 'بنز AMG GT', 0, 0, .7], ['maybach', 'Maybach', 'مرسدس مایباخ', 0, 0, -.8], ['peugeot405', '405', 'پژو ۴۰۵', 0, 0, .7], ['l90', 'Tondar', 'تندر ۹۰', 0, 0, -.7], ['samand', 'Samand', 'سمند', 0, 0, -.7], ['peugeot206', '206', 'پژو ۲۰۶', 0, 0, .7], ['pride', 'Pride', 'پراید', 2, '#e9e9e4', -.7]];
+for (const q of L) q[3] = PRICE[CARS.find(c => c.id === q[0]).name]; // قیمت از همان لیست بازی
 const cv = $('#car'), box = $('#gar'), r = new T.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: 'high-performance' }); r.setClearColor(0, 0); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; let dpr = Math.min(2, devicePixelRatio || 1);
 const sc = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, .1, 60);
 { // نور: چند سافت‌باکس بلند در اتاق سیاه؛ فقط همین‌ها روی بدنه دیده می‌شوند
@@ -21,7 +23,7 @@ async function show(i) {
   const wait = setTimeout(() => { if (me === tok) $('#gs').textContent = 'در حال آوردن ماشین…'; }, 500);
   try { await face.load().catch(() => {}); const [n] = await Promise.all([loadCar(m, '../assets/models/cars/', (navigator.deviceMemory || 8) < 4 ? 'near' : false), new Promise(y => setTimeout(y, car && !still ? 480 : 0))]); if (me !== tok) return free(n); if (car) free(car); car = n; on = 0;
     const s = n.bb.getSize(new T.Vector3()); n.root.scale.setScalar(Math.min(1.1, 4.7 / s.z)); sc.add(n.root); const k = n.root.clone(true); k.traverse(o => { o.renderOrder = -3; }); mir.add(k); yaw = y - .35; vy = 0; idle = 2; want = 1; col = m.color;
-    $('#gb').textContent = big; $('#gn').textContent = fn; $('#gp').textContent = fa(pr) + ' میلیون تومان'; $('#gc').hidden = !m.color; [...$('#gc').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.c === col)); $('#gs').textContent = ''; box.classList.remove('sw'); }
+    $('#gb').textContent = big; $('#gn').textContent = fn; $('#gp').textContent = fa(pr) + ' میلیون تومان'; $('#gc').style.visibility = m.color ? '' : 'hidden'; [...$('#gc').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.c === col)); $('#gs').textContent = ''; box.classList.remove('sw'); }
   catch (e) { if (me === tok) { cur = -1; box.classList.remove('sw'); $('#gs').textContent = 'این ماشین نیامد. اینترنت را بررسی کن و دوباره بزن.'; console.warn(e); } } finally { clearTimeout(wait); }
 }
 L.forEach(([, , fn], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = fn; b.onclick = () => show(i); $('#gl').append(b); });
@@ -33,7 +35,8 @@ const size = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w) retu
 new IntersectionObserver(e => { seen = e[0].isIntersecting; if (seen && cur < 0) show(0); }, { rootMargin: '30% 0px' }).observe(cv);
 let last = 0, n = 0, sum = 0; r.setAnimationLoop(t => {
   if (!seen || document.hidden || !car) { last = 0; return; } const dt = Math.min(.06, last ? (t - last) / 1000 : .016); if (last) { sum += t - last; if (++n === 40) { if (sum / 40 > 36 && dpr > 1) { dpr = Math.max(1, dpr - .35); size(); } n = sum = 0; } } last = t;
-  if (!down) { idle += dt; vy *= Math.exp(-dt * 3); if (!still) vy += (Math.min(1, idle / 2) * .13 - vy) * Math.min(1, dt * .8); yaw += vy * dt; }
+  if (!down) { idle += dt; vy *= Math.exp(-dt * 3); if (!still) vy += (Math.min(1, idle / 1.5) * .25 - vy) * Math.min(1, dt * .8); yaw += vy * dt; }
   on += (want - on) * Math.min(1, dt * (want ? 1.5 : 7)); const e = on; sc.environmentIntensity = e * 1.25; key.intensity = e * 1.1; floor.material.uniforms.k.value = e;
-  const tv = Math.tan(cam.fov * Math.PI / 360), half = Math.abs(Math.sin(yaw)) * 2.35 + Math.abs(Math.cos(yaw)) * 1.1 + .15, a = cam.aspect, ph = a < 1.35, d = (Math.max(half * 1.02 / (tv * a) + 1.1, (ph ? .95 : 1.5) / tv)) * (1 + (1 - e) * .05); cam.position.set(Math.sin(yaw) * Math.cos(pit) * d, .55 + Math.sin(pit) * d, Math.cos(yaw) * Math.cos(pit) * d); cam.lookAt(0, ph ? .62 : .42, 0); r.render(sc, cam);
+  // فاصله همیشه یکی است: همان‌قدر که ماشین از پهلو کامل در قاب جا شود
+  const tv = Math.tan(cam.fov * Math.PI / 360), a = cam.aspect, ph = a < 1.35, d = Math.max(2.5 * 1.04 / (tv * a) + 1.1, (ph ? .95 : 1.5) / tv); cam.position.set(Math.sin(yaw) * Math.cos(pit) * d, .55 + Math.sin(pit) * d, Math.cos(yaw) * Math.cos(pit) * d); cam.lookAt(0, ph ? .62 : .42, 0); r.render(sc, cam);
 }); window.gar = { show, get cur() { return cur; }, get on() { return on; }, set yaw(v) { yaw = v; }, info: r.info.render };
