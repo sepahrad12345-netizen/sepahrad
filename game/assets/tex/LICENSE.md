@@ -6,3 +6,5 @@ f_* (facades and shopfronts) and props_*: baked for this game from the same CC0 
 items/*.webp: rendered for this game from CC0 scans by Poly Haven (metal_jerrycan, hamburger_buns, croissant, medical_box) and the toolbox from henry-luo/polyinterior (MIT); the water bottle and neon tubes are original.
 
 - `home_C.webp` و `models/home.glb` (وسایل خانه): مدل‌ها از polyinterior (Henry Luo، مجوز MIT) و بافت‌های چوب، پارچه و سنگ از Poly Haven (CC0)؛ فرش‌ها، آینه‌ی خورشیدی و چراغ گرد با tools/build_home.py ساخته شده‌اند و تصویر تلویزیون از خود بازی است.
+
+w_kahgel*.webp, w_kashi.webp: original, generated for this game with numpy and PIL.

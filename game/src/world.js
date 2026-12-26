@@ -14,6 +14,8 @@ import { defineInterior, makePlaces } from './places.js';
 import { HBLK, homeDeep, makeHomes } from './homes.js';
 import * as FM from './farmap.js'; import { azadi, milad } from './landmarks.js';
 import { farSteps } from './far.js';
+import { mudMats } from './village.js';
+import { airMats } from './airport.js';
 import { makeLive, spinner } from './live.js';
 
 export const XS = [-900, -740, -600, -470, -340, -220, -100, 30, 160, 300, 440, 600, 760, 900, 1060, 1220, 1390];
@@ -51,18 +53,18 @@ export function createWorld(scene, M, Q, progress) {
     let h = smooth(0, 200, n) * (f * 26 - 4) + Math.pow(n / 1000, 1.7) * (260 + r * 330) + smooth(0, 220, w) * (f * 44 + 4) * land + Math.pow(w / 900, 1.6) * 120 * r * land + smooth(0, 260, e) * (f * 38 + 2) * land + Math.pow(e / 900, 1.6) * 110 * r * land;
     return FM.farRaw(x, z, Math.max(h, 0) - .06);
   }
-  for (const r of FM.ROADS) { FM.spline(r, raw); if (r.k === 'hwy' || r.k === 'de' || r.id === 'pia') for (const p of r.P) p[1] = lerp(FM.U, Math.min(p[1], 2.2), smooth(45, 130, FM.padD(p[0], p[2]))); if (r.id === 'hwE' || r.id === 'hwW') for (const p of r.P) p[1] = Math.min(p[1], .03 + Math.max(0, (p[0] > 0 ? p[0] - 1400 : -900 - p[0]) - 14) * .035); } FM.index();
+  for (const r of FM.ROADS) { FM.spline(r, raw); FM.level(r); } FM.index();
   const trails = TRAILS.map(t => {
     const c = new T.CatmullRomCurve3(t.pts.map(p => new T.Vector3(p[0], 0, p[1])), false, 'centripetal'), n = Math.ceil(c.getLength() / 6), P = c.getSpacedPoints(n).map(p => [p.x, 0, p.z]);
     P.forEach(p => p[1] = raw(p[0], p[2])); for (let k = 0; k < 50; k++) for (let i = 1; i < P.length; i++) P[i][1] = i === P.length - 1 ? P[i - 1][1] * .5 + P[i][1] * .5 : (P[i - 1][1] + P[i][1] + P[i + 1][1]) / 3;
     return { ...t, P };
   });
   const nb = new Float32Array(H.length).fill(1e9), ny = new Float32Array(H.length), stamp = (p, end, R) => { const r = R + end; for (let j = Math.max(0, Math.ceil((p[2] - r - GZ) / CELL)); j <= Math.min(GN, Math.floor((p[2] + r - GZ) / CELL)); j++) for (let i = Math.max(0, Math.ceil((p[0] - r - GX) / CELL)); i <= Math.min(GM, Math.floor((p[0] + r - GX) / CELL)); i++) { const q = j * (GM + 1) + i, d = Math.max(0, dist(GX + i * CELL, GZ + j * CELL, p[0], p[2]) - end); if (d < nb[q]) { nb[q] = d; ny[q] = p[1]; } } };
-  for (const t of trails) t.P.forEach((p, k) => stamp(p, k === t.P.length - 1 ? t.end : 0, 82)); const fb = new Float32Array(H.length).fill(1e9), fy = new Float32Array(H.length); for (const r of FM.ROADS) for (const p of r.P) { const e = r.hw + r.w + 6, R = e + 52; for (let j = Math.max(0, Math.ceil((p[2] - R - GZ) / CELL)); j <= Math.min(GN, Math.floor((p[2] + R - GZ) / CELL)); j++) for (let i = Math.max(0, Math.ceil((p[0] - R - GX) / CELL)); i <= Math.min(GM, Math.floor((p[0] + R - GX) / CELL)); i++) { const q = j * (GM + 1) + i, d = Math.max(0, dist(GX + i * CELL, GZ + j * CELL, p[0], p[2]) - e); if (d < fb[q]) { fb[q] = d; fy[q] = p[1]; } } }
+  for (const t of trails) t.P.forEach((p, k) => stamp(p, k === t.P.length - 1 ? t.end : 0, 82)); const fb = new Float32Array(H.length).fill(1e9), fy = new Float32Array(H.length); for (const r of FM.ROADS) for (const p of r.P) { const e = r.hw + r.w + 6, R = e + 92; for (let j = Math.max(0, Math.ceil((p[2] - R - GZ) / CELL)); j <= Math.min(GN, Math.floor((p[2] + R - GZ) / CELL)); j++) for (let i = Math.max(0, Math.ceil((p[0] - R - GX) / CELL)); i <= Math.min(GM, Math.floor((p[0] + R - GX) / CELL)); i++) { const q = j * (GM + 1) + i, d = Math.max(0, dist(GX + i * CELL, GZ + j * CELL, p[0], p[2]) - e); if (d < fb[q]) { fb[q] = d; fy[q] = p[1]; } } }
   for (let j = 0; j <= GN; j++) for (let i = 0; i <= GM; i++) {
     const x = GX + i * CELL, z = GZ + j * CELL, q = j * (GM + 1) + i, best = nb[q], by = ny[q]; let h = raw(x, z);
     const k = 1 - smooth(26, 80, best); if (z < 700) { h = lerp(h, by, k); roadMask[q] = 1 - smooth(8, 40, best); }
-    if (fb[q] < 52 && z < FM.coast(x) - 14) { h = lerp(h, fy[q], 1 - smooth(16, 50, fb[q])); }
+    if (fb[q] < 92 && z < FM.coast(x) - 14) { h = lerp(h, fy[q], 1 - smooth(24, 90, fb[q])); }
     if (x > -885 && x < 1375 && z > -685 && z < 725) h = -.6;
     if (x > 590 && x < 930 && z > 725 && z < 860) h = Math.min(h, -3);
     H[q] = h;
@@ -168,7 +170,7 @@ export function createWorld(scene, M, Q, progress) {
   const tree = (k, x, y, z, s = 1) => { const a = R() * 7; if (k !== 'Y') prop('w' + k, x, y, z, a, s); prop('l' + k, x, y, z, a, s); };
 
   // دورتر از این فاصله دیده نمی‌شوند؛ برای سبک ماندن روی گوشی
-  const FAR = { plaque: 60, art: 330, decal: 150, ao: 70, polished: 130, parquet: 130, wTile: 130, wBrick: 130, wWhite: 130, wConc: 130, wWalnut: 130,  woodFloor: 130,  pane: 120, lampPanel: 120, inwall: 130, tile: 130, concreteFloor: 160, mark: 230, paint: 300, neon: 420, prop: 330, marble: 480, doors: 480, shop0: 480, shop1: 480, shop2: 480, roof: 900, walk: 800, paver: 700, yard: 700, grass: 900 };
+  const FAR = { propN: 90, kahgelN: 120, plaque: 60, art: 330, decal: 150, ao: 70, polished: 130, parquet: 130, wTile: 130, wBrick: 130, wWhite: 130, wConc: 130, wWalnut: 130,  woodFloor: 130,  pane: 120, lampPanel: 120, inwall: 130, tile: 130, concreteFloor: 160, mark: 230, paint: 300, neon: 420, prop: 330, marble: 480, doors: 480, shop0: 480, shop1: 480, shop2: 480, roof: 900, walk: 800, paver: 700, yard: 700, grass: 900 };
   const cityM = [], CM = {}; async function build() {
     await ease(buildTerrain()); progress('Kooh o Sahel'); await pause();
     await ease(buildRoads()); progress('Khiaboon-ha'); await pause();
@@ -187,10 +189,10 @@ export function createWorld(scene, M, Q, progress) {
     inst.clear(); progress('Amade');
   }
   function* buildFar() {
-    M.mud = M.rocky.clone(); M.mud.userData = Q.fast ? { L: ['city', 14], K: 3 } : {}; M.mud.color.set(0xffffff); if (!Q.fast) M.mud.map = M.t_dirt || null; M.dirt = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: M.t_dirt || null }); if (Q.fast) M.dirt.userData = { L: ['city', 30], K: 3 };
+    const mudLoad = mudMats(M, Q.fast); airMats(M, Q.fast); M.dirt = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: M.t_dirt || null }); if (Q.fast) M.dirt.userData = { L: ['city', 30], K: 3 };
     FL = W.live = makeLive({ W, M, Q, scene, FAR, NOCAST, CM, cityM, setR: r => { const o = R; R = r; return o; } }); const spun = new Set();
     let low = 0; const PLF = makePlaces({ low: () => low, G, W, R: Object.assign(() => R(), { range: (a, b) => R.range(a, b), int: (a, b) => R.int(a, b), pick: L => R.pick(L) }), M, bld, boxCol, cirCol, sign, prop, flat, poi: (...a) => poi(...a), STY: null, CURB, lots, scene, lit: (...a) => lit(...a), sty: () => STY });
-    yield* FL.data(farSteps({ M, G, W, prop, tree, bld, boxCol, cirCol, addCol, sign, poi, lit, PL: PLF, low: v => { low = v; }, gas, homes: HM, terrain, CURB, STY: () => STY, rf: (x, z, a, y, f) => FL.frame(x, z, a, y, f), spin: o => { const k = o.at.join(); if (spun.has(k)) return; spun.add(k); spinner({ M, scene, W }, o, FL.spins); } }));
+    yield* FL.data(farSteps({ fast: Q.fast, real: () => FL.geo, mudLoad: () => { if (FL.geo) mudLoad(); }, M, G, W, prop, tree, bld, boxCol, cirCol, addCol, sign, poi, lit, PL: PLF, low: v => { low = v; }, gas, homes: HM, terrain, CURB, STY: () => STY, rf: (x, z, a, y, f) => FL.frame(x, z, a, y, f), spin: o => { const k = o.at.join(); if (spun.has(k)) return; spun.add(k); spinner({ M, scene, W }, o, FL.spins); } }));
   }
 
   // ───── زمین و آب ─────

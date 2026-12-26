@@ -30,7 +30,7 @@ const R = [
   ['hil', 'st', 5.5, 0, [[3370, -480], [3404, -556], [3330, -606], [3424, -650], [3350, -706], [3440, -752], [3390, -812]]],
   ['air', 'st', 7, 0, [[2900, -396], [2846, -470], [2770, -532], [2660, -556], [2560, -560], [2440, -566]]],
   ['run', 'ru', 22, 0, [[1960, -700], [2300, -706], [2700, -713], [3080, -720]]],
-  ['tx1', 'ru', 9, 0, [[2440, -566], [2436, -640], [2440, -708]]],
+  ['tx1', 'ru', 9, 0, [[2440, -646], [2438, -676], [2440, -708]]],
   ['pia', 'st', 7, 0, [[2160, 196], [2150, 110], [2170, 40], [2186, -20], [2184, -60]]],
   ['pis', 'pi', 6.5, 0, [[2300, -66], [2180, -60], [2060, -76], [1990, -150], [2020, -250], [2110, -262], [2150, -190], [2220, -170], [2250, -250], [2190, -340], [2230, -410], [2340, -420], [2440, -370], [2420, -270], [2350, -210], [2400, -140], [2380, -80]], 1],
   ['sta', 'st', 7, 3, [[2778, -170], [2750, -176], [2730, -178]]],
@@ -81,6 +81,14 @@ export function spline(road, raw) {
   const c = new T.CatmullRomCurve3(road.pts.map(p => new T.Vector3(p[0], 0, p[1])), road.closed, 'centripetal'); c.arcLengthDivisions = 60 * road.pts.length; const L = c.getLength(), n = Math.ceil(L / 6), P = c.getSpacedPoints(n).map(p => [p.x, 0, p.z]); if (road.closed) P.pop();
   P.forEach(p => { p[1] = Math.max(.02, raw(p[0], p[2])); }); const m = P.length, N = road.k === 'hwy' || road.k === 'de' ? 260 : 60; for (let k = 0; k < N; k++) for (let i = road.closed ? 0 : 1; i < (road.closed ? m : m - 1); i++) P[i][1] = (P[(i + m - 1) % m][1] + P[i][1] + P[(i + 1) % m][1]) / 3;
   return Object.assign(road, { P, L, n: m });
+}
+// نیم‌رخ راه: بزرگراه، راه‌های روستا و خیابان‌های شهر دوم کاملاً هم‌ترازند؛ راه‌های کوهستانی شیب محدود و نرم دارند. سر جاده با آسفالت شهر قدیم یکی است
+const GRADE = { hil: .075, min: .075 };
+export function level(r) {
+  const P = r.P, m = P.length; if (r.reg === 1 && r.id !== 'hil' || r.reg === 2 && r.id !== 'min') { const e = r.id === 'hwE' ? 1390 : r.id === 'hwW' ? -900 : null; for (const p of P) p[1] = e === null ? U : lerp(-.088, U, smooth(4, 90, Math.abs(p[0] - e))); return r; }
+  const g = GRADE[r.id] || .04, L = 6, a = r.id === 'min' ? P[0][1] : U; P[0][1] = a; if (r.id === 'min') P[m - 1][1] = U;
+  for (let q = 0; q < 900; q++) { let mv = 0; for (let i = 0; i < m - 1; i++) { const d = P[i + 1][1] - P[i][1], x = Math.abs(d) - g * L; if (x > 1e-4) { mv = 1; const s = Math.sign(d) * x / 2; if (i) P[i][1] += s; if (i + 1 < m - 1) P[i + 1][1] -= s; if (!i) P[1][1] -= s; if (i + 1 === m - 1) P[i][1] += s; } } if (!mv) break; }
+  for (let q = 0; q < 24; q++) for (let i = 1; i < m - 1; i++) P[i][1] = (P[i - 1][1] + P[i][1] * 2 + P[i + 1][1]) / 4; return r;
 }
 // راست مسیر در نقطه‌ی k
 export const side = (r, k) => { const P = r.P, m = P.length, a = r.closed ? P[(k + m - 1) % m] : P[Math.max(0, k - 1)], b = r.closed ? P[(k + 1) % m] : P[Math.min(m - 1, k + 1)], x = b[2] - a[2], z = a[0] - b[0], l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
