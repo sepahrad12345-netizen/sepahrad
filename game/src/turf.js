@@ -4,7 +4,7 @@ import * as T from 'three'; import { list, log, shut } from './ui.js'; import { 
 export const ZONES = [['Naziabad', 'food0'], ['Shahrara', 'house1'], ['Pich-e Pizza', 'jobpizza9'], ['Khiaban Taj', 'barber14'], ['Rasteh Bala', 'food24'], ['Shahrak Sanati', 'j_wood'], ['Bolvar Saheli', 'jobpizza13'], ['Bazar Shargh', 'drug29']].map(([n, p]) => ({ n, p }));
 const NEED = 40, NEARZ = 7, PAY = 12e3, EVERY = 180, LVT = 5, HOLD = 20 * 60e3, id = v => typeof v === 'string' && v ? v.slice(0, 64) : null;
 export function makeTurf(X) {
-  const { P, W, sc } = X, N = () => X.net(), J = () => X.JB(), S = () => J().S, gang = () => S().gang, tm = n => J().toman(n), err = t => { log(t, 'err', 'Khata:'); X.blip(0); }, now = () => Date.now();
+  const { P, W, sc } = X, N = () => X.net(), J = () => X.JB(), S = () => J().S, gang = () => X.org().maf() || S().gang, tm = n => J().toman(n), err = t => { log(t, 'err', 'Khata:'); X.blip(0); }, now = () => Date.now();
   let Z = null, cap = null, tick = 0, pay = 0, warned = 0; const seen = new Map(), paid = new Map();
   const spots = () => Z ||= ZONES.map((z, i) => { const p = W.pois[z.p]; if (!p) return null; let b = [p.x, p.z + 7]; out: for (let r = 5; r < 16; r += 1.5) for (let k = 0; k < 12; k++) { const x = p.x + Math.sin(k * .5236) * r, y = p.z + Math.cos(k * .5236) * r; if (W.onRoad(x, y) || W.halls?.some(h => x > h[0] - 1 && x < h[2] + 1 && y > h[1] - 1 && y < h[3] + .8) || W.push(x, y, 1, W.ground(x, y) + .3)) continue; b = [x, y]; break out; } return { i, n: z.n, x: b[0], z: b[1], y: W.ground(...b), o: null }; }).filter(Boolean);
   const mine = () => { const s = S(), g = gang(); if (!g || !s.turf || typeof s.turf !== 'object') return {}; if (s.turf.g !== g.i) s.turf = { g: g.i, t: {} }; return s.turf.t ||= {}; };

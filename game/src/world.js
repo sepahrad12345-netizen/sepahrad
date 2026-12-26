@@ -294,7 +294,8 @@ export function createWorld(scene, M, Q, progress) {
   const SPEC = { '5,5': PL.cityhall, '7,2': PL.police, '4,4': PL.hospital, '10,3': dealer, '5,6': gas, '9,9': gas, '2,8': pitch, '12,4': gas, '14,6': gas,
     '6,6': PL.shops('pizza', 'market', 'clothes'), '6,5': PL.shops('office', 'bank', 'cafe'), '3,5': PL.workshop, '8,8': PL.terminal, '10,8': PL.factory, '14,8': PL.factory, '2,6': PL.depot, '8,3': PL.shops('bank', 'clothes', 'cafe', 'drug'), '1,7': PL.shops('market', 'drug'),
     '13,4': PL.fire, '13,6': PL.shops('pizza', 'market', 'drug'), '14,5': PL.workshop, '12,1': PL.shops('market', 'barber', 'clothes'), '9,1': PL.shops('rest', 'gym'), '7,7': PL.shops('barber', 'gym', 'cafe', 'clothes'), '6,10': PL.shops('rest', 'pizza', 'market'), '13,10': PL.shops('cafe', 'market'), '14,3': PL.hospital, '4,7': PL.shops('market', 'gym', 'barber') };
-  const NOISLE = new Set(['5,6', '9,9', '12,4', '14,6', '2,8', '10,3', '3,5', '14,5', '8,8', '10,8', '14,8', '2,6', '13,4', '7,2', '4,4', '14,3']); let HM = null; function block(i, j, i2, j2, kind) {
+  const HQB = { '8,4': PL.news, '10,1': PL.shahin, '9,10': PL.alvand };
+  const NOISLE = new Set(['8,4', '10,1', '9,10', '5,6', '9,9', '12,4', '14,6', '2,8', '10,3', '3,5', '14,5', '8,8', '10,8', '14,8', '2,6', '13,4', '7,2', '4,4', '14,3']); let HM = null; function block(i, j, i2, j2, kind) {
     const x0 = XS[i] + hwX(i), x1 = XS[i2 + 1] - hwX(i2 + 1), z0 = ZS[j] + hwZ(j), z1 = ZS[j2 + 1] - hwZ(j2 + 1), D = kind || district(i, j), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     // پیاده‌رو و جدول
     const g = G('walk', cx, cz); g.box(x0, 0, z0, x1, CURB, z1, 0x9d9a92, 3); G('walk', cx, cz).flat(x0 + .3, z0 + .3, x1 - .3, z1 - .3, CURB + .004, D === 'north' || D === 'down' ? 4 : 3, D === 'ghetto' ? 0xb9ab95 : 0xffffff);
@@ -303,6 +304,8 @@ export function createWorld(scene, M, Q, progress) {
     const hk = !kind && HBLK[i + ',' + j] && i + ',' + j; if (hk) HM ||= makeHomes({ G, W, M, bld, addCol, sign, prop, tree, poi, CURB, sty: () => STY, cirCol, fast: Q.fast, scene: { add: o => { if (!FL?.geo) scene.add(o); } } }); furnish(x0, z0, x1, z1, D, hk && HM.clear(hk, ix0, ix1));
     if (hk) { const n = W.parked.length; dry = []; lots(ix0, iz0, ix1, iz1, D); const L = dry; dry = null; L.forEach(rmCol); W.parked.length = n; const R0 = R, d = homeDeep(hk); R = rng(77 + i * 31 + j); HM.row(hk, ix0, iz1 - d, ix1, iz1); lots(ix0, iz0, ix1, iz1 - d - 3, D, true); R = R0; return; }
     if (kind === 'park') return park(ix0, iz0, ix1, iz1); if (kind === 'port') return port(ix0, iz0, ix1, iz1); if (kind === 'bazaar') return bazaar(ix0, iz0, ix1, iz1);
+    // مقر سازمان‌ها: ترتیب تصادفی بقیه‌ی شهر دست نمی‌خورد
+    const hq = !kind && HQB[i + ',' + j]; if (hq) { const n = W.parked.length; dry = []; lots(ix0, iz0, ix1, iz1, D); const L = dry; dry = null; L.forEach(rmCol); W.parked.length = n; const R0 = R, d = iz0 + (iz1 - iz0) * .56; R = rng(911 + i * 31 + j); hq(ix0, d, ix1, iz1); lots(ix0, iz0, ix1, d - 3, D, true); R = R0; return; }
     const sp = SPEC[i + ',' + j]; if (sp) { const mid = iz0 + (iz1 - iz0) * .56; sp(ix0, mid, ix1, iz1, i, j); if (sp !== pitch) lots(ix0, iz0, ix1, mid - 3, D, true); else sp(ix0, iz0, ix1, iz1); return; }
     lots(ix0, iz0, ix1, iz1, D);
   }
@@ -472,7 +475,7 @@ export function createWorld(scene, M, Q, progress) {
   function* buildPOIs() {
     const side = (i, j, s, t = .5) => { const x0 = XS[i] + hwX(i), x1 = XS[i + 1] - hwX(i + 1), z0 = ZS[j] + hwZ(j), z1 = ZS[j + 1] - hwZ(j + 1); return s === 's' ? [lerp(x0, x1, t), z1 - 2.6] : s === 'n' ? [lerp(x0, x1, t), z0 + 2.6] : s === 'e' ? [x1 - 2.6, lerp(z0, z1, t)] : [x0 + 2.6, lerp(z0, z1, t)]; };
     buildFarm(); buildStops();
-    yield; yield* detail({ G, prop, W, M, STY, NX, NZ, XS, ZS, hwX, hwZ, WALK, CURB, CURBIN, XM, ZM, addCol, solidAt, ground, district, superAt, HBLK, SPEC: (i, j) => { const s = SPEC[i + ',' + j]; return !s || !NOISLE.has(i + ',' + j); }, nodeOk, nsSeg, ewSeg, lit, cirCol, sign });
+    yield; yield* detail({ G, prop, W, M, STY, NX, NZ, XS, ZS, hwX, hwZ, WALK, CURB, CURBIN, XM, ZM, addCol, solidAt, ground, district, superAt, HBLK, SPEC: (i, j) => { const s = SPEC[i + ',' + j]; return !(s || HQB[i + ',' + j]) || !NOISLE.has(i + ',' + j); }, nodeOk, nsSeg, ewSeg, lit, cirCol, sign });
   }
 
   function buildFarm() {

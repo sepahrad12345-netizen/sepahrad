@@ -14,7 +14,10 @@ export function makePanel(X) {
       const mem = fs.existsSync('/proc/meminfo') ? +/MemAvailable:\s+(\d+)/.exec(fs.readFileSync('/proc/meminfo', 'utf8'))?.[1] * 1024 : os.freemem();
       return { max: MAX, accs: n.n, fresh: n.d, up: now() - t0, mem: [os.totalmem() - mem, os.totalmem()], disk: [(d.blocks - d.bavail) * d.bsize, d.blocks * d.bsize], load: os.loadavg()[0] / os.cpus().length, net: X.traffic(), build: String(build), upd, cars: ['peugeot207', 'pars'].every(c => fs.existsSync(path.join(carDir, c + '.glb'))), bk: backups()[0]?.slice(6, 16) || '', on: [...X.C().values()].map(c => ({ u: c.u, name: c.acc.name, lv: c.acc.lv, at: c.at, vip: c.acc.vip })) }; },
     find({ q }) { const s = '%' + String(q || '').trim().slice(0, 30).replace(/[!%_]/g, '!$&') + '%'; return { L: D.find.all(s, s).map(row) }; },
-    one({ u }) { const a = typeof u === 'string' && Q.acc.get(u); return a ? { a: row(a), L: D.mine.all(u) } : { e: 'none' }; },
+    one({ u }) { const a = typeof u === 'string' && Q.acc.get(u); return a ? { a: row(a), L: D.mine.all(u), org: X.org.of(u) } : { e: 'none' }; },
+    orgs() { return { L: X.org.list() }; },
+    lead({ u, o }) { return pick(u) ? X.org.setLead(o, u, 'panel') : { e: 'none' }; },
+    unorg({ u }) { return X.org.drop(u, 'panel'); },
     logs() { return { L: D.all.all() }; },
     async reset({ u }) { const a = pick(u); if (!a) return { e: 'none' }; const p = Array.from(crypto.randomBytes(8), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''), salt = crypto.randomBytes(16).toString('hex'), h = (await X.heavy(() => X.scrypt(p, Buffer.from(salt, 'hex'), 32))).toString('hex'); D.pass.run(salt, h, u); shut(u, 4005); X.note(u, 'reset', 'panel'); return { p }; },
     ban({ u, d }) { if (!pick(u) || !Number.isInteger(d) || d < 0 || d > 3650) return { e: 'none' }; Q.ban.run(d ? now() + d * 864e5 : 0, u); if (d) byUser(u)?.ws.close(4003); X.note(u, 'ban', d + ' day'); return { ok: 1 }; },
