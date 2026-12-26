@@ -10,10 +10,11 @@ export function makeStart(X) {
     { t: 'Poolet ro bezar bank', x: 'Har 5 daghighe sood migire. Tooye bank variz ro bezan', at: () => near(p => p.svc === 'bank'), ok: () => q('bank') >= 1, n: 30e3 },
     { t: 'Avalin mashinet ro bekhar', x: () => { const l = PRIDE - S().money - S().bank; return l > 0 ? `${tm(l)} ta Pride moonde. Kar-ha: /jobs` : 'Poolet kamele! Boro namayeshgah va Pride ro bekhar'; }, at: () => S().money + S().bank >= PRIDE ? near(p => p.svc === 'dealer') : null, ok: () => cars() > 0, p: () => (S().money + S().bank) / PRIDE, end: 1 },
   ];
-  let tick = 0, shown = -1; const on = () => { const s = S(), i = s.tut ?? (s.lv <= 3 && !cars() ? 0 : 99); return i < L.length ? i : -1; };
+  let tick = 0, shown = -1, told = 0; const on = () => { const s = S(), i = s.tut ?? (s.lv <= 3 && !cars() ? 0 : 99); return i < L.length ? i : -1; };
   const way = i => { const p = L[i].at(); const g = J().goal(); if (p && !J().job && (!g || g.beg)) J().setGps(D(p) > 14 ? { name: p.name, x: p.x, z: p.z, beg: 1 } : null); else if (!p && g?.beg) J().setGps(null); };
   function update(dt) {
     if ((tick -= dt) > 0 || !J()) return; tick = .5; const s = S(); let i = on(); if (i < 0) return; if (L[i].ok()) { const a = L[i]; if (a.n) { s.money += a.n; X.on('earn', a.n); log(`${a.t}: anjam shod. ${tm(a.n)} hedie-ye Shahrdari.`, 'pay', 'Shoroo:'); X.blip(1); } s.tut = i + 1; J().save(); if (a.end) { X.card('Mobarak bashe!', 'Avalin mashinet'); log('Hala ye sazman peyda kon (/sazman), mahalle begir (/mahalle) ya ba /quest edame bede.', 'ad', 'Shoroo:'); return; } if ((i = on()) >= 0 && !L[i].ok()) { X.card(`Ghadam-e ${fa(i + 1)} az ${fa(L.length)}`, L[i].t); way(i); } return; }
+    if (L[i].end && !told && L[i].p() >= 1 && !J().job) { told = 1; X.card('Poolet kamele!', 'Vaghte Pride'); way(i); }
     if (shown !== i) { shown = i; s.tut = i; if (!i) way(0); }
   }
   const skip = () => { S().tut = 99; J().save(); X.say('Rahnama baste shod; /rahnama dobare neshoonesh mide'); };
