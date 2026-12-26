@@ -1,4 +1,5 @@
 // راه رفتن و دویدن: دو حرکتِ هم‌گام با وزن سرعت قاطی می‌شوند تا پا سُر نخورد و گام‌ها طبیعی بماند؛ ژست دوچرخه‌سواری هم اینجاست
+import { wheelA } from './hubs.js';
 import { place } from './seats.js';
 import { KIND as HOLDS } from './carry.js';
 import * as T from 'three';
@@ -22,6 +23,16 @@ export class Rider {
     const s = p.getWorldPosition(new T.Vector3()).sub(i.getWorldPosition(new T.Vector3())); s.addScaledVector(dir, -s.dot(dir)).normalize(); const t = out.clone().addScaledVector(dir, -out.dot(dir)).normalize(); spin(H, new T.Quaternion().setFromAxisAngle(dir, Math.atan2(new T.Vector3().crossVectors(s, t).dot(dir), s.dot(t))));
     const a = ax.clone().addScaledVector(dir, -ax.dot(dir)).normalize(), r = new T.Quaternion(); for (const f of F) { const [n, j] = f.userData.fk; if (n) spin(f, r.setFromAxisAngle(a, k * [.95, 1.3, .85][j])); }
     const th = at(0), t1 = at(0, 1), t2 = at(0, 2), dn = new T.Vector3().crossVectors(a, dir).normalize(); if (th && t1) { turn(th, t1.getWorldPosition(new T.Vector3()).sub(th.getWorldPosition(new T.Vector3())), new T.Vector3().copy(dir).multiplyScalar(.75).addScaledVector(out, -.35).addScaledVector(dn, .55)); if (t2) turn(t1, t2.getWorldPosition(new T.Vector3()).sub(t1.getWorldPosition(new T.Vector3())), new T.Vector3().copy(dir).multiplyScalar(.7).addScaledVector(dn, .7).addScaledVector(out, .1)); }
+  }
+  // گرفتن غربیلک: کف دست از بیرون و کمی از جلوی راننده روی حلقه، چهار انگشت دور حلقه تا پشتش، شست روی لبه‌ی داخلی
+  rimGrip(c, H, at, out, N, tan, x, pole) {
+    const F = this.fingers()[c], fk = (i, j = 0) => F.find(o => o.userData.fk[0] === i && o.userData.fk[1] === j), wp = o => o.getWorldPosition(new T.Vector3()), i = fk(1), m = fk(2) || i, p = fk(4) || fk(3), pl = m ? wp(m).distanceTo(wp(H)) : .09, dir = N.clone().multiplyScalar(.80).addScaledVector(out, -.12).addScaledVector(tan, .42).normalize();
+    // بند انگشت‌ها درست بیرون و جلوی حلقه؛ مچ یک کف دست عقب‌تر
+    const kn = at.clone().addScaledVector(out, .026).addScaledVector(N, -.004), goal = kn.clone().addScaledVector(dir, -pl); reach(this.B[c + 'UpperArm'], this.B[c + 'Forearm'], H, goal, pole); if (!i || !p || i === p) return;
+    turn(H, wp(m).sub(wp(H)), dir); const s = wp(p).sub(wp(i)); s.addScaledVector(dir, -s.dot(dir)).normalize(); const t = tan.clone().multiplyScalar(-1).addScaledVector(dir, tan.dot(dir)).normalize(); spin(H, new T.Quaternion().setFromAxisAngle(dir, Math.atan2(new T.Vector3().crossVectors(s, t).dot(dir), s.dot(t))));
+    // خم شدن به سمت مرکز حلقه
+    const a = new T.Vector3().crossVectors(dir, out.clone().multiplyScalar(-1)).normalize(), r = new T.Quaternion(); for (const f of F) { const [n, j] = f.userData.fk; if (n) spin(f, r.setFromAxisAngle(a, [.62 + n * .04, 1.25, .95][j])); }
+    const h = fk(0), t1 = fk(0, 1), t2 = fk(0, 2); if (h && t1) { turn(h, wp(t1).sub(wp(h)), new T.Vector3().copy(tan).multiplyScalar(.62).addScaledVector(out, -.55).addScaledVector(N, .1)); if (t2) turn(t1, wp(t2).sub(wp(t1)), new T.Vector3().copy(tan).multiplyScalar(.95).addScaledVector(out, -.18).addScaledVector(N, .22)); }
   }
   undo() { for (let i = this.saved.length; i--;) this.saved[i][0].quaternion.copy(this.saved[i][1]); this.saved = []; }
   pose(g, c, n = 0) { // g: گروه شخصیت، c: دوچرخه یا موتور، n: ۱ یعنی ترک، پشت راننده
@@ -164,17 +175,22 @@ export class Rider {
   }
   // نشستن توی ماشین. S: ردیف seats.js، n: ۰ راننده، ۱ کنار، ۲ و ۳ عقب
   drive(g, c, S, n = 0) {
-    const B = this.B, L = this.saved; if (!B.LHand || !B.LFoot || !S) return; { const m = this.memo; if (m && m.c === c && m.n === n && m.S === S && Math.abs(m.st - (c.steer || 0)) < .012) { for (const [b, w] of m.Q) { L.push([b, b.quaternion.clone()]); b.quaternion.copy(w); } g.position.copy(m.p); return; } } for (const k of ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LThigh', 'RThigh', 'LCalf', 'RCalf', 'LFoot', 'RFoot', 'LUpperArm', 'RUpperArm', 'LForearm', 'RForearm', 'LHand', 'RHand']) if (B[k]) L.push([B[k], B[k].quaternion.clone()]);
+    const B = this.B, L = this.saved; if (!B.LHand || !B.LFoot || !S) return; { const m = this.memo; if (m && m.c === c && m.n === n && m.S === S && m.w === (c.dsw || c.sw) && Math.abs(m.st - (c.steer || 0)) < .006) { for (const [b, w] of m.Q) { L.push([b, b.quaternion.clone()]); b.quaternion.copy(w); } g.position.copy(m.p); return; } } for (const k of ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LThigh', 'RThigh', 'LCalf', 'RCalf', 'LFoot', 'RFoot', 'LUpperArm', 'RUpperArm', 'LForearm', 'RForearm', 'LHand', 'RHand']) if (B[k]) L.push([B[k], B[k].quaternion.clone()]);
     const [, , , roof, floor, wy, wz] = S, [x0, cy, hz] = place(c.c.id, n) || [n === 0 || n === 2 ? S[0] : -S[0], S[1], S[2] - (n > 1 ? .84 : 0)], back = 0; g.updateWorldMatrix(true, true); const e = c.cab.matrixWorld.elements, right = new T.Vector3(e[0], e[1], e[2]).normalize(), up = new T.Vector3(e[4], e[5], e[6]).normalize(), fw = new T.Vector3(e[8], e[9], e[10]).normalize(), r = new T.Quaternion(), P = (x, y, z) => c.cab.localToWorld(new T.Vector3(x, y, z));
     // تنه: از حالت فعلی تا زاویه‌ی پشتی صندلی؛ هرچه سقف کوتاه‌تر، خوابیده‌تر
     const hip = B.LThigh.getWorldPosition(new T.Vector3()).add(B.RThigh.getWorldPosition(v1)).multiplyScalar(.5), nk = B.Neck.getWorldPosition(new T.Vector3()).sub(hip), len = nk.length(), hd = .25, seat = Math.max(floor + .13, Math.min(cy + .085, roof - .03 - (len * .97 + hd))), room = roof - .03 - hd - seat, rec = clamp(Math.acos(clamp(room / len, -1, 1)) || 0, .2, .95), now = Math.atan2(-nk.dot(fw), nk.dot(up)), d = rec - now;
     for (const [k, w] of [['Pelvis', .55], ['Spine', .2], ['Spine1', .15], ['Spine2', .1]]) if (B[k]) spin(B[k], r.setFromAxisAngle(right, -d * w)); if (B.Head) { const h = B.Head.getWorldPosition(new T.Vector3()).sub(B.Neck.getWorldPosition(v1)); const a = Math.atan2(-h.dot(fw), h.dot(up)); spin(B.Neck, r.setFromAxisAngle(right, clamp(a + .12, -1, 1))); }
     B.LThigh.getWorldPosition(hip).add(B.RThigh.getWorldPosition(v1)).multiplyScalar(.5); { const to = P(x0, seat, hz + back - Math.max(0, rec - .3) * -.12); g.parent.worldToLocal(hip); g.parent.worldToLocal(to); g.position.add(to.sub(hip)); g.updateWorldMatrix(false, true); }
-    const st = n ? 0 : clamp(c.steer || 0, -.6, .6) * 1.3; for (const s of ['L', 'R']) {
+    // غربیلک واقعی مدل، یا غربیلک داشبورد خودمان؛ اگر هیچ‌کدام نبود دست‌ها ثابت روی جای فرمان می‌مانند
+    const sw = n ? null : c.dsw || c.sw, st = sw ? wheelA(c.steer || 0) : 0, wr = sw ? sw.userData.sw[0] : .175, WC = P(x0, wy, wz), WU = up.clone(), WN = fw.clone(); if (sw) { sw.updateWorldMatrix(true, false); const m = sw.matrixWorld.elements; WC.set(m[12], m[13], m[14]); if (c.dsw) { WU.set(m[4], m[5], m[6]).normalize(); WN.set(m[8], m[9], m[10]).normalize(); } else { const e2 = (sw.parent.updateWorldMatrix(true, false), new T.Matrix4().multiplyMatrices(sw.parent.matrixWorld, new T.Matrix4().compose(sw.position, new T.Quaternion().fromArray(sw.userData.q), sw.scale))).elements; WU.set(e2[4], e2[5], e2[6]).normalize(); WN.set(e2[8], e2[9], e2[10]).normalize(); } if (WN.dot(fw) < 0) WN.negate(); } else { WU.addScaledVector(fw, .38).normalize(); WN.addScaledVector(up, -.38).normalize(); }
+    if (!n) for (const f of this.fingers().all) L.push([f, f.quaternion.clone()]); for (const s of ['L', 'R']) {
       const x = s === 'L' ? 1 : -1, foot = B[s + 'Foot']; foot.getWorldQuaternion(wq); const fr = wq.clone(); reach(B[s + 'Thigh'], B[s + 'Calf'], foot, P(x0 + x * (n ? .1 : .12), floor + .1, hz + back + (n > 1 ? .5 : .66)), new T.Vector3().copy(up).addScaledVector(fw, .35).addScaledVector(right, x * .16)); foot.parent.getWorldQuaternion(pq); foot.quaternion.copy(pq.invert()).multiply(r.setFromAxisAngle(right, n ? 0 : -.35)).multiply(fr); foot.updateWorldMatrix(false, true);
-      const H = B[s + 'Hand'], to = n ? P(x0 + x * .11, seat + .13, hz + back + .3) : P(x0 + x * .165 * Math.cos(st), wy + .03 - x * .165 * Math.sin(st), wz - .05); reach(B[s + 'UpperArm'], B[s + 'Forearm'], H, to, new T.Vector3().copy(up).multiplyScalar(-1).addScaledVector(right, x * .55).addScaledVector(fw, -.2));
-      const f = H.children.find(o => /Finger2$/.test(o.name)) || H.children[0]; if (f) { H.getWorldPosition(v1); f.getWorldPosition(v2); turn(H, v2.sub(v1), new T.Vector3().copy(fw).addScaledVector(up, n ? -.15 : .35).addScaledVector(right, -x * .25)); }
+      const H = B[s + 'Hand'], pole = new T.Vector3().copy(up).multiplyScalar(-1).addScaledVector(right, x * .55).addScaledVector(fw, -.2);
+      if (n) { reach(B[s + 'UpperArm'], B[s + 'Forearm'], H, P(x0 + x * .11, seat + .13, hz + back + .3), pole); const f = H.children.find(o => /Finger2$/.test(o.name)) || H.children[0]; if (f) { H.getWorldPosition(v1); f.getWorldPosition(v2); turn(H, v2.sub(v1), new T.Vector3().copy(fw).addScaledVector(up, -.15).addScaledVector(right, -x * .25)); } continue; }
+      // نقطه‌ی گرفتن روی حلقه (ساعت ده و دو) که با غربیلک می‌چرخد؛ out شعاع رو به بیرون، tan مماس
+      const th = (x > 0 ? .3 : Math.PI - .3) - st, out = new T.Vector3().copy(right).multiplyScalar(Math.cos(th)).addScaledVector(WU, Math.sin(th)), tan = new T.Vector3().crossVectors(WN, out).normalize(), at = WC.clone().addScaledVector(out, wr); if (new T.Vector3().crossVectors(WN, new T.Vector3().copy(right).multiplyScalar(x)).dot(WU) < 0) tan.negate(); // هر دو مماس در حالت صاف رو به بالا
+      this.rimGrip(s, H, at, out, WN, tan, x, pole);
     }
-    this.memo = { c, n, S, st: c.steer || 0, p: g.position.clone(), Q: L.map(([b]) => [b, b.quaternion.clone()]) }; // تا فرمان نچرخد همین حالت می‌ماند
+    this.memo = { c, n, S, w: c.dsw || c.sw, st: c.steer || 0, p: g.position.clone(), Q: L.map(([b]) => [b, b.quaternion.clone()]) }; // تا فرمان نچرخد همین حالت می‌ماند
   }
 }

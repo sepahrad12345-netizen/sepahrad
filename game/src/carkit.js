@@ -1,4 +1,5 @@
 // بارگذاری ماشین + رنگ بدنه + پلاک ایران؛ هم نمایشگاه و هم بازی از همین استفاده می‌کنند
+import { split } from './hubs.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glb } from './load.js';
@@ -32,7 +33,7 @@ export async function loadCar(c, base = './assets/models/cars/', lod = false) {
     if (/Tire_Cover/.test(k.name)) k.color.set(0xa3a7ab);
     for (const t of [k.map, k.normalMap]) if (t) t.anisotropy = 8;
   });
-  for (const w of wheels) trueUp(w);
+  for (const w of wheels) trueUp(w); split(m, c, lod !== true);
   if (lod === true) return m; m.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(m); plates(m, c, bb, lod || '');
   return { root: m, wheels, bb, setColor: x => c.color && paint?.color.set(x) };
 }

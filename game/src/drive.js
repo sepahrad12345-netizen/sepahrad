@@ -1,4 +1,5 @@
 // فیزیک ماشین: مدل دوچرخه با سُر خوردن جانبی، برخورد با شهر و ماشین‌های دیگر
+import { spinWheel } from './hubs.js';
 import * as T from 'three';
 import { clamp, lerp, damp, angDiff, smooth } from './util.js';
 import * as BK from './bike.js';
@@ -79,7 +80,7 @@ export class Car {
       this.y = G; this.air = 0; this.flew = [Math.hypot(this.x - this.ax, this.z - this.az), this.at]; this.jolt = Math.max(this.jolt || 0, -this.vy * .09); this.sp += -this.vy * .12; this.vy = 0; }
       const y0 = this.y; this.y += (G - this.y) * k; if (dt < 1 && dt > 0) this.vy = damp(this.vy || 0, (this.y - y0) / dt, 14, dt); else this.vy = this.air = 0; } this.gp = (this.gp || 0) + (Math.atan2((e + f - a - d) / 2, this.base) - (this.gp || 0)) * k; this.gr = (this.gr || 0) + (Math.atan2((a + e - d - f) / 2, t * 2) - (this.gr || 0)) * k;
     this.root.position.set(this.x, this.y, this.z); this.root.rotation.set(this.gp, this.h, this.gr, 'YXZ');
-    if (this.bike) { this.root.rotation.z = (this.c.moto ? MT : BK).animate(this, dt >= 1 ? 0 : dt); return; } const bd = this.body ||= this.model.getObjectByName('body'); if (bd) { bd.rotation.x = this.pitch; bd.rotation.z = this.roll; } for (const w of this.wheels) { w.rotation.x = this.dist / this.wr % (Math.PI * 2); if (w.name[6] === 'f') w.rotation.y = this.steer; } if (this.mod) ride(this, dt >= 1 ? 9 : dt);
+    if (this.bike) { this.root.rotation.z = (this.c.moto ? MT : BK).animate(this, dt >= 1 ? 0 : dt); return; } const bd = this.body ||= this.model.getObjectByName('body'); if (bd) { bd.rotation.x = this.pitch; bd.rotation.z = this.roll; } for (const w of this.wheels) { w.rotation.x = this.dist / this.wr % (Math.PI * 2); if (w.name[6] === 'f') w.rotation.y = this.steer; } spinWheel(this); if (this.mod) ride(this, dt >= 1 ? 9 : dt);
   }
 }
 const touch = (a, b, e = 0) => Math.hypot(a.x - b.x, a.z - b.z) < (a.L + b.L) / 2 + .5 && a.circles().some(p => b.circles().some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < p[2] + q[2] + e));
