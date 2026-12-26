@@ -3,6 +3,7 @@
 import * as T from 'three'; import { SEATS } from './seats.js'; import { clamp, damp, lerp } from './util.js'; import { Geo } from './geo.js'; import { topOf } from './drive.js';
 const FULL = new Set(['peugeot405', 'rav4', 'aventador', 'e90', 'challenger', 'supra', 'r34', 'gclass', 'sportage']), WHEEL = new Set(['cls500', 'a6']), PANE = { peugeot405: 'tx_1994_405_Plastic', l90: 'chrome', challenger: 'chrome', sportage: 'matte|gloss' };
 const clear = new WeakMap(), inn = m => { let q = clear.get(m); if (!q && m.name === 'glassy') { q = new T.MeshStandardMaterial({ name: 'glassin', color: 0x1c2126, transparent: true, opacity: .06, depthWrite: false, roughness: .1, side: T.DoubleSide }); clear.set(m, q); } if (!q) { q = m.clone(); q.opacity = .07; q.transparent = true; q.depthWrite = false; q.alphaTest = 0; if (q.map) q.map = null; clear.set(m, q); } return q; };
+export const clearOf = root => { const S = new Set(); root.traverse(m => { if (m.isMesh && /^(glass|glassy|lens)$|glass/i.test(m.material.name) && !/wheel/.test(m.parent.name)) S.add(inn(m.material)); }); return S; };
 export const canCock = o => !!o && !o.bike && !!SEATS[o.c.id];
 // شیشه‌ی مات بعضی مدل‌ها جزو بدنه است: از جای چشم، همان تکه‌ی صاف جلو و کنار پیدا و برداشته می‌شود
 const cutG = new WeakMap(); function unpane(root, S, rx) {

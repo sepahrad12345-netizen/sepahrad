@@ -8,7 +8,7 @@ const wire = (m, key, frag) => { const was = m.onBeforeCompile, k0 = m.userData.
 // وزن بازتاب زنده: فقط ماشین نزدیکِ دوربینِ بازتاب
 const W = 'float pw = pbK * smoothstep(7., 4., length(vPw - pbP));';
 export function lacquer(m) {
-  if (m.userData.lac) return; m.userData.lac = 1; if (m.isMeshPhysicalMaterial) { if (!m.metalnessMap) { m.metalness = .12; m.roughness = .42; m.specularIntensity = .3; } m.clearcoat = 1; m.clearcoatRoughness = .025; m.envMapIntensity = 1; }
+  if (m.userData.lac) return; m.userData.lac = 1; if (m.isMeshPhysicalMaterial) { if (!m.metalnessMap) { m.metalness = .12; m.roughness = .42; m.specularIntensity = .3; } m.clearcoat = 1; m.clearcoatRoughness = .025; m.envMapIntensity = 1; m.iridescence = 1e-4; }
   if (!m.isMeshPhysicalMaterial) return; wire(m, 'lac', f => f
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 { float nv = clamp(dot(normal, normalize(vViewPosition)), 0., 1.), vd = length(vViewPosition), fl = 1. - nv; diffuseColor.rgb *= mix(.92, .42, fl * fl); float lm = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb = max(mix(vec3(lm), diffuseColor.rgb, 1.3), 0.);
