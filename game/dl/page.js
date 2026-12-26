@@ -3,7 +3,7 @@ const APK = [...document.querySelectorAll('a[href="/iran021.apk"]')], $ = s => d
 // روی گیت‌هاب فایل نصبی نیست؛ از سرور بازی گرفته می‌شود
 const far = /github\.io$/.test(location.hostname) ? 'https://5-61-29-53.sslip.io' : ''; if (far) { for (const a of APK) a.href = far + '/iran021.apk'; for (const a of $$('.play')) a.href = far + '/play'; }
 else fetch('/iran021.apk', { method: 'HEAD' }).then(r => { const n = +r.headers.get('content-length'); if (r.ok && n > 1e6) for (const e of $$('.sz')) e.textContent = fa(Math.round(n / 1e6)) + ' مگابایت'; else if (!r.ok) off(); }).catch(() => {});
-function off() { for (const a of APK) { a.href = '/play'; a.querySelector('b').textContent = 'بازی در مرورگر'; a.querySelector('small').textContent = 'بدون نصب'; a.dataset.off = 1; } }
+function off() { for (const a of APK) { a.href = 'install.html'; a.dataset.off = 1; const e = a.querySelector('small'); if (e) e.textContent = 'فایل چند دقیقه‌ی دیگر آماده است'; } }
 for (const a of APK) a.addEventListener('click', () => { if (a.dataset.off) return; const s = $('#started'); if (s) s.textContent = 'دانلود شروع شد. تا تمام شود مرحله‌ها را بخوان:'; else setTimeout(() => { location.href = 'install.html'; }, 1200); });
 document.documentElement.classList.add('js');
 // منوی گوشی
@@ -12,9 +12,9 @@ document.documentElement.classList.add('js');
 { const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }, { rootMargin: '0px 0px -22% 0px' }); for (const s of $$('[data-m]')) io.observe(s); }
 // اسلایدهای صفحه‌ی اول
 if ($('#hero')) {
-  const H = $('#hero'), L = $$('.sl'), B = $$('.dt button'); let n = 0, t = 0; const show = k => { n = (k + L.length) % L.length; L.forEach((s, i) => { s.classList.toggle('on', i === n); s.inert = i !== n; B[i].setAttribute('aria-pressed', i === n); }); clearTimeout(t); if (!still) t = setTimeout(() => (document.hidden || H.matches(':focus-within') ? show(n) : show(n + 1)), 7000); };
+  const H = $('#hero'), L = $$('.sl'), B = $$('.dt button'); let n = 0, t = 0; const show = k => { H.classList.remove('mv'); n = (k + L.length) % L.length; L.forEach((s, i) => { s.classList.toggle('on', i === n); s.inert = i !== n; B[i].setAttribute('aria-pressed', i === n); }); clearTimeout(t); if (!still) t = setTimeout(() => (document.hidden || H.matches(':focus-within') ? show(n) : show(n + 1)), 7000); };
   B.forEach((b, i) => { b.onclick = () => show(i); }); show(0); let x = null; H.addEventListener('pointerdown', e => { x = e.clientX; }); addEventListener('pointerup', e => { if (x === null) return; const d = e.clientX - x; x = null; if (Math.abs(d) > 50) show(n + (d > 0 ? 1 : -1)); });
-  if (!still && matchMedia('(hover:hover)').matches) H.addEventListener('pointermove', e => { H.style.setProperty('--px', (e.clientX / innerWidth * 2 - 1).toFixed(3)); }, { passive: true });
+  if (!still && matchMedia('(hover:hover)').matches) H.addEventListener('pointermove', e => { H.classList.add('mv'); H.style.setProperty('--px', (e.clientX / innerWidth * 2 - 1).toFixed(3)); }, { passive: true });
 }
 if ($('#jobs') || $('.mp')) {
 // دوربینِ صفحه برای شغل‌ها و نقشه
@@ -65,3 +65,6 @@ if ($('.ol')) { const B = $$('.ol button'), I = $$('.oi img'), on = b => { for (
 if ($('.tb')) { const B = $$('.tb button'), on = b => { for (const x of B) { x.setAttribute('aria-selected', x === b); x.tabIndex = x === b ? 0 : -1; $('#' + x.getAttribute('aria-controls')).hidden = x !== b; } }; for (const b of B) b.onclick = () => on(b); $('.tb').onkeydown = e => { const d = e.key === 'ArrowLeft' ? 1 : e.key === 'ArrowRight' ? -1 : 0; if (d) { const b = B[(B.indexOf(document.activeElement) + d + B.length) % B.length]; on(b); b.focus(); } }; const u = navigator.userAgent; on($(/windows/i.test(u) ? '#t_win' : /xiaomi|redmi|poco|\b(mi|2\d{6,}\w+) /i.test(u) ? '#t_xi' : /huawei|honor/i.test(u) ? '#t_hu' : /android/i.test(u) && !/sm-|samsung/i.test(u) ? '#t_an' : '#t_sam')); }
 // بازیابی: متن آماده برای مدیر
 if ($('#rb')) $('#rb').onclick = async () => { const u = $('#ru').value.trim(), m = $('#rm'); if (!u) { m.textContent = 'اول نام کاربری‌ات را بنویس.'; $('#ru').focus(); return; } const t = 'سلام. رمز حسابم در ایران ۰۲۱ یادم رفته. نام کاربری: ' + u; try { await navigator.clipboard.writeText(t); m.textContent = 'کپی شد. حالا برای مدیر بفرست.'; } catch { m.textContent = t; } };
+// کارت‌ها با موس کج می‌شوند و نور دنبالش می‌آید؛ نوار تابلو با سرعت اسکرول تند می‌شود
+if (!still && matchMedia('(hover:hover)').matches) for (const c of $$('[data-tilt], .gd a')) { c.dataset.tilt = ''; c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; c.style.setProperty('--rx', (x * 2 - 1).toFixed(2)); c.style.setProperty('--ry', (y * 2 - 1).toFixed(2)); c.style.setProperty('--mx', x * 100 + '%'); c.style.setProperty('--my', y * 100 + '%'); }); c.addEventListener('pointerleave', () => { for (const k of ['--rx', '--ry', '--my']) c.style.removeProperty(k); }); }
+if (!still && $('.rs')) { let y = scrollY, k = 0, on = 0; const A = $('.rs div').getAnimations()[0], f = () => { k *= .92; if (A) A.playbackRate = 1 + k; if (k > .02) requestAnimationFrame(f); else on = 0; }; addEventListener('scroll', () => { k = Math.min(9, k + Math.abs(scrollY - y) / 90); y = scrollY; if (!on) { on = 1; requestAnimationFrame(f); } }, { passive: true }); }
