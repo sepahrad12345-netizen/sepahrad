@@ -79,7 +79,7 @@ export function makeMeet(X) {
   }
   function launch() { if (!rc || rc.go) return; const L = joined(me(), rc.q); if (L.length < 2) return err('Hadaghal ye nafar-e dige bayad vared-e mosabeghe beshe.'); shut(); rc = { ...rc, go: L.slice(0, MAXR) }; }
   function begin(L) { // خط شروع: دو ستون، پشت سر هم
-    G.run = L; G.gone = {}; const c = P.car, k = G.k; if (!c || c.bike) { rj = { ...rj, x: 1 }; G.out = 1; return; } const n = k.c.at(-1), m = k.c[0], l = D(...n, ...m) || 1, dx = (m[0] - n[0]) / l, dz = (m[1] - n[1]) / l, p = start(k), j = L.indexOf(me()), b = (j >> 1) * 7.5, s = j % 2 ? 6.4 : 0;
+    G.run = L; G.gone = {}; const c = P.car, k = G.k; if (!c || c.bike) { rj = { ...rj, x: 1 }; G.out = 1; return; } const p = start(k), m = k.c[0], l = D(p.x, p.z, ...m) || 1, dx = (m[0] - p.x) / l, dz = (m[1] - p.z) / l, /* جهت از خود خط شروع؛ در رالی، دروازه‌ی آخر ته جاده است */ j = L.indexOf(me()), b = (j >> 1) * 7.5, s = j % 2 ? 6.4 : 0;
     c.vx = c.vz = c.vf = 0; c.place(p.x - dx * b + dz * s, p.z - dz * b - dx * s, Math.atan2(dx, dz), W); P.x = c.x; P.z = c.z; X.face(c.h); X.life().startRace(k, { gate: i => { if (rj) rj = { ...rj, i }; }, done: t => { if (!rj) return; rj = { ...rj, t: Math.round(t * 100) / 100, i: k.c.length }; say('Residi; sabr kon baghie ham beresan'); }, quit: () => { if (rj && !rj.t) { rj = { ...rj, x: 1 }; G.out = 1; } } });
   }
   const prog = (i, r, x, z) => r.t ? 1e6 - r.t : r.x ? -1 : (() => { const c = G.k.c, a = c[(r.i + c.length - 1) % c.length], b = c[r.i] || c[0]; return r.i + 1 - Math.min(1, D(x, z, ...b) / (D(...a, ...b) || 1)); })();
