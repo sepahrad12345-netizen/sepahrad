@@ -1,0 +1,24 @@
+// چرخ سبک و تمیز برای مدل دور ماشین‌ها: گرد، با پره‌ی واقعی، و می‌چرخد. قبلاً چرخ دور به بدنه چسبیده و مچاله بود
+import * as T from 'three';
+import { Geo } from './geo.js';
+// هر ماشین: [تعداد پره، پهنای پره، نوع]  نوع: 0 پره‌دار، 1 قالپاق، 2 دو پره‌ی نزدیک هم
+const ST = { pride: [8, .1, 1], peugeot405: [8, .13, 0], samand: [6, .17, 0], pars: [8, .12, 0], l90: [5, .2, 0], peugeot206: [5, .19, 0], peugeot207: [5, .15, 2], cielo: [7, .12, 1], lada: [10, .06, 1], hilux: [6, .17, 0], frontier: [6, .17, 0], prius: [5, .15, 2], rav4: [5, .17, 0], azera: [10, .075, 0], gclass: [5, .19, 0], g63: [5, .13, 2], gt3: [10, .07, 0], f8: [5, .1, 2], sprinter: [8, .1, 1], titan: [8, .1, 1] }, cache = new Map();
+const RX = new T.Matrix4().makeRotationZ(-Math.PI / 2);
+export function liteWheel(id, tone) {
+  const [n, w, k] = ST[id] || [5, .11, 2], key = [n, w, k, tone].join(); let g = cache.get(key); if (g) return g; const G = new Geo(), MR = [], put = (q, c, r, m) => { const C = new T.Color(c), N = q.p.length / 3; for (let i = 0; i < N; i++) { q.c[i * 3] = C.r; q.c[i * 3 + 1] = C.g; q.c[i * 3 + 2] = C.b; MR.push(r, m, 0, 1); } G.add(q, I); }, I = new T.Matrix4(), lat = (p, s) => new Geo().add(new Geo().lathe(p, s, 0xffffff), RX), P = (a, r, x) => [x, Math.cos(a) * r, Math.sin(a) * r];
+  put(lat([[.70, -.30], [.93, -.30], [.995, -.235], [1, -.2], [1, .2], [.995, .235], [.93, .295], [.735, .285], [.715, .255]], 22), 0x0c0d0e, .92, 0); // لاستیک
+  put(lat([[.715, .262], [.69, .272], [.66, .25], [.645, .06]], 22), tone, .34, .55); put(lat([[.0001, .05], [.65, .05]], 18), 0x0a0b0c, .85, .1); // لبه و کف تاریک
+  if (k === 1) { put(lat([[.0001, .235], [.2, .235], [.3, .225], [.62, .2], [.665, .235]].reverse().map(p => p), 20), tone, .42, .35); const q = new Geo(); for (let i = 0; i < n; i++) { const a = (i + .5) / n * 6.2832, d = w * .62; q.quad(P(a - d, .43, .232), P(a + d, .43, .232), P(a + d * .72, .58, .226), P(a - d * .72, .58, .226)); } put(q, 0x070808, .9, 0); }
+  else { const q = new Geo(), bar = (a0, a1, w0, w1) => { const r0 = .1, r1 = .67, t0 = w0 / r0 > 1 ? 1 : Math.asin(Math.min(1, w0 / r0)), t1 = w1 / r1, A = [P(a0 - t0, r0, .235), P(a0 + t0, r0, .235), P(a1 + t1, r1, .255), P(a1 - t1, r1, .255)], B = A.map(p => [p[0] - .07, p[1], p[2]]); q.quad(...A); q.quad(B[1], A[1], A[2], B[2]); q.quad(A[0], B[0], B[3], A[3]); }; for (let i = 0; i < n; i++) { const a = i / n * 6.2832; if (k === 2) for (const s of [-1, 1]) bar(a + s * .3, a + s * .13, w * .42, w * .42); else bar(a, a, w * .72, w); } put(q, tone, .34, .55); }
+  put(lat([[.17, .2], [.165, .25], [.13, .262], [.0001, .266]], 12), tone, .34, .55); put(lat([[.07, .268], [.0001, .27]], 8), 0x1a1c1e, .5, .3);
+  g = G.build(); g.setAttribute('_mr', new T.Float32BufferAttribute(MR, 4)); g.deleteAttribute('uv'); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(MR.length / 2), 2)); cache.set(key, g); return g;
+}
+// چرخ‌های چسبیده به بدنه بریده می‌شوند و چرخ تمیز سر جایشان می‌نشیند
+const v = new T.Vector3();
+export function newWheels(m, c) {
+  const W = []; m.traverse(o => { if (/^wheel_..$/.test(o.name)) W.push(o); }); if (W.length < 3 || W.some(w => w.isMesh || w.children.length)) return; m.updateMatrixWorld(true); const C = W.map(w => { w.getWorldPosition(v); return [v.x, v.y, v.z, v.y * 1.035]; }); let mat = null, tone = [0, 0, 0, 0];
+  m.traverse(o => { if (!o.isMesh || !/^(solid|paint)$/.test(o.material.name)) return; if (o.material.name === 'solid') mat ||= o.material; const g = o.geometry, a = g.attributes.position, cl = g.attributes.color, I = g.index; if (!I) return; const n = a.count, on = new Uint8Array(n); for (let i = 0; i < n; i++) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); for (let k = 0; k < C.length; k++) { const q = C[k]; if (Math.abs(v.x - q[0]) < .2) { const d = Math.hypot(v.y - q[1], v.z - q[2]); if (d < q[3]) { on[i] = k + 1; if (cl && d < q[3] * .62 && v.x * Math.sign(q[0]) > Math.abs(q[0])) { const r = cl.getX(i), e = cl.getY(i), b = cl.getZ(i); if (r + e + b > .5) { tone[0] += r; tone[1] += e; tone[2] += b; tone[3]++; } } break; } } } }
+    const J = []; for (let t = 0; t < I.count; t += 3) { const x = I.getX(t), y = I.getX(t + 1), z = I.getX(t + 2); if (on[x] && on[x] === on[y] && on[x] === on[z]) continue; J.push(x, y, z); } if (J.length < I.count) { g.setIndex(new T.BufferAttribute(new I.array.constructor(J), 1)); } });
+  if (!mat) return; const k = tone[3] || 1, col = new T.Color(tone[0] / k || .5, tone[1] / k || .5, tone[2] / k || .52), l = Math.max(col.r, col.g, col.b); if (l > .5) col.multiplyScalar(.5 / l); if (l < .12) col.setRGB(.16, .165, .17); const G = liteWheel(c.id, '#' + col.getHexString());
+  W.forEach((w, i) => { const s = C[i][0] > 0 ? 1 : -1, q = new T.Mesh(G, mat), R = C[i][1]; w.getWorldScale(v); q.scale.set(R / v.x, R / v.y, R / v.z); q.rotation.y = s > 0 ? 0 : Math.PI; q.name = 'lw'; q.castShadow = q.receiveShadow = true; w.add(q); });
+}

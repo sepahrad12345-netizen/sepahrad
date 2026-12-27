@@ -1,7 +1,8 @@
 // محله‌ها: هر باند با ایستادن کنار پرچم یک محله را می‌گیرد و تا وقتی دست خودش است همه‌ی اعضا درآمد می‌گیرند
 // هر بازیکن فقط محله‌های باند خودش را با زمان گرفتن اعلام می‌کند؛ تازه‌ترین زمان برنده است
+import { NEW } from './farmap.js';
 import * as T from 'three'; import { list, log, shut } from './ui.js'; import { fa } from './util.js';
-export const ZONES = [['Naziabad', 'food0'], ['Shahrara', 'house1'], ['Pich-e Pizza', 'jobpizza9'], ['Khiaban Taj', 'barber14'], ['Rasteh Bala', 'food24'], ['Shahrak Sanati', 'j_wood'], ['Bolvar Saheli', 'jobpizza13'], ['Bazar Shargh', 'drug29']].map(([n, p]) => ({ n, p }));
+export const ZONES = (NEW ? [['Naziabad', 'food10'], ['Shahrara', 'house1'], ['Shahrak Shargh', 'jobpizza13'], ['Khiaban Taj', 'barber20'], ['Rasteh Bala', 'food18'], ['Shahrak Sanati', 'j_wood'], ['Bolvar Saheli', 'food24'], ['Bazar Bozorg', 'food']] : [['Naziabad', 'food0'], ['Shahrara', 'house1'], ['Pich-e Pizza', 'jobpizza9'], ['Khiaban Taj', 'barber14'], ['Rasteh Bala', 'food24'], ['Shahrak Sanati', 'j_wood'], ['Bolvar Saheli', 'jobpizza13'], ['Bazar Shargh', 'drug29']]).map(([n, p]) => ({ n, p }));
 const NEED = 40, NEARZ = 7, PAY = 12e3, EVERY = 180, LVT = 5, HOLD = 20 * 60e3, id = v => typeof v === 'string' && v ? v.slice(0, 64) : null;
 export function makeTurf(X) {
   const { P, W, sc } = X, N = () => X.net(), J = () => X.JB(), S = () => J().S, gang = () => X.org().maf() || S().gang, tm = n => J().toman(n), err = t => { log(t, 'err', 'Khata:'); X.blip(0); }, now = () => Date.now();
