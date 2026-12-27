@@ -64,6 +64,9 @@ CARS.push(
 CARS.push(
   { id: 'azera', group: 'city', name: 'Hyundai Azera', color: '#aeb2b5', plate: [0.42, 0.8], credit: by("Nieve5677", "2009 Hyundai Azera", '711b67ea05f9441a863dce4badaca660') },
   { id: 'jacj3', group: 'city', name: 'JAC J3', color: '#e9e9e4', plate: [0.42, 0.82], credit: by("Rafael Novais", "Jac J3 - All Black Car", 'a44f33e047b645c0a164e06f4ca4e24c') },
+  { id: 'peykan', group: 'city', name: 'Peykan 48', color: '#ece7d8', plate: [.45, .43], credit: by('87-Motors', 'Peykan48', '39fd8063cefd485aa1e22db4a9eace9d') },
+  { id: 'r5', group: 'city', name: 'Renault 5', color: '#e0a400', plate: [.45, .77], credit: by('41iveR', 'Renault 5 V2', '8e1b46fcc3144809b3aec69028eb1811') },
+  { id: 'zamyad', group: 'suv', name: 'Nissan Zamyad', color: '#4a9fe6', plate: [.42, .42], credit: by('tazeshiyasin', 'iranian Zamyad', 'ff757f94da2744d1ab31c1e7e104197f') },
   { id: 'xantia', group: 'city', name: 'Citroen Xantia', color: '#6f8583', plate: [.48, .74], credit: by('YAEMRM', 'Citroen Xantia - سیتروئن زانتیا', 'f446dacbcfbc48c6870e0f2339987f0f') },
   { id: 'saina', group: 'city', name: 'Saipa Saina', color: '#e9e9e4', plate: [.48, .77], credit: by('akyolefe319', 'Saipa 232', 'f205582239a64730848fffb4a09881cc') },
   { id: 'p406', group: 'city', name: 'Peugeot 406', color: null, plate: [0.4, 0.74], credit: by("DisneyCars", "1998 Peugeot 406", '4b55488b331041c299955a937334113b') },

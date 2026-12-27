@@ -80,3 +80,6 @@ pride.glb came from the public mirror ali12p8e-star/IranCarSim2. Its title names
 - frontier: David_Holiday, "Nissan Frontier/Navara", https://sketchfab.com/3d-models/144b72c190b54463a29e0fe0075824fa (CC BY 4.0)
 - xantia: YAEMRM, "Citroen Xantia - سیتروئن زانتیا", https://sketchfab.com/3d-models/f446dacbcfbc48c6870e0f2339987f0f (CC BY 4.0)
 - saina: akyolefe319, "Saipa 232", https://sketchfab.com/3d-models/f205582239a64730848fffb4a09881cc (CC BY 4.0)
+- peykan: 87-Motors, "Peykan48", https://sketchfab.com/3d-models/39fd8063cefd485aa1e22db4a9eace9d (CC BY 4.0); wheels from "Renault 5 V2" by 41iveR (CC BY 4.0)
+- r5: 41iveR, "Renault 5 V2", https://sketchfab.com/3d-models/8e1b46fcc3144809b3aec69028eb1811 (CC BY 4.0)
+- zamyad: tazeshiyasin, "iranian Zamyad", https://sketchfab.com/3d-models/ff757f94da2744d1ab31c1e7e104197f (CC BY 4.0)

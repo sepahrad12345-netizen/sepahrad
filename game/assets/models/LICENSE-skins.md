@@ -12,3 +12,8 @@ Models from Sketchfab under CC BY 4.0, retargeted to the game skeleton, simplifi
 - `xm8`: "S.W.A.T. Operator" by jeandiz (https://sketchfab.com/3d-models/swat-operator-9e82fabf26194896b5ad4a364d864eab), CC Attribution
 - `xm6`: "Game Character" by liamoliphant (https://sketchfab.com/3d-models/game-character-2561178a2a344c8dbdbb4e4d5b160731), CC Attribution
 - `xm9`: "old man in coat - human riged model" by kasit (https://sketchfab.com/3d-models/old-man-in-coat-human-riged-model-e8052f5928ef42f1ae5b5af02eb1a36b), CC Attribution
+- `xm10`: "DripDrillTrap Artist Gang Gang" by entropy9ine (https://sketchfab.com/3d-models/dripdrilltrap-artist-gang-gang-906571daeaa946eeb6dd18b24e74a76c), CC Attribution
+- `xf3`: "biker girl #2" by asset_for_games (https://sketchfab.com/3d-models/biker-girl-2-7cb50fa99eed4dedb0200b58aefb4f97), CC Attribution
+- `xf4`: "biker girl" by asset_for_games (https://sketchfab.com/3d-models/biker-girl-c60034677b264a1d8f9d0897ef1d849e), CC Attribution
+- `xm7`: "Western Cowboy (Rigged)" by stevedaman (https://sketchfab.com/3d-models/western-cowboy-rigged-160bf043b71c458984c81c717b7483c9), CC Attribution
+- `xm11`: "Forest soldier (outdated)" by buh-late (https://sketchfab.com/3d-models/forest-soldier-outdated-b265975196394070837366de9a0ddb7c), CC Attribution
