@@ -16,5 +16,5 @@ export function bigOnes({ scene, who, fast }) {
     scene.add(g); o.g = g; };
   const tick = async () => { const P = who(); if (!P) return; for (const o of L) { const d = Math.hypot(o.at[0] - P.x, o.at[2] - P.z); if (o.g) o.g.visible = d < o.near * 1.15; else if (d < o.near && !busy && !o.bad) { busy = 1; try { await build(o); } catch (e) { o.bad = 1; console.warn('big', o.f, e); } busy = 0; await new Promise(y => setTimeout(y, 200)); } } };
   setTimeout(() => setInterval(tick, 700), fast ? 5000 : 1500);
-  return { add: o => { if (!L.some(q => q.f === o.f && q.at[0] === o.at[0] && q.at[2] === o.at[2])) L.push(o); }, L, tick };
+  return { add: o => { if (fast) o.near *= o.sea > .5 || !o.sea ? .62 : .85; /* گوشی: پشت ساختمان‌ها بی‌خود کشیده نشود */ if (!L.some(q => q.f === o.f && q.at[0] === o.at[0] && q.at[2] === o.at[2])) L.push(o); }, L, tick };
 }
