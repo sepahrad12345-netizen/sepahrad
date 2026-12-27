@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { clamp, lerp, damp, smooth } from './util.js';
 import { SUN } from './sky.js';
+import { CAP } from './load.js';
 import { lampOf, hasLamp, lens } from './lamps.js';
 import { G as FU } from './fast.js';
 const C = (a, b, t, o) => o.set(a).lerp(tmp.set(b), t), tmp = new T.Color();
@@ -40,7 +41,7 @@ export function makeNight({ sc, W, M, sun, env, low }) { const st0 = {};
     nt -= dt; if (nt < 0) { nt = .4; if (lps.length !== W.lampPos.length) lps = W.lampPos.map(l => [0, l]); near.length = 0; for (const a of lps) { const l = a[1], x = l[0] - p.x, z = l[2] - p.z; if (x < 330 && x > -330 && z < 330 && z > -330 && (a[0] = Math.sqrt(x * x + z * z)) < 330) near.push(a); } near.sort((a, b) => a[0] - b[0]); if (near.length > 170) near.length = 170; }
     n = 0; let a = 0, b = 0; sn = 0; wet = in_ ? 0 : FU.uWet.value; if (Math.abs(FU.uWet.value - wetWas) > .01) { wetWas = FU.uWet.value; for (const o of damp_) { o.m.roughness = lerp(o.r, .34, wetWas); o.m.color.copy(o.c).multiplyScalar(1 - .4 * wetWas); } } eye = p; const g0 = P.y;
     if (N <= .02) for (const o of cars) lens(o, null); else {
-      for (const [d, l] of near) { glow(l[0], l[1] + .25, l[2], 2.6, 1.0 * N, .66 * N, .30 * N); if (wet > .03 && d < 110 && sn < 46) mirror(l[0], l[1], l[2], 1.5, .62 * N, .40 * N, .19 * N, W.ground(l[0], l[2])); }
+      for (const [d, l] of near) { glow(l[0], l[1] + .25, l[2], 2.6, 1.0 * N, .66 * N, .30 * N); if (wet > .03 && d < 110 && sn < (CAP.weak ? 12 : 46)) mirror(l[0], l[1], l[2], 1.5, .62 * N, .40 * N, .19 * N, W.ground(l[0], l[2])); }
       shops ||= Object.values(W.pois).filter(o => W.halls?.some(h => o.x > h[0] - 4 && o.x < h[2] + 4 && o.z > h[1] - 4 && o.z < h[3] + 4 && !(o.x > h[0] && o.x < h[2] && o.z > h[1] && o.z < h[3]))); for (const o of shops) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < 90 && a < 24) put(pool, a++, o.x, W.ground(o.x, o.z) + .06, o.z + .6, 0, 8.5, 6, (.10 + wet * .20) * N, (.080 + wet * .155) * N, (.05 + wet * .09) * N); }
       for (const s of W.sigPos || []) { const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz); if (d > 170) continue; const f = (dx * Math.sin(s.a) + dz * Math.cos(s.a)) / d; if (f < .05) continue; const ph = W.phase, k = s.axis ? ph === 2 ? 'G' : ph === 3 ? 'Y' : 'R' : ph === 0 ? 'G' : ph === 1 ? 'Y' : 'R', c = k === 'G' ? [.1, 1, .42] : k === 'Y' ? [1, .62, .1] : [1, .10, .08], y = k === 'G' ? 5.02 : k === 'Y' ? 5.42 : 5.82, cx = s.x + Math.cos(s.a) * -3.6 + Math.sin(s.a) * .4, cz = s.z + Math.sin(s.a) * 3.6 + Math.cos(s.a) * .4, e = N * Math.min(1, f * 3); glow(cx, y, cz, 2.1, c[0] * e, c[1] * e, c[2] * e); mirror(cx, y, cz, .9, c[0] * e, c[1] * e, c[2] * e, .02); if (d < 90 && a < 40) put(pool, a++, cx + Math.sin(s.a) * 3.5, .07, cz + Math.cos(s.a) * 3.5, 0, 17, 17, c[0] * .34 * N, c[1] * .30 * N, c[2] * .34 * N); }
       for (const o of cars) { const on = hasLamp(o.c) && (o === P.car ? lights : o.net ? o.lit : 0); const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz) || 1; if (d > 230) { lens(o, null); continue; } const s = Math.sin(o.h), c = Math.cos(o.h), f = (dx * s + dz * c) / d;

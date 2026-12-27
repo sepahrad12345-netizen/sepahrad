@@ -26,7 +26,7 @@ export function makeNet(X) {
   const crowd = () => { if (pend.size || P.ride) return 0; let d = 1e9, n = 0; for (const o of R.values()) { const q = Math.hypot(o.T?.x - P.x, o.T?.z - P.z); if (q < d) d = q; if (q < 60) n++; } return !R.size ? .5 : d > 420 ? 1.2 : d > 240 ? .6 : d > 130 ? .25 : n > 24 ? .2 : n > 12 ? .14 : 0; };
   function send(dt) { sendT -= dt; if (sendT > 0 || !room || !on) return; const d = me(), mv = P.car ? Math.abs(P.car.vf) > .1 : P.v > .1; const h = d.h; d.h = null; const k = JSON.stringify(d); d.h = h; if (k === lastS && (send.n = (send.n || 0) + 1) < 100) return; const tn = room.now?.(); if (tn) { while (d.p.length < 9) d.p.push(0); d.p[9] = Math.round(tn % 1e7); } send.n = 0; lastS = k; sendT = Math.max(mv ? .09 : .2, crowd()); room.presence(d).catch(() => {}); }
   st.chat = (text, kind = 'say') => { if (!room || X.muted()) return; chat = [...chat, [++seq, kind, String(text).slice(0, 160)]].slice(-4); room.presence({ m: chat }).catch(() => {}); };
-  st.enter = () => { on = true; }; st.leave = () => { on = false; room?.presence({ n: null }).catch(() => {}); };
+  st.enter = () => { on = true; X.status(live ? st.count : 0); /* وصل شدن پیش از ورود به شهر هم روی صفحه نوشته شود */ }; st.leave = () => { on = false; room?.presence({ n: null }).catch(() => {}); };
   // ───── گرفتن ─────
   function take(p) {
     const d = p.presence; if (p.sameTab || p.kind !== 'viewer' || !d || typeof d.n !== 'string' || !Array.isArray(d.p)) return; if (X.out(p.peer)) { if (R.has(p.peer)) lose(p.peer); return; } let o = R.get(p.peer), fresh = !o;

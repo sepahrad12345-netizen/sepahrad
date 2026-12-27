@@ -2,13 +2,14 @@
 import * as T from 'three';
 import { Geo } from './geo.js';
 import { clamp, ease, rng, hash2 } from './util.js';
+import { CAP } from './load.js';
 import { cityGeoG, caster, uncast, groundMapG, useGround } from './fast.js';
 const OPS = ['quad', 'quadW', 'wall', 'flat', 'box', 'rbox', 'bbox', 'tube', 'lathe', 'latheAt', 'add'];
 class Rec { constructor() { this.o = []; } } for (const k of OPS) Rec.prototype[k] = function (...a) { this.o.push(k, a); return this; };
 const NUL = {}; for (const k of OPS) NUL[k] = () => NUL;
 const TS = 160;
 export function makeLive({ W, M, Q, scene, FAR, NOCAST, CM, cityM, setR }) {
-  const NW = !!W.paveAt, NEAR = !NW ? 950 : Q.fast ? 560 : 1500, DROP = !NW ? 1500 : Q.fast ? 900 : 2300; // شهر جدید: دورها فقط به شکل خط افق دیده می‌شوند
+  const NW = !!W.paveAt, NEAR = !NW ? 950 : Q.fast ? CAP.weak ? 400 : 560 : 1500, DROP = !NW ? 1500 : Q.fast ? CAP.weak ? 620 : 900 : 2300; // شهر جدید: دورها فقط به شکل خط افق دیده می‌شوند
   const tiles = new Map(), SK = []; let st = null, sky = null, mode = 0, frame = null, rec = null, job = null, cur = null, lx = 1e9, lz = 1e9, hot = 0;
   const L = { get main() { return !!st?.main; }, get sky() { return mode === 1 && Q.fast && NW; }, get geo() { return mode === 2; }, get on() { return mode; }, tiles, spins: [],
     frame(x, z, a, y, fn) { const was = frame; frame = { x, z, y, a, c: Math.cos(a), s: Math.sin(a), m: new T.Matrix4().makeTranslation(x, y, z).multiply(new T.Matrix4().makeRotationY(a)).multiply(new T.Matrix4().makeTranslation(-x, 0, -z)), g: new Map() }; if (mode === 2) rec.push(frame); fn(); frame = was; },
@@ -24,7 +25,7 @@ export function makeLive({ W, M, Q, scene, FAR, NOCAST, CM, cityM, setR }) {
     tick(cam, dt, night) {
       const p = cam.position; for (const s of L.spins) s.f(p, dt, night); if (!NW && Math.abs(p.x) < 200 && !job && !L.any) return; if (NW && (skT -= dt) < 0) { skT = .25; for (const s of SK) { let k = ''; for (const t of s.L) k += t.st === 2 ? 1 : 0; if (k === s.k) continue; s.k = k; const I = s.o.geometry.index; let n = 0; for (const t of s.L) if (t.st !== 2) { I.array.set(s.I.subarray(t.i0, t.i1), n); n += t.i1 - t.i0; } s.o.visible = n > 0; s.o.geometry.setDrawRange(0, n); I.clearUpdateRanges(); I.addUpdateRange(0, n); I.needsUpdate = true; } } useGround(p.x > 1570 ? 1 : p.x < -1090 ? 2 : 0);
       const jump = Math.hypot(p.x - lx, p.z - lz) > 160; lx = p.x; lz = p.z; if (jump) hot = 90; else if (hot) hot--;
-      let near = cur ? Math.hypot(cur.x - p.x, cur.z - p.z) : 1e9; if (!job) next(p); if (!job) return; near = Math.hypot(cur.x - p.x, cur.z - p.z); const t0 = performance.now(), slow = clamp(dt * 60, 1, 8), lim = hot && near < 420 ? Math.max(14, 6 * slow) : near < 260 ? Math.max(5, 2.6 * slow) : 1.1 * slow; /* فریم کند است؟ سهم ساخت هم به همان نسبت بیشتر می‌شود */ do { if (job.next().done) { job = null; next(p); if (!job) break; } } while (performance.now() - t0 < lim && !L.one); L.one = 0;
+      let near = cur ? Math.hypot(cur.x - p.x, cur.z - p.z) : 1e9; if (!job) next(p); if (!job) return; near = Math.hypot(cur.x - p.x, cur.z - p.z); const t0 = performance.now(), slow = clamp(dt * 60, 1, 8), lim = CAP.weak ? hot && near < 420 ? 14 : near < 200 ? 7 : 3 : hot && near < 420 ? Math.max(14, 6 * slow) : near < 260 ? Math.max(5, 2.6 * slow) : 1.1 * slow; /* فریم کند است؟ سهم ساخت هم به همان نسبت بیشتر می‌شود */ do { if (job.next().done) { job = null; next(p); if (!job) break; } } while (performance.now() - t0 < lim && !L.one); L.one = 0;
     },
     // پیش از ورود: هر چه دور بازیکن است کامل ساخته شود
     async fill(p, R = NW && Q.fast ? 300 : 420) { lx = p.x; lz = p.z; if (p.x > 1200) await ease(gm(1)); else if (p.x < -800) await ease(gm(2)); for (;;) { const t = pickT(p, R); if (!t) break; let n = 0; for (const _ of build(t)) if (++n % 40 === 0) await new Promise(y => setTimeout(y)); } },

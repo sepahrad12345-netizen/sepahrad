@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { Geo } from './geo.js';
 import { rng, lerp } from './util.js';
-import { posters } from './detail.js';
+import { posters } from './detail.js'; import { CAP } from './load.js';
 
 const AD = 2048, uvT = (X, Y, w, h) => [(X + 1.5) / AD, 1 - (Y + h - 1.5) / AD, (X + w - 1.5) / AD, 1 - (Y + 1.5) / AD];
 const uvS = i => uvT(i % 4 * 512, (i >> 2) * 96, 512, 96), uvV = i => uvT(i * 128, 1344, 128, 384), uvK = { mag: uvT(0, 1728, 512, 320), fri: uvT(512, 1728, 256, 320), flo: uvT(768, 1728, 384, 320), fru: uvT(1152, 1728, 384, 200), h: i => uvT(1536, 1728 + i * 80, 512, 80), atm: uvT(1152, 1928, 192, 120), w: uvT(1440, 1960, 24, 24) };
@@ -54,7 +54,7 @@ function draw(x) {
   x.fillStyle = '#fff'; x.fillRect(1430, 1950, 44, 44);
 }
 export function artMat(M) {
-  M.art ||= posters(); if (M.tab) return; const c = document.createElement('canvas'), hq = /NeginPC/.test(navigator.userAgent) || /[?&]ultra/.test(location.search) ? 2 : 1; c.width = c.height = AD * hq; const x = c.getContext('2d'); x.scale(hq, hq); x.fillStyle = '#6a6d70'; x.fillRect(0, 0, AD, AD);
+  M.art ||= posters(); if (M.tab) return; const c = document.createElement('canvas'), hq = /NeginPC/.test(navigator.userAgent) || /[?&]ultra/.test(location.search) ? 2 : CAP.weak ? .5 : 1; c.width = c.height = AD * hq; const x = c.getContext('2d'); x.scale(hq, hq); x.fillStyle = '#6a6d70'; x.fillRect(0, 0, AD, AD);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = hq > 1 ? 8 : 4; const go = () => { draw(x); t.needsUpdate = true; }, im = new Image(); im.onload = () => { draw.im = im; go(); }; im.src = new URL('../assets/launch.webp', import.meta.url).href; const f = document.fonts; f ? Promise.all([f.load('400 40px Lalezar', 'سA'), f.load('900 40px Vazirmatn', 'سA'), f.load('500 40px Vazirmatn', 'سA')]).then(go, go) : go();
   M.tab = new T.MeshStandardMaterial({ map: t, roughness: .45, vertexColors: true, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .12 });
 }

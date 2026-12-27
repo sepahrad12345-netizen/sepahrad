@@ -1,6 +1,6 @@
 // قفسه و یخچال از چند متر به بعد: طبقه و بدنه‌ی واقعی، و جنس‌ها با عکس دقیق مدل کامل (tools/bake_shelf.html)
 import * as T from 'three';
-import { Geo } from './geo.js';
+import { Geo } from './geo.js'; import { CAP } from './load.js';
 import { texture } from './props.js';
 const A = {"shelf.f":[6,6,462,276],"shelf.b":[468,6,924,276],"shelf2.f":[930,6,1386,276],"shelf2.b":[1392,6,1848,276],"shelf.s":[1854,6,1992,276],"shelf3.f":[6,282,462,552],"shelf3.b":[468,282,924,552],"partshelf.f":[930,282,1380,614],"partshelf.b":[1386,282,1836,614],"partshelf.s":[1842,282,1917,614],"medshelf.f":[6,620,456,983],"fridge.f":[462,620,792,968],"shoeshelf.f":[798,620,1098,920],"shelf3.s":[1104,620,1242,890],"shelf2.s":[1248,620,1386,890]};
 const solid = (g, ...b) => { const n = g.u.length; g.box(...b); for (let i = n; i < g.u.length; i += 2) { g.u[i] = 2024 / 2048; g.u[i + 1] = 1000 / 1024; } return g; };
@@ -16,4 +16,4 @@ const MADE = {
   medshelf: () => { const g = new Geo(), y = .753; solid(g, -1.5, 0, -.35, 1.5, y, .225, 0xe8e6de); solid(g, -1.5, y, -.35, 1.5, 2.33, 0, 0xe4e4df); solid(g, -1.5, 2.33, -.35, 1.5, 2.42, 0, 0x10603f); front(g, 'medshelf.f', 1.5, 0, y, .23, [0, y / 2.42]); return front(g, 'medshelf.f', 1.5, y, 2.42, .005, [y / 2.42, 1]); },
   partshelf: () => { const g = new Geo(); for (const y of [.14, .587, 1.047, 1.48, 1.94]) solid(g, -1.5, y - .03, -.2, 1.5, y, .2, 0xa6a9a8, 1, true); for (const x of [-1.38, 1.38]) side(g, 'partshelf.s', x, .25, 2.215); return back(front(g, 'partshelf.f', 1.5, 0, 2.215, .205), 'partshelf.b', 1.5, 2.215, -.205); },
 };
-export async function shelves(aniso) { const map = await texture('tex/shelves.webp', { aniso, flip: false, clamp: true }), mat = new T.MeshStandardMaterial({ map, vertexColors: true, roughness: .8, alphaTest: .4, side: T.DoubleSide }); return { mat, geo: Object.fromEntries(Object.entries(MADE).map(([n, f]) => [n, f().build()])) }; }
+export async function shelves(aniso) { const map = await texture('tex/shelves.webp', { aniso, flip: false, clamp: true, max: CAP.weak ? 1024 : 4096 }), mat = new T.MeshStandardMaterial({ map, vertexColors: true, roughness: .8, alphaTest: .4, side: T.DoubleSide }); return { mat, geo: Object.fromEntries(Object.entries(MADE).map(([n, f]) => [n, f().build()])) }; }

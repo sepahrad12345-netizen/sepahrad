@@ -1,6 +1,6 @@
 // موتور سبک گوشی: یک شیدر کوتاه برای همه چیز، بافت‌های آرایه‌ای فشرده، سایه‌ی ثابت با یک نمونه و بازتاب از یک مکعب کوچک
 import * as T from 'three';
-import { get } from './load.js';
+import { get, CAP } from './load.js';
 import { ease } from './util.js';
 const U = f => new URL('../' + f, import.meta.url).href;
 export const LAYER = Object.fromEntries('white wear g_road_macro f_brick f_bronze f_concrete f_cream f_glass f_plaster f_stone f_stucco g_asphalt g_floor g_grass g_inwall g_marble g_metal g_parquet g_paver g_roof g_tile g_walk g_wood g_yard w_brick w_conc w_tile w_walnut w_white g_palm g_dirt g_dry g_rock g_sand t_bark detail water_n'.split(' ').map((n, i) => [n, i]));
@@ -312,10 +312,10 @@ void main(){ vec3 a=texture(uA,vec3(vU+vec2(uT*.021,uT*.013),36.)).xyz*2.-1., b=
 const SR = 60, sc2 = new T.OrthographicCamera(-SR, SR, SR, -SR, 1, 300); let rt, rt2, job = null, mode = 0, part = 0, parts = 1; const dV = `#include <common>\n#include <skinning_pars_vertex>\nvarying vec2 vU; void main(){ vU=uv; vec3 transformed=position; mat4 mm=modelMatrix;\n#ifdef USE_INSTANCING\nmm=modelMatrix*instanceMatrix;\n#endif\ngl_Position=projectionMatrix*viewMatrix*mm*vec4(transformed,1.); }`;
 const dep = new T.ShaderMaterial({ side: T.DoubleSide, vertexShader: dV, fragmentShader: 'void main(){gl_FragColor=vec4(1.);}' }), depA = new Map(), depOf = m => { const t = m.alphaTest > 0 && m.map; if (!t) return dep; if (!depA.has(t)) depA.set(t, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { t: v(t) }, vertexShader: dV, fragmentShader: 'varying vec2 vU;uniform sampler2D t;void main(){if(texture2D(t,vU).a<.4)discard;gl_FragColor=vec4(1.);}' })); return depA.get(t); };
 const BI = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
-const mkRT = () => { const d = new T.DepthTexture(2048, 2048, T.UnsignedIntType); d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; return new T.WebGLRenderTarget(2048, 2048, { depthTexture: d, generateMipmaps: false }); };
+const SHN = () => CAP.weak ? 1024 : 2048, mkRT = () => { const d = new T.DepthTexture(SHN(), SHN(), T.UnsignedIntType); d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; return new T.WebGLRenderTarget(SHN(), SHN(), { depthTexture: d, generateMipmaps: false }); };
 // نقشه‌ی سایه‌ی تازه در شش فریم پشت صحنه کشیده و بعد یک‌باره جابه‌جا می‌شود. خروجی: هنوز کار مانده؟
 export function shadows(r, sc, x, y, z, dir) {
-  const g = SR * 2 / 2048 * 4; if (!job) { x = Math.round(x / g) * g; z = Math.round(z / g) * g; const o = shadows.at, all = !o || Math.hypot(o[0] - x, o[1] - z) > 34 || Math.abs(o[2] - y) > 12; job = { x, y, z, k: 0, n: all ? 1 : G.uQ.value ? 10 : 6 }; rt2 ||= mkRT(); }
+  const g = SR * 2 / SHN() * 4; if (!job) { x = Math.round(x / g) * g; z = Math.round(z / g) * g; const o = shadows.at, all = !o || Math.hypot(o[0] - x, o[1] - z) > 34 || Math.abs(o[2] - y) > 12; job = { x, y, z, k: 0, n: all ? 1 : G.uQ.value ? 10 : 6 }; rt2 ||= mkRT(); }
   const J = job; sc2.position.set(J.x, J.y, J.z).addScaledVector(dir, 150); sc2.lookAt(J.x, J.y, J.z); sc2.updateMatrixWorld(); sc2.updateProjectionMatrix();
   if (!J.k) for (const o of reg) pickShadow(o);
   const bg = r.getRenderTarget(), ac = r.autoClear, au = sc.matrixWorldAutoUpdate; mode = 1; part = J.k; parts = J.n; r.autoClear = J.k === 0; sc.matrixWorldAutoUpdate = J.k === 0; r.setRenderTarget(rt2); r.render(sc, sc2); r.setRenderTarget(bg); mode = 0; parts = 1; r.autoClear = ac; sc.matrixWorldAutoUpdate = au;

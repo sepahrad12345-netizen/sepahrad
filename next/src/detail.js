@@ -2,11 +2,11 @@
 // تصادفی‌اش از خودش است تا چیدمان قبلی شهر حتی یک ذره جابه‌جا نشود
 import * as T from 'three';
 import { Geo } from './geo.js';
-import { rng, lerp, hash2 } from './util.js';
+import { rng, lerp, hash2 } from './util.js'; import { CAP } from './load.js';
 const FL = [[0xd8344a, 0xf3f0ea], [0xf2c531, 0xd8642a], [0xb44bb0, 0xf3f0ea], [0xe8628a, 0xf2c531]], AD = 2048, F = '900 PXpx Vazirmatn, sans-serif';
 // یک تصویر برای همه‌ی پوسترها، بیلبوردها و نقاشی‌ها: بالا ۴×۲ بیلبورد، وسط ۴×۱ نقاشی، پایین ۸×۲ پوستر
 function atlas() {
-  const c = document.createElement('canvas'); c.width = AD; c.height = AD; const x = c.getContext('2d'), R = rng(5150); x.textBaseline = 'middle';
+  const c = document.createElement('canvas'); const k0 = CAP.weak ? .5 : 1; c.width = c.height = AD * k0; const x = c.getContext('2d'), R = rng(5150); x.scale(k0, k0); x.textBaseline = 'middle';
   const cell = (X, Y, w, h, f) => { x.save(); x.beginPath(); x.rect(X, Y, w, h); x.clip(); x.translate(X, Y); f(w, h); x.restore(); };
   const text = (t, X, Y, s, c, al = 'left', mw = 1e4) => { x.textAlign = al; x.fillStyle = c; let k = s; x.font = F.replace('PX', k); while (x.measureText(t).width > mw && k > 10) x.font = F.replace('PX', k *= .94); x.fillText(t, X, Y); };
   const grad = (w, h, a, b, v = 1) => { const g = x.createLinearGradient(0, 0, v ? 0 : w, v ? h : 0); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, w, h); };

@@ -38,6 +38,13 @@ export async function bitmap(url, max = 4096) {
 }
 if (!self.claude) try { MeshoptDecoder.useWorkers?.(1); } catch { /* روی همین رشته باز می‌شود */ }
 const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+// سقف اندازه‌ی عکس مدل‌ها روی گوشی. weak: کارت گرافیک ضعیف؛ هر عکس ۲۰۴۸ بیست‌ویک مگ از حافظه‌ی گوشی است و پر شدنش صفحه را سیاه می‌کند
+export const CAP = { phone: 0, weak: 0 };
+async function shrink(g, big) {
+  const S = new Map(); g.scene.traverse(o => { for (const m of o.isMesh ? [].concat(o.material) : []) for (const k in m) { const t = m[k]; if (t?.isTexture && t.source?.data?.width) { const face = /head|face|eye/i.test(m.name + t.name), col = k === 'map' || k === 'emissiveMap', lim = big ? CAP.weak ? 512 : 1024 : CAP.weak ? col ? face ? 1024 : 768 : 384 : col ? 1024 : 768; S.set(t.source, Math.max(S.get(t.source) || 0, lim)); } } });
+  for (const [s, lim] of S) { const i = s.data; if (Math.max(i.width, i.height) <= lim || typeof createImageBitmap !== 'function') continue; const k = lim / Math.max(i.width, i.height); try { s.data = await createImageBitmap(i, { resizeWidth: Math.round(i.width * k), resizeHeight: Math.round(i.height * k), resizeQuality: 'medium', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); s.needsUpdate = true; i.close?.(); } catch { /* همان اندازه */ } }
+  return g;
+}
 // فایل‌هایی که در نسخه‌ی تازه عوض شده‌اند
 const NEW = new Set('bf1 bf3 bf4 bm1 bm2 bm3 f01 f02 f03 f04 f05 f07 f08 f09 f11 f12 f13 f14 f15 f17 fp2 m02 m03 m04 m05 m06 m07 m08 m09 m10 md2 sf2 sm3'.split(' ')), fresh = u => u.replace(/models\/skins\/(\w+)\.glb$/, (m, k) => NEW.has(k) ? `n/skins/${k}.glb` : m);
-export const glb = async url => { url = fresh(url); const b = await get(url); return dec(() => L.parseAsync(b, url.slice(0, url.lastIndexOf('/') + 1)).catch(e => { throw new LoadError('parse', short(url), e.message); })); };
+export const glb = async url => { url = fresh(url); const b = await get(url); return dec(() => L.parseAsync(b, url.slice(0, url.lastIndexOf('/') + 1)).then(g => CAP.phone ? shrink(g, /\/n\//.test(url) && !/skins/.test(url)) : g).catch(e => { throw new LoadError('parse', short(url), e.message); })); };
