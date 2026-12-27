@@ -199,7 +199,7 @@ function backlight(o, m, F) {
 }
 
 // ───── سوار کردن همه‌چیز روی ماشین ─────
-const LV = [-7, 0, 8]; // پنوماتیک: خوابیده، معمولی، بلند
+const LV = [-8, 0, 11]; // پنوماتیک: خوابیده، معمولی، بلند
 export const heights = m => { const l = m?.a ? LV[m.v ?? 1] : 0; return [clamp((m?.f || 0) + l, -9, 18) / 100, clamp((m?.r || 0) + l, -9, 22) / 100]; };
 // جنس رنگ: ۰ متالیک کارخانه، ۱ مات، ۲ صدفی، ۳ آبنباتی، ۴ کروم رنگی
 export const FINISH = ['Metalik', 'Mat', 'Sadafi', 'Abnabati', 'Chrome Rangi'];
