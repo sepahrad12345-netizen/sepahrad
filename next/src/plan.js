@@ -71,7 +71,7 @@ export const PAD0 = {
   baz: [8, 116, 153, 354], port: [612, 478, 894, 753],
 };
 export const JOB0 = {
-  hall: ['cityhall'], police: ['police'], hosp: ['hospital'], sh1: ['shops', 'pizza', 'market', 'clothes'], sh2: ['shops', 'office', 'bank', 'cafe'], deal: ['dealer'], sh3: ['shops', 'bank', 'clothes', 'cafe', 'drug'], sh4: ['shops', 'market', 'drug'], sh5: ['shops', 'pizza', 'market', 'drug'], sh6: ['shops', 'market', 'barber', 'clothes'], sh7: ['shops', 'rest', 'gym'], sh8: ['shops', 'barber', 'gym', 'cafe', 'clothes'], sh9: ['shops', 'rest', 'pizza', 'market'], shA0: ['shops', 'cafe', 'market'], shB0: ['shops', 'market', 'gym', 'barber'],
+  hall: ['cityhall'], police: ['police'], hosp: ['hospital'], sh1: ['shops', 'pizza', 'market', 'clothes', 'my1', 'my2', 'my3'], sh2: ['shops', 'office', 'bank', 'cafe'], deal: ['dealer'], sh3: ['shops', 'bank', 'clothes', 'cafe', 'drug'], sh4: ['shops', 'market', 'drug'], sh5: ['shops', 'pizza', 'market', 'drug'], sh6: ['shops', 'market', 'barber', 'clothes'], sh7: ['shops', 'rest', 'gym'], sh8: ['shops', 'barber', 'gym', 'cafe', 'clothes'], sh9: ['shops', 'rest', 'pizza', 'market'], shA0: ['shops', 'cafe', 'market'], shB0: ['shops', 'market', 'gym', 'barber'],
   g1: ['gas'], g2: ['gas'], g3: ['gas'], g4: ['gas'], g5: ['gas'], wk1: ['workshop'], wk2: ['workshop'], trm: ['terminal'], fc1: ['factory'], fc2: ['factory'], dep: ['depot'], fire: ['fire'], news: ['news'], shah: ['shahin'], alv: ['alvand'],
   hA: ['home', '3,7'], hB: ['home', '3,3'], hC: ['home', '6,1'], hD: ['home', '4,1'], hE: ['home', '8,10'], hF: ['home', '8,5'], baz: ['bazaar'], port: ['port'], park: ['park'], stad: ['stad'],
 };
