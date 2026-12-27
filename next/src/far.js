@@ -4,7 +4,7 @@ import * as T from 'three';
 import { Geo } from './geo.js';
 import { rng, clamp, lerp, smooth, hash2 } from './util.js';
 import { village } from './village.js';
-import { airport } from './airport.js';
+import { airport } from './airport.js'; import { adorn, artMat } from './tehran.js';
 import { ROADS, PAD, U, urban, coast, side, edge, onPad, sandy } from './farmap.js';
 
 const TAU = Math.PI * 2;
@@ -63,7 +63,7 @@ export function farSteps(C) {
   for (const r of ROADS) { if (r.reg !== 1 || !(r.w || r.id === 'hil') || r.k === 'hwy' || r.id === 'sta' || r.id === 'shb') continue; const m = r.P.length; for (const s of [-1, 1]) for (let k = 2; k < m - 2;) {
     const p = r.P[k], n = side(r, k), D = kindAt(p[0], p[2], r.id), st = STY[D], hill = r.id === 'hil', w = hill ? R0.range(12, 17) : R0.range(...st.lot) * (D === 'down' ? .8 : .95), d = hill ? 12 : D === 'down' ? R0.range(20, 27) : Math.min(st.depth, 21), o = s * (r.hw + (r.w || 4) + 1.2 + d / 2), a = Math.atan2(-n[0] * s, -n[1] * s), k2 = Math.min(m - 1, k + Math.max(1, Math.round(w / 12))), q = r.P[k2], n2 = side(r, k2), x = q[0] + n2[0] * o, z = q[2] + n2[1] * o, b = Math.atan2(-n2[0] * s, -n2[1] * s);
     const ok = Math.hypot(x - 3230, z + 40) > 50 && fits(x, z, b, w, d, 1); if (!ok) { k += 1; continue; } k += Math.max(2, Math.round((w + (hill ? 16 : R0() < .16 ? 9 : 1.4)) / 6));
-    const seed = R0() * 1e9 | 0, dd = Math.hypot(x - 3230, z + 40), fl = D === 'down' ? Math.round(lerp(R0.range(9, 21), R0.range(5, 9), smooth(90, 250, dd))) : undefined; step(x, z, R => { const h = Math.min(...[[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].map(([u, v]) => { const X = u * w / 2, Z = v * d / 2; return terrain(x + X * ok.c + Z * ok.s, z - X * ok.s + Z * ok.c); })), y = h - .18; rf(x, z, b, y, () => { G('yard', x, z).box(x - w / 2 - .6, -1.2, z - d / 2 - 2.5, x + w / 2 + .6, CURB + .16, z + d / 2 + 1.4, 0xffffff, 5); bld(x - w / 2, z - d / 2, x + w / 2, z + d / 2, D, 's', fl ? { ...st, fl: [fl, fl] } : hill ? { ...st, fl: [1, 2], shop: 0 } : st); }); }, seed);
+    const seed = R0() * 1e9 | 0, dd = Math.hypot(x - 3230, z + 40), fl = D === 'down' ? Math.round(lerp(R0.range(9, 21), R0.range(5, 9), smooth(90, 250, dd))) : undefined; step(x, z, R => { const h = Math.min(...[[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].map(([u, v]) => { const X = u * w / 2, Z = v * d / 2; return terrain(x + X * ok.c + Z * ok.s, z - X * ok.s + Z * ok.c); })), y = h - .18; rf(x, z, b, y, () => { G('yard', x, z).box(x - w / 2 - .6, -1.2, z - d / 2 - 2.5, x + w / 2 + .6, CURB + .16, z + d / 2 + 1.4, 0xffffff, 5); bld(x - w / 2, z - d / 2, x + w / 2, z + d / 2, D, 's', fl ? { ...st, fl: [fl, fl] } : hill ? { ...st, fl: [1, 2], shop: 0 } : st); if (!hill) adorn(C, R, { x, z, w, d, fl: fl || 4, K: D === 'down' ? 'down' : 'mid', main: D === 'down' || seed % 3 === 0, back: 0, front: z + d / 2 }); }); }, seed);
   } }
   // دل بلوک‌ها: درخت و حیاط
   const deco = []; for (let x = 2790; x < 3720; x += 17) for (let z = -450; z < 330; z += 17) { const X = x + R0.range(-6, 6), Z = z + R0.range(-6, 6); if (edge(X, Z) < 7 || onPad(X, Z, 4) || !urban(X, Z) || Z > coast(X) - 14 || box.some(o => { const u = (X - o.x) * o.c - (Z - o.z) * o.s, v = (X - o.x) * o.s + (Z - o.z) * o.c; return Math.abs(u) < o.hx + 2.6 && Math.abs(v) < o.hz + 2.6; })) continue; deco.push([X, Z]); }
