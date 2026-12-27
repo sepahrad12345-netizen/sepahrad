@@ -53,7 +53,9 @@ export async function makeMaterials(q, an, progress) {
 }
 export const SK = { v: 2 };
 // تابلوی مغازه: وزیر، یک زمینه‌ی تخت و قاب باریک
+const PIC = {}; export const picture = u => new Promise(ok => { const i = new Image(); i.onload = () => { PIC[u] = i; ok(); }; i.onerror = () => ok(); i.src = u; }); // لوح و تابلوی آماده: متن تابلو همان نشانی عکس است
 export function signTexture(text, bg, fg, w = 512, h = 128, border) {
+  if (PIC[text]) { const i = PIC[text], c = cv(i.width, i.height); c.drawImage(i, 0, 0); return tx(c); }
   const k = SK.v, c = cv(w * k, h * k); c.scale(k, k); c.fillStyle = bg; c.fillRect(0, 0, w, h); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.18)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
   if (border) { c.strokeStyle = fg; c.globalAlpha = .55; c.lineWidth = Math.max(1, h / 60); c.strokeRect(h / 12, h / 12, w - h / 6, h - h / 6); c.globalAlpha = 1; }
   c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = /[ء-ی]/.test(text) ? 'rtl' : 'ltr'; let fs = h * .6; const f = () => c.font = `900 ${fs}px Vazirmatn`; f(); while (c.measureText(text).width > w * .86) { fs *= .95; f(); } c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = h / 24; c.shadowOffsetY = h / 50; c.fillText(text, w / 2, h * .52); return tx(c);

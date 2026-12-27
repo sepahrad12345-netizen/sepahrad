@@ -9,7 +9,7 @@ import { hook } from './hair.js';
 import { rng, clamp, lerp, smooth, fbm, noise2, hash2, dist, pause, air, ease } from './util.js';
 import { Geo } from './geo.js';
 import { caster, cityGeoG, cityMat, pick, flip, UP, G as FU } from './fast.js';
-import { signTexture } from './tex.js';
+import { picture, signTexture } from './tex.js';
 import { defineInterior, makePlaces } from './places.js';
 import { makeHomes } from './homes.js';
 import * as FM from './farmap.js'; import { azadi, milad } from './landmarks.js';
@@ -32,7 +32,7 @@ const TRAILS = [
 import { HOLE, hole } from './hole.js'; export { HOLE };
 export async function createWorld(scene, M, Q, progress) {
   const aw = async () => { const a = air(); if (a) await a; }; // نفس کشیدن بین محاسبه‌ها تا صفحه‌ی ورود یخ نزند
-  const W = { job: {}, fields: [], mats: M, colliders: new Map(), chunks: [], props: [], pois: {}, parked: [], zones: [], lampPos: [], night: 0, update, ground, onRoad, solidAt, ray, push, nearColliders, boxCol: (...a) => boxCol(...a), drawMap, route, nodes: [], build };
+  await picture('./assets/n/shahname.webp'); const W = { job: {}, fields: [], mats: M, colliders: new Map(), chunks: [], props: [], pois: {}, parked: [], zones: [], lampPos: [], night: 0, update, ground, onRoad, solidAt, ray, push, nearColliders, boxCol: (...a) => boxCol(...a), drawMap, route, nodes: [], build };
   let R = rng(1404), STY, mute = 0, dry = null, FL = null; // FL: منطقه‌های دور
   // mute: چیزی کاشته نمی‌شود؛ dry: فقط ترتیب عددهای تصادفی جلو می‌رود تا بقیه‌ی شهر عوض نشود
 
