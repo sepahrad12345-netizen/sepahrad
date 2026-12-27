@@ -1,0 +1,25 @@
+// آینه‌ی قدی لباس‌فروشی: بازتاب واقعی. فقط وقتی داخل همان مغازه و روبه‌روی آینه‌ای کشیده می‌شود، پس بقیه‌ی بازی سنگین نمی‌شود
+import * as T from 'three';
+export const MW = 1.6, MH = 2.05, spotOf = h => [h[2] - .378, .42, h[1] + 12]; // وسط شیشه: دیوار راست مغازه، رو به داخل
+export function makeMirror(X) {
+  const { P, W, sc, cam, r, slim } = X, rt = new T.WebGLRenderTarget(slim ? 384 : 900, slim ? 492 : 1152, { type: slim ? T.UnsignedByteType : T.HalfFloatType, samples: slim ? 0 : 4, colorSpace: slim ? T.SRGBColorSpace : T.NoColorSpace }), M = new T.Matrix4(), K = new T.Matrix4(), v = new T.PerspectiveCamera(), N = new T.Vector3(-1, 0, 0), C = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), pl = new T.Plane(), q4 = new T.Vector4(), e4 = new T.Vector4(); let H = null, tick = 0, m = null, on = false;
+  function build() {
+    const mt = new T.ShaderMaterial({ uniforms: { t: { value: rt.texture }, M: { value: M } }, vertexShader: 'uniform mat4 M; varying vec4 vP; varying vec2 vQ; void main(){ vQ=uv; vP=M*modelMatrix*vec4(position,1.); gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }',
+      fragmentShader: `uniform sampler2D t; varying vec4 vP; varying vec2 vQ; void main(){ vec3 c=texture2DProj(t,vP).rgb; vec2 e=min(vQ,1.-vQ)*vec2(1.6,2.05); float k=smoothstep(.0,.018,min(e.x,e.y)); c=c*vec3(.93,.96,.955)*mix(1.25,1.,k)+vec3(.012); gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n${slim ? 'gl_FragColor.rgb=max(mix(vec3(dot(gl_FragColor.rgb,vec3(.21,.72,.07))),gl_FragColor.rgb,1.1),0.); gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*gl_FragColor.rgb*(3.-2.*gl_FragColor.rgb),.3);' : ''}}` });
+    m = new T.Mesh(new T.PlaneGeometry(MW, MH), mt); m.rotation.y = -Math.PI / 2; m.visible = false; sc.add(m);
+  }
+  const hall = () => W.halls?.find(h => /^Pooshak/.test(h[4] || '') && P.x > h[0] && P.x < h[2] && P.z > h[1] && P.z < h[3]) || null;
+  function draw() { // قبل از کشیدن صحنه‌ی اصلی
+    H = P.car ? null : hall(); if (!H || H[3] - H[1] < 13.5) { if (m) m.visible = false; on = false; return; } if (!m) build(); const [x, y, z] = spotOf(H); C.set(x, W.ground(P.x, P.z) + y - .42 + .12 + MH / 2, z); m.position.copy(C); m.visible = true;
+    cam.updateMatrixWorld(); a.setFromMatrixPosition(cam.matrixWorld); const d = C.x - a.x; b.copy(C).sub(a); cam.getWorldDirection(pl.normal); const vis = d > .05 && Math.hypot(b.x, b.z) < 11 && pl.normal.dot(b.normalize()) > .1; if (!vis) { on = false; return; } if (on && slim && ++tick % 2) return; on = true;
+    // دوربین قرینه نسبت به صفحه‌ی آینه
+    v.position.set(2 * C.x - a.x, a.y, a.z); const f = pl.normal.clone().set(0, 0, -1).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion())), u = new T.Vector3(0, 1, 0).applyQuaternion(cam.getWorldQuaternion(new T.Quaternion())); f.x *= -1; u.x *= -1; v.up.copy(u); v.lookAt(f.add(v.position)); v.near = cam.near; v.far = 40; v.fov = cam.fov; v.aspect = cam.aspect; v.projectionMatrix.copy(cam.projectionMatrix); v.updateMatrixWorld(); v.matrixWorldInverse.copy(v.matrixWorld).invert();
+    // فقط همان تکه‌ای از دید که آینه پوشانده کشیده می‌شود؛ با همین اندازه‌ی کوچک هم تیز می‌ماند
+    { let x0 = 1, x1 = -1, y0 = 1, y1 = -1, bad = 0; for (const s of [-1, 1]) for (const t of [-1, 1]) { a.set(C.x, C.y + t * MH / 2, C.z + s * MW / 2).applyMatrix4(v.matrixWorldInverse); if (a.z > -.06) { bad = 1; continue; } a.applyMatrix4(v.projectionMatrix); x0 = Math.min(x0, a.x); x1 = Math.max(x1, a.x); y0 = Math.min(y0, a.y); y1 = Math.max(y1, a.y); } if (bad) x0 = y0 = -1, x1 = y1 = 1; x0 = Math.max(-1, x0); y0 = Math.max(-1, y0); x1 = Math.min(1, x1); y1 = Math.min(1, y1); if (x1 - x0 < .004 || y1 - y0 < .004) { on = false; return; } const sx = 2 / (x1 - x0), sy = 2 / (y1 - y0); v.projectionMatrix.premultiply(K.set(sx, 0, 0, -(x0 + x1) / 2 * sx, 0, sy, 0, -(y0 + y1) / 2 * sy, 0, 0, 1, 0, 0, 0, 0, 1)); }
+    M.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
+    // صفحه‌ی نزدیک کج: هر چه پشت آینه است دیده نشود
+    pl.setFromNormalAndCoplanarPoint(N, C).applyMatrix4(v.matrixWorldInverse); q4.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant); const p = v.projectionMatrix, e = p.elements; e4.set((Math.sign(q4.x) + e[8]) / e[0], (Math.sign(q4.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); q4.multiplyScalar(2 / q4.dot(e4)); e[2] = q4.x; e[6] = q4.y; e[10] = q4.z + 1; e[14] = q4.w; v.projectionMatrixInverse.copy(p).invert();
+    const was = r.getRenderTarget(), sh = r.shadowMap.autoUpdate, ac = r.autoClear; m.visible = false; r.shadowMap.autoUpdate = false; r.autoClear = true; X.before?.(); r.setRenderTarget(rt); r.render(sc, v); r.setRenderTarget(was); X.after?.(); r.shadowMap.autoUpdate = sh; r.autoClear = ac; m.visible = true;
+  }
+  return { draw, at: () => { if (!H) return null; const [x, , z] = spotOf(H); return Math.hypot(P.x - x, P.z - z) < 3.6 ? [x, z] : null; }, near: () => { if (!H) return false; const [x, , z] = spotOf(H); return Math.abs(P.z - z) < 1.1 && x - P.x < 2.6 && x - P.x > 0; }, get on() { return on; }, get mesh() { return m; } };
+}
