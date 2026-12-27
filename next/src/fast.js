@@ -42,7 +42,7 @@ export async function sharpen() { for (const f of ['hi_city', 'hi_rest']) await 
 const v = x => ({ value: x });
 export const G = { uL: v(new T.Vector3(0, 1, 0)), uSun: v(new T.Color()), uAmb: v(Array.from({ length: 9 }, () => new T.Vector3())), uHs: v(new T.Color()), uHg: v(new T.Color()), uLp: v(new T.Vector4()), uLc: v(new T.Color()), uBp: v(new T.Vector4()), uBd: v(new T.Vector3(0, 0, 1)), uBh: v(new Float32Array(9)), uFog: v(new T.Color()), uFd: v(0), uN: v(0), uWet: v(0), uSnow: v(0), uT: v(0), uQ: v(0), uSh: v(null), uSM: v(new T.Matrix4()), uEnv: v(null), uA: v(TX.city), uGm: v(null), uGo: v(new T.Vector4(0, 0, 0, 0)), uHp: v(new T.Vector4(0, 0, 0, 1)), uHa: v(1.8) };
 // نقشه‌ی نور از بالا: قرمز = نزدیکی دیوار (سایه‌ی کنج)، سبز = نور چراغ‌های خیابان؛ یک بار ساخته می‌شود و هر پیکسل فقط یک بار می‌خواندش
-export async function groundMap(W) { await ease(groundMapG(W, 0, [-1290, -1040, 1743.6, 764.8], 1.2)); useGround(0); }
+export async function groundMap(W) { await ease(W.paveAt ? groundMapG(W, 0, [-1000, -1330, 1410, 770], 1.4) : groundMapG(W, 0, [-1290, -1040, 1743.6, 764.8], 1.2)); useGround(0); }
 const GMS = []; let gmAt = -1; export const useGround = k => { if (gmAt === k || !GMS[k]) return; gmAt = k; const [t, o] = GMS[k]; G.uGm.value = t; G.uGo.value.set(...o); };
 export function* groundMapG(W, K, [x0, z0, X1, Z1], S) {
   const w = Math.round((X1 - x0) / S) & ~3, h = Math.round((Z1 - z0) / S) & ~3, d = new Uint8Array(w * h * 2), seen = new Set(), R = 3.4;
@@ -145,7 +145,7 @@ export const terrainMat = () => base({ polygonOffset: true, polygonOffsetFactor:
 attribute vec4 wt; varying vec4 vQ; varying vec2 vU;\n${VP}\nvoid main(){ vQ=wt; vU=uv; put(modelMatrix*vec4(position,1.),normal); }`, `uniform sampler2DArray uA; uniform float uSnow; varying vec4 vQ; varying vec2 vU;
 ${FP}
 mediump vec3 two(float l, vec2 u){ return texture(uA,vec3(u,l)).rgb*.55+texture(uA,vec3(u*.173+.37,l)).rgb*.45; }
-void main(){ mediump float m=texture(uA,vec3(vU*.021,35.)).r, k=texture(uA,vec3(vU*.13,35.)).r; mediump vec3 q=two(31.,vU*.9)*mix(vec3(1.05,1.,.84),vec3(.72,.86,.62),smoothstep(.45,.7,m)); mediump float w=smoothstep(.3,.7,vQ.x+(k-.6)*.5);
+void main(){ mediump float m=texture(uA,vec3(vU*.021,35.)).r, k=texture(uA,vec3(vU*.13,35.)).r; mediump vec3 q=two(31.,vU*.9); q=mix(vec3(dot(q,vec3(.3,.59,.11))),q,.62)*mix(vec3(1.02,1.,.93),vec3(.76,.86,.68),smoothstep(.45,.7,m)); mediump float w=smoothstep(.3,.7,vQ.x+(k-.6)*.5);
 if(w>.01) q=mix(q,two(32.,vU*.32)*1.05,w); if(vQ.x<-.01) q=mix(q,two(13.,vU*2.2)*vec3(.9,.84,.8),-vQ.x); if(vQ.y>.01) q=mix(q,two(33.,vU*1.6),vQ.y); if(vQ.z>.01) q=mix(q,two(30.,vU*1.2),vQ.z); if(vQ.w>.01) q=mix(q,vec3(.86,.9,.95)*(.8+k*.3),smoothstep(.35,.65,vQ.w+(k-.6)*.6)); q*=.62+m*.6;
 mediump vec3 n=normalize(vN); { mediump vec3 c=q; ${SN.replaceAll('SNK', '1.02')} q=c; } done(q*(vAm+uSun*(max(dot(n,uL),0.)*shade())+lamps(n)),1.); }`);
 

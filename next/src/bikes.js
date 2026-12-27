@@ -98,7 +98,7 @@ export function animate(car, dt) {
 const G = 9.8;
 export function step(o, dt, W, I) {
   const m = boost(o), { brake = 0, turn = 0, hand = 0, sk = 0, dead = 0, wh = 0 } = I, gas = brake > .1 && o.vf > .5 ? 0 : I.gas || 0; let s = Math.sin(o.h), c = Math.cos(o.h), vf = o.vx * s + o.vz * c, vl = o.vx * c - o.vz * s; const v0 = vf; o.own ||= 1;
-  const road = W.onRoad(o.x, o.z) || W.ground(o.x, o.z) < .3 && !W.onDirt?.(o.x, o.z), mu = (road ? 1.08 : m.off * .92) * (1 + .06 * sk), v = Math.abs(vf);
+  const road = W.onRoad(o.x, o.z, o.y) || W.ground(o.x, o.z, o.y) < .3 && !W.onDirt?.(o.x, o.z), mu = (road ? 1.08 : m.off * .92) * (1 + .06 * sk), v = Math.abs(vf);
   // گاز و دنده
   o.th = damp(o.th || 0, dead ? 0 : gas, gas > (o.th || 0) ? 6.5 : 14, dt); o.gr1 ??= 0; o.shT = Math.max(0, (o.shT || 0) - dt); const g = m.g, top = g[o.gr1]; if (!m.cvt && !o.shT) { if (v > top * .955 && o.gr1 < g.length - 1 && gas) { o.gr1++; o.shT = .15; o.shift = 1; } else if (o.gr1 > 0 && v < g[o.gr1 - 1] * (gas ? .58 : .7)) { o.gr1--; o.shT = gas ? .1 : .06; o.shift = -1; } }
   const r = clamp(v / g[o.gr1], 0, 1.04), tq = r > 1.02 ? 0 : .6 + .4 * Math.sin(Math.PI * clamp(r * .82 + .06, 0, 1)), kd = m.a * .36 / (m.top * m.top), gearF = m.cvt ? 1 - .62 * r : Math.pow(g[0] / g[o.gr1], .74);

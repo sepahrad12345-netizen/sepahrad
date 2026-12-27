@@ -1,6 +1,9 @@
 // نقشه‌ی بیرون شهر قدیم: جاده‌ها، پستی‌وبلندی و زمین‌های صاف. اینجا فقط عدد و شکل است؛ ساختن در far.js
 import * as T from 'three';
 import { smooth, clamp, fbm, lerp } from './util.js';
+import { R0, PAD0, FW, RAMP } from './plan.js';
+// شهر جدید؛ تا وقتی کامل شود با نشانی city=2 باز می‌شود
+export const NEW = typeof location !== 'undefined' && /[?&]city=2/.test(location.search), U0 = -.04; // تراز شهر جدید: پیاده‌رو دقیقاً هم‌سطح کف مغازه‌ها
 
 export const U = .13; // تراز زمین شهر دوم و همه‌ی زمین‌های ساخته‌شده
 // w: پیاده‌رو، k: hwy بزرگراه، av بلوار، st خیابان، pi پیست، ru باند، di خاکی، de جاده‌ی کویر
@@ -46,7 +49,7 @@ const R = [
   ['min', 'di', 4.5, 0, [[-1310, -330], [-1440, -290], [-1570, -230], [-1700, -120], [-1850, -10], [-1990, 76]]],
 ];
 const NAV = { ru: 0 };
-export const ROADS = R.map(([id, k, hw, w, pts, closed]) => ({ id, k, hw, w, pts, closed: !!closed, nav: NAV[k] ?? 1, reg: pts[0][0] > 0 ? 1 : 2 }));
+export const ROADS = [...(NEW ? R0.map(([id, k, hw, w, pts, closed]) => ({ id: '0' + id, k, hw, w, pts, closed: !!closed, nav: 1, reg: 0 })) : []), ...R.map(([id, k, hw, w, pts, closed]) => ({ id, k, hw, w, pts, closed: !!closed, nav: NAV[k] ?? 1, reg: pts[0][0] > 0 ? 1 : 2 }))];
 
 // زمین‌های صاف: [x0، z0، x1، z1، شیب کناره]
 export const PAD = {
@@ -54,17 +57,24 @@ export const PAD = {
   gasH: [1560, 370, 1614, 416], sta: [2536, -262, 2730, -94], shb: [3748, 40, 3946, 236], dri: [2010, -30, 2140, 60], apr: [2290, -676, 2640, -574], tyard: [2540, -548, 2660, -500],
   gasW: [-1626, 196, -1572, 242], vilW: [-1916, 186, -1812, 220], shW: [-2084, 184, -2022, 221.5], ruin: [-2660, 262, -2590, 338],
 };
+if (NEW) Object.assign(PAD, PAD0);
 const FLAT = [...Object.values(PAD).map(p => [...p, 60]), [1975, -440, 2470, 10, 120], [1970, -765, 3085, -535, 120], [-2170, 60, -1930, 380, 130], [2800, 40, 3660, 300, 60]];
 const CX = 3240, CZ = -60, blob = (x, z) => { const a = Math.atan2(z - CZ, x - CX), r = 510 + 40 * Math.sin(2 * a + .4) + 26 * Math.sin(3 * a + 1.2); return Math.hypot(x - CX, z - CZ) - r; };
 export const urban = (x, z) => x > 2700 && x < 3860 && z > -580 && blob(x, z) < 6;
 // خط ساحل: جلوی شهر دوم خلیج است
 export const coast = x => x < 2250 ? 757 : 757 - 352 * smooth(2250, 2760, x) + 16 * Math.sin((x - 2760) * .013) * smooth(2700, 2900, x) + 260 * smooth(3560, 4100, x);
 // چمن زمین: داخل شهر دوم کامل، بیرون آرام محو می‌شود
-export const green = (x, z) => { if (x < 1900) return 0; const d = Math.min(Math.max(0, blob(x, z)), rect(x, z, [1985, -430, 2460, 0]), rect(x, z, [1990, -750, 3070, -545]), rect(x, z, [2540, -260, 2730, -96])); return Math.max(1 - smooth(6, 60, d), .55 * smooth(.42, .62, fbm(x * .006 + 2, z * .006, 3)) * smooth(1900, 2200, x)) * (1 - smooth(coast(x) - 60, coast(x) - 24, z)); };
+export const green = (x, z) => { if (inNew(x, z)) return (z > 640 ? .2 : x < -430 && z > 84 || x > 910 && z > 200 ? .18 : .85) * smooth(.3, .5, fbm(x * .02 + 4, z * .02, 2)) * (1 - smooth(690, 735, z)); if (x < 1900) return 0; const d = Math.min(Math.max(0, blob(x, z)), rect(x, z, [1985, -430, 2460, 0]), rect(x, z, [1990, -750, 3070, -545]), rect(x, z, [2540, -260, 2730, -96])); return Math.max(1 - smooth(6, 60, d), .55 * smooth(.42, .62, fbm(x * .006 + 2, z * .006, 3)) * smooth(1900, 2200, x)) * (1 - smooth(coast(x) - 60, coast(x) - 24, z)); };
 export const sandy = (x, z) => smooth(-1500, -1820, x) * (1 - smooth(-520, -900, z));
 const rect = (x, z, p) => Math.hypot(Math.max(p[0] - x, 0, x - p[2]), Math.max(p[1] - z, 0, z - p[3]));
 // بلندی خام؛ h: بلندی قبلی همان نقطه
 export const padD = (x, z) => Math.min(...Object.values(PAD).map(p => rect(x, z, p)));
+// شهر جدید: تخت، و از شمال آرام به تپه‌های بالاشهر می‌رسد
+export const inNew = (x, z) => NEW && x > -940 && x < 1420 && z > -1320 && z < 757;
+export function raw0(x, z, h) { // تا z=-500 تخت؛ بالاشهر با شیب ملایم تا میدان تجریش، بعد کوه
+  if (z > 757) return h; const n = Math.max(0, -500 - z), e = smooth(-1060, -930, x) * (1 - smooth(1410, 1520, x)), f = fbm(x * .006 + 3, z * .006 + 8, 3) - .5, k = smooth(0, 470, n), mid = smooth(-760, -420, x) * (1 - smooth(560, 900, x));
+  const H = U0 + 27 * k * (.35 + .65 * mid) + f * 14 * smooth(20, 200, n) + Math.max(0, h + .06) * lerp(1, .62, mid) * smooth(400, 700, n) - smooth(735, 757, z) * .02; return lerp(h, Math.max(U0, H), e);
+}
 export function farRaw(x, z, h) {
   if (x > 1850) {
     const c = coast(x), s = z - c; if (s > 0) return -.06 - s * .024 - Math.max(0, s - 62) * .07; const t = smooth(1850, 2150, x), n = Math.max(0, -712 - z), r = 1 - Math.abs(fbm(x * .0021 + 40, z * .0021, 4) * 2 - 1), f = fbm(x * .0042 + 9, z * .0042 + 4, 5), D = Math.max(0, Math.min(blob(x, z), 1e3)), far = smooth(150, 1000, D), land = 1 - smooth(c - 210, c - 10, z);
@@ -83,9 +93,16 @@ export function spline(road, raw) {
   return Object.assign(road, { P, L, n: m });
 }
 // نیم‌رخ راه: بزرگراه، راه‌های روستا و خیابان‌های شهر دوم کاملاً هم‌ترازند؛ راه‌های کوهستانی شیب محدود و نرم دارند. سر جاده با آسفالت شهر قدیم یکی است
-const GRADE = { hil: .075, min: .075 };
+const GRADE = { hil: .075, min: .075 }, done = [];
+function level0(r) { // جای تقاطع‌ها و بخش تخت ثابت است؛ بینشان راه نرم بالا می‌رود
+  const P = r.P, m = P.length, A = new Array(m).fill(null); if (r.closed) { const h = P.every(p => p[2] > -505) ? U0 : P.reduce((q, p) => q + p[1], 0) / m; for (const p of P) p[1] = h; done.push(r); return r; }
+  for (let i = 0; i < m; i++) { if (P[i][2] > -505) { A[i] = U0; continue; } let d = 1e9; for (const o of done) for (const q of o.P) { const x = q[0] - P[i][0], z = q[2] - P[i][2]; if (x > 14 || x < -14 || z > 14 || z < -14) continue; const e = Math.hypot(x, z); if (e < o.hw * .8 + 2 && e < d) { d = e; A[i] = q[1]; } } }
+  const L = 6; let k = -1; for (let i = 0; i <= m; i++) { if (i < m && A[i] === null) continue; const a = k, b = i; if (b < m) P[b][1] = A[b]; if (a >= 0 && b < m) { const n = b - a, h0 = A[a], h1 = A[b]; for (let j = a + 1; j < b; j++) { const t = (j - a) / n, u = n > 9 ? lerp(t, t * t * (3 - 2 * t), .45) : t; P[j][1] = lerp(h0, h1, u) + clamp(P[j][1] - lerp(h0, h1, u), -3, 3) * Math.sin(Math.PI * t) ** 2 * clamp(n / 30, 0, 1); } } else if (a >= 0) for (let j = a + 1; j < m; j++) P[j][1] = clamp(P[j][1], P[j - 1][1] - .1 * L, P[j - 1][1] + .1 * L); else if (b < m) for (let j = b - 1; j >= 0; j--) P[j][1] = clamp(P[j][1], P[j + 1][1] - .1 * L, P[j + 1][1] + .1 * L); k = i; }
+  for (let q = 0; q < 10; q++) for (let i = 1; i < m - 1; i++) if (A[i] === null) P[i][1] = (P[i - 1][1] + P[i][1] * 2 + P[i + 1][1]) / 4; done.push(r); return r;
+}
 export function level(r) {
-  const P = r.P, m = P.length; if (r.reg === 1 && r.id !== 'hil' || r.reg === 2 && r.id !== 'min') { const e = r.id === 'hwE' ? 1390 : r.id === 'hwW' ? -900 : null; for (const p of P) p[1] = e === null ? U : lerp(-.088, U, smooth(4, 90, Math.abs(p[0] - e))); return r; }
+  if (r.reg === 0) return level0(r);
+  const P = r.P, m = P.length; if (r.reg === 1 && r.id !== 'hil' || r.reg === 2 && r.id !== 'min') { const e = r.id === 'hwE' ? 1390 : r.id === 'hwW' ? -900 : null; for (const p of P) p[1] = e === null ? U : lerp(NEW ? U0 : -.088, U, smooth(4, 90, Math.abs(p[0] - e))); return r; }
   const g = GRADE[r.id] || .04, L = 6, a = r.id === 'min' ? P[0][1] : U; P[0][1] = a; if (r.id === 'min') P[m - 1][1] = U;
   for (let q = 0; q < 900; q++) { let mv = 0; for (let i = 0; i < m - 1; i++) { const d = P[i + 1][1] - P[i][1], x = Math.abs(d) - g * L; if (x > 1e-4) { mv = 1; const s = Math.sign(d) * x / 2; if (i) P[i][1] += s; if (i + 1 < m - 1) P[i + 1][1] -= s; if (!i) P[1][1] -= s; if (i + 1 === m - 1) P[i][1] += s; } } if (!mv) break; }
   for (let q = 0; q < 24; q++) for (let i = 1; i < m - 1; i++) P[i][1] = (P[i - 1][1] + P[i][1] * 2 + P[i + 1][1]) / 4; return r;
@@ -97,7 +114,28 @@ const HC = 32, hash = new Map(); export function index() {
   for (const r of ROADS) { const m = r.P.length; for (let k = 0; k < (r.closed ? m : m - 1); k++) { const a = r.P[k], b = r.P[(k + 1) % m], g = r.hw + 14, s = { r, ax: a[0], az: a[2], dx: b[0] - a[0], dz: b[2] - a[2] }; s.l = s.dx * s.dx + s.dz * s.dz; for (let i = Math.floor((Math.min(a[0], b[0]) - g) / HC); i <= Math.floor((Math.max(a[0], b[0]) + g) / HC); i++) for (let j = Math.floor((Math.min(a[2], b[2]) - g) / HC); j <= Math.floor((Math.max(a[2], b[2]) + g) / HC); j++) { const q = i * 4096 + j; (hash.get(q) || hash.set(q, []).get(q)).push(s); } } }
 }
 export function edge(x, z, no) { const L = hash.get(Math.floor(x / HC) * 4096 + Math.floor(z / HC)); let e = 14; if (L) for (const s of L) { if (s.r === no) continue; const t = clamp(((x - s.ax) * s.dx + (z - s.az) * s.dz) / s.l, 0, 1), d = Math.hypot(x - s.ax - s.dx * t, z - s.az - s.dz * t) - s.r.hw; if (d < e) e = d; } return e; }
+// فاصله تا لبه‌ی بیرونی پیاده‌روی نزدیک‌ترین خیابان؛ منفی یعنی داخل آن
+export function walkD(x, z, no) { const L = hash.get(Math.floor(x / HC) * 4096 + Math.floor(z / HC)); let e = 9; if (L) for (const s of L) { if (s.r === no) continue; const t = clamp(((x - s.ax) * s.dx + (z - s.az) * s.dz) / s.l, 0, 1), d = Math.hypot(x - s.ax - s.dx * t, z - s.az - s.dz * t) - s.r.hw - s.r.w; if (d < e) e = d; } return e; }
 // 2 آسفالت، 1 پیاده‌رو، 0 زمین
 export function kind(x, z) { const L = hash.get(Math.floor(x / HC) * 4096 + Math.floor(z / HC)); let o = 0; if (L) for (const s of L) { const t = clamp(((x - s.ax) * s.dx + (z - s.az) * s.dz) / s.l, 0, 1), d = Math.hypot(x - s.ax - s.dx * t, z - s.az - s.dz * t) - s.r.hw; if (d < 0) return 2; if (d < s.r.w) o = 1; } return o; }
 const PL = Object.values(PAD).filter(p => p !== PAD.apr && p !== PAD.dri && p !== PAD.ruin); export const onPad = (x, z, g = 0) => { for (const p of PL) if (x > p[0] - g && x < p[2] + g && z > p[1] - g && z < p[3] + g) return true; return false; };
+// ───── پل بزرگراه و رمپ‌ها: ارتفاع جدا از زمین ─────
+export const DECK = []; const DH = new Map(); // هر نوار: { P: [[x, y, z, nx, nz]…], hw, k }
+function strip(P, hw, k) {
+  const D = { P, hw, k }; for (let i = 0; i < P.length; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], x = b[2] - a[2], z = a[0] - b[0], l = Math.hypot(x, z) || 1; P[i][3] = x / l; P[i][4] = z / l; }
+  for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], g = hw + 24, s = { D, i, ax: a[0], az: a[2], dx: b[0] - a[0], dz: b[2] - a[2], y0: a[1], y1: b[1] }; s.l = s.dx * s.dx + s.dz * s.dz; for (let u = Math.floor((Math.min(a[0], b[0]) - g) / HC); u <= Math.floor((Math.max(a[0], b[0]) + g) / HC); u++) for (let v = Math.floor((Math.min(a[2], b[2]) - g) / HC); v <= Math.floor((Math.max(a[2], b[2]) + g) / HC); v++) { const q = u * 4096 + v; (DH.get(q) || DH.set(q, []).get(q)).push(s); } } DECK.push(D); return D;
+}
+export function decks() {
+  if (!NEW || DECK.length) return; const c = new T.CatmullRomCurve3(FW.pts.map(p => new T.Vector3(p[0], 0, p[1])), false, 'centripetal'); c.arcLengthDivisions = 1800; const L = c.getLength(), n = Math.round(L / 6), Q = c.getSpacedPoints(n), P = Q.map((p, i) => { const s = i * L / n, e = Math.min(s, L - s); return [p.x, U0 + .09 + (FW.h - .1) * smooth(24, FW.rise, e), p.z, 0, 0]; }); const D = strip(P, FW.hw, 'fw');
+  // رمپ‌های هر خیابانی که از زیر پل رد می‌شود
+  for (const id of RAMP) { const r = ROADS.find(r => r.id === '0' + id); if (!r) continue; let bi = 0, bd = 1e9; P.forEach((p, i) => r.P.forEach(q => { const d = Math.hypot(p[0] - q[0], p[2] - q[2]); if (d < bd) { bd = d; bi = i; } })); if (bd > 12 || bi < 40 || bi > P.length - 40) continue;
+    for (const dir of [-1, 1]) for (const s of [-1, 1]) { const N = 27, R = []; for (let k = 0; k <= N; k++) { const i = bi + dir * (N + 1 - k), p = P[i], u = k / N, o = s * (FW.hw + 4.1 + 13 * smooth(.45, 1, u)); R.push([p[0] + p[3] * o, lerp(p[1], U0 + .1, smooth(.12, .97, u)), p[2] + p[4] * o, 0, 0]); } strip(R, 3.6, 'rp'); } }
+}
+// بلندی پل زیر پای کسی که خودش آن بالاست؛ y: بلندی فعلی او
+export function deckAt(x, z, y) { const L = NEW && DH.get(Math.floor(x / HC) * 4096 + Math.floor(z / HC)); let o = null; if (L) for (const s of L) { const t = ((x - s.ax) * s.dx + (z - s.az) * s.dz) / s.l; if (t < -.02 || t > 1.02) continue; const d = Math.hypot(x - s.ax - s.dx * t, z - s.az - s.dz * t); if (d > s.D.hw + .3) continue; const Y = s.y0 + (s.y1 - s.y0) * t; if (y > Y - 1.6 && (o === null || Y > o)) o = Y; } return o; }
+export const near0 = (x, z, g) => { if (!inNew(x, z)) return false; if (deckD(x, z) < 12) return true; for (let r = 0; r <= g; r += 15) for (let k = 0; k < (r ? 8 : 1); k++) if (edge(x + Math.cos(k * .785) * r, z + Math.sin(k * .785) * r) < 13) return true; return false; };
+export function deckD(x, z) { const L = NEW && DH.get(Math.floor(x / HC) * 4096 + Math.floor(z / HC)); let e = 24; if (L) for (const s of L) { const t = clamp(((x - s.ax) * s.dx + (z - s.az) * s.dz) / s.l, 0, 1), d = Math.hypot(x - s.ax - s.dx * t, z - s.az - s.dz * t) - s.D.hw; if (d < e) e = d; } return e; }
+// محله‌های شهر جدید
+export const hood = (x, z) => z < -505 ? z < -960 ? 'Darband' : x < -230 ? 'Koohsar' : x > 580 ? 'Niavaran' : z < -860 ? 'Meydan Tajrish' : 'Bala Shahr' : Math.hypot(x + 650, z - 60) < 100 ? 'Meydan Azadi' : Math.hypot(x + 156, z - 70) < 62 ? 'Meydan Valiasr' : Math.hypot(x - 300, z - 70) < 60 ? 'Meydan Ferdowsi' : x > 606 && x < 920 && z > 470 ? 'Bandar' : z > 676 ? 'Bolvar Saheli' : x < -428 ? z > 84 ? 'Payin Shahr' : 'Shahrara' : x < -170 && z < 50 ? 'Laleh' : x > 910 && z > 200 ? 'Shahrak Sanati' : x > 400 && z < 90 || x > 600 ? 'Shahrak Shargh' : x > -20 && x < 184 && z > 84 && z < 390 ? 'Bazar Bozorg' : z < 84 ? 'Markaz-e Shahr' : z > 400 ? 'Khorasan' : 'Moniriyeh';
+export const dusty = (x, z) => !inNew(x, z) || z < -505 || z > 735 ? 0 : (x < -428 && z > 84 || x > 910 && z > 200 ? .95 : .3) * smooth(.2, .45, fbm(x * .03 + 9, z * .03, 2)); // حیاط‌های خاکی پایین‌شهر و صنعتی
 export const farName = (x, z) => x > 1950 && z < -520 && x < 3120 ? 'Foroodgah 021' : x > 1960 && x < 2480 && z < 80 && z > -470 ? 'Pist-e 021' : x > 2520 && x < 2740 && z > -280 && z < -80 ? 'Varzeshgah Azadi' : x > 3740 && z > 20 && z < 260 ? 'Shahr-e Bazi' : z > coast(x) - 4 && x > 1396 ? 'Sahel Firooze' : x > 2690 && x < 3860 && z > -580 ? Math.hypot(x - 3230, z + 40) < 230 ? 'Meydan Firooze' : z > 270 ? 'Bolvar Khalij' : z < -300 ? 'Bala Firooze' : 'Firooze Shahr' : x > 3280 && z < -470 && z > -900 ? 'Tappe Firooze' : x > 1396 ? (Math.abs(x - 1760) < 130 && Math.abs(z + 215) < 130 ? 'Mazrae Shargh' : 'Bozorgrah-e Shargh') : x < -2540 ? 'Ghale Ghadimi' : x < -1780 && x > -2320 && z > -60 && z < 500 ? 'Roosta-ye Kahgel' : 'Kavir-e Gharb';

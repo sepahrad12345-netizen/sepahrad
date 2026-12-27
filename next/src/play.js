@@ -3,7 +3,7 @@ import { hasLamp } from './lamps.js';
 import * as AC from './account.js';
 import { kitMats } from './kit.js';
 import * as ONL from './online.js';
-import { makeVoice } from './voice.js'; import { setLang } from './lang.js';
+import { makeVoice } from './voice.js'; import { setLang } from './lang.js'; import { NEW as FMNEW } from './farmap.js';
 import { wearFit, NOFIT, cleanFit } from './outfit.js';
 import { makeWardrobe } from './wardrobe.js';
 import { makeStreet } from './street.js';
@@ -17,7 +17,7 @@ import { SUN, citySky, cityEl } from './sky.js';
 import { makeMaterials, loadTrees, SK } from './tex.js';
 import { loadProps, texture, useRenderer } from './props.js';
 import { shelves } from './shelves.js';
-import { createWorld, HOLE } from './world.js';
+import { HOLE } from './world.js';
 import { makeJobs } from './jobs.js';
 import { busKit } from './bus.js';
 import { Car, carsHit, HIT , FIN } from './drive.js';
@@ -112,7 +112,7 @@ async function boot() {
   if (slim) await prime('./assets/fast/start.bin');
   const [M, props, trees] = await Promise.all([makeMaterials(slim ? { fast: 1, c: 1024, m: 512 } : low ? { c: 768, m: 384 } : phone && SET.gfx !== 'high' ? { c: 1024, m: 512 } : phone ? { c: 1536, m: 768 } : { c: 2048, m: 1024 }, slim ? 4 : ultra ? 16 : 8, () => tick('Rang va namaye sakhteman-ha')), loadProps(slim ? 4 : ultra ? 16 : 8, low ? 1536 : phone ? 2048 : 4096, slim), loadTrees(), sky(), slim && loadFast(r, () => tick('Baft-haye shahr'))]); M.props = props; M.trees = trees; await kitMats(M, slim);
   MT = M;
-  if (slim) M.grass.color.multiply(new T.Color(1.02, .84, .92)); await pause(); W = createWorld(sc, M, WQ, t => tick(t)); await pause(); await W.build(); if (slim) await groundMap(W); NT = makeNight({ sc, W, M, sun, env: ENV, low }); if (slim) for (const l of [sun, NT.hemi, NT.lamp, NT.beam]) l.visible = false;
+  if (slim) M.grass.color.multiply(new T.Color(1.02, .84, .92)); await pause(); W = (await import(FMNEW ? './world2.js' : './world.js')).createWorld(sc, M, WQ, t => tick(t)); await pause(); await W.build(); if (slim) await groundMap(W); NT = makeNight({ sc, W, M, sun, env: ENV, low }); if (slim) for (const l of [sun, NT.hemi, NT.lamp, NT.beam]) l.visible = false;
   stop('Mashin-ha va shakhsiat'); hero = new T.Group(); sc.add(hero); DEB = makeDebris(sc, W, (n, d, v) => SFX.at(n, d, v)); MV = makeMover({ P, W, hero, thud: v => { if (P.swim) SFX.play('splash', .7); if (v > 21) return LF?.wasted('Az ertefa-e ziad oftadi.'); if (v > 9) { shake = .5; crash(4); JB.S.energy = Math.max(1, JB.S.energy - (v - 9) * 5); } } }); await wear(SKINS[0]); tick();
   await Promise.all([...new Set(CITY)].map(id => kit(id).then(() => tick()).catch(e => { if (!OPT.includes(id) || !/HTTP 4/.test(e.message)) { if (OPT.includes(id)) return CITY.splice(0, 99, ...CITY.filter(c => c !== id)); throw e; } for (const L of [CARS, VEH, ALL]) L.splice(L.findIndex(c => c.id === id), 1); for (let i; (i = CITY.indexOf(id)) >= 0;) CITY.splice(i, 1); })));
 }
@@ -196,7 +196,7 @@ let nt; const say = t => { $('name').textContent = t; $('name').classList.add('o
 
 // ───── سوار و پیاده ─────
 // جای خالی برای ایستادن: نه توی دیوار، نه توی ماشینِ کناری، نه روی یک بازیکن دیگر، نه جایی بلندتر یا گودتر
-const clear = (x, z, o) => !W.push(x, z, .32, o.y + .1) && Math.abs(W.ground(x, z) - W.ground(o.x, o.z)) < 1.1 && !cars.some(k => k !== o && Math.hypot(k.x - x, k.z - z) < k.L / 2 + .6 && k.circles().some(([a, b, r]) => Math.hypot(a - x, b - z) < r + .26)) && !(NET?.walkers() || []).some(k => Math.hypot(k.x - x, k.z - z) < .4);
+const clear = (x, z, o) => !W.push(x, z, .32, o.y + .1) && Math.abs(W.ground(x, z, o.y + .4) - W.ground(o.x, o.z, o.y + .4)) < 1.1 && !cars.some(k => k !== o && Math.hypot(k.x - x, k.z - z) < k.L / 2 + .6 && k.circles().some(([a, b, r]) => Math.hypot(a - x, b - z) < r + .26)) && !(NET?.walkers() || []).some(k => Math.hypot(k.x - x, k.z - z) < .4);
 const spot = (o, sd, bk = 0) => { const w = o.W / 2 + .5, l = o.L / 2 + .55, L = [[sd * w, 0], [-sd * w, 0], [sd * w, -.9], [-sd * w, -.9], [sd * w, 1], [-sd * w, 1], [sd * .45, -l - bk], [sd * .45, l + bk], [sd * w, -l], [-sd * w, -l], [sd * w, l], [-sd * w, l]]; for (const [x, z] of L) { const p = toWorld(o, { x, z }); if (clear(...p, o)) return p; } for (let r = 1.6; r < 9; r += .6) for (let a = 0; a < 6.28; a += .52) { const p = [o.x + Math.sin(o.h + a) * (r + w), o.z + Math.cos(o.h + a) * (r + w)]; if (clear(...p, o)) return p; } return [o.x, o.z]; };
 // ───── قرض گرفتن ماشینِ باز دیگران ─────
 // قرض‌گیرنده ماشین را با نشان صاحبش می‌برد؛ صاحب نسخه‌ی خودش را برمی‌دارد و در ln می‌نویسد دست کیست. نشان که برداشته شد ماشین برمی‌گردد
@@ -236,7 +236,7 @@ function goTo(dt) { // راه رفتن خودکار تا در
   MV.step(dt); hero.position.set(P.x, P.y, P.z); hero.rotation.set(0, P.h, 0); rig.move(P.v, dt);
 }
 const getIn = o => board(o, 0, (an, A) => { into(o); if (an) { rig.play('Idle', 0); ENT = new Board(BX(), o, 0, 'in', A.a.s); } });
-function leave() { const o = P.car || P.ride && NET.host(P.ride.of)?.k, seat = P.car ? 0 : P.ride.s, a = o && [0, 1].map(i => stand(o, seat, i ? -stand(o, seat).s : 0)).find(a => clear(...toWorld(o, a), o)); LEAVE = 0; if (!a || o.air) return P.car ? out() : off(); P.car ? out() : off(); [P.x, P.z] = toWorld(o, a); P.y = W.ground(P.x, P.z); P.h = o.h - a.s * 1.05; ENT = new Board(BX(), o, seat, 'out', a.s); }
+function leave() { const o = P.car || P.ride && NET.host(P.ride.of)?.k, seat = P.car ? 0 : P.ride.s, a = o && [0, 1].map(i => stand(o, seat, i ? -stand(o, seat).s : 0)).find(a => clear(...toWorld(o, a), o)); LEAVE = 0; if (!a || o.air) return P.car ? out() : off(); P.car ? out() : off(); [P.x, P.z] = toWorld(o, a); P.y = W.ground(P.x, P.z, o.y + .4); P.h = o.h - a.s * 1.05; ENT = new Board(BX(), o, seat, 'out', a.s); }
 function use() { if (ENT || fallen) return; if (APP) { APP = null; return; } if (P.car) { const v = Math.abs(P.car.vf); if (v < .6) leave(); else if (v < 7) LEAVE = 1; else say('Aval soratet ro kam kon'); } else if (P.ride) { const v = Math.abs(NET.host(P.ride.of)?.k?.vf || 0); if (v < 1.5) leave(); else say('Sabr kon ranande vayse'); } else { const o = target(), n = !o && target(1); if (o) { if (o.bike || RP.licensed()) getIn(o); else RP.needLic(); } else if (n) hop(n.net); else if (target(2)) borrow(target(2)); else { const k = cars.find(o => Math.hypot(o.x - P.x, o.z - P.z) < 3); if (k) say((k.pe || k.net?.car)?.lock ? 'Dar-e mashin ghofle' : 'In male to nist'); } } }
 // ───── قفل ماشین خود بازیکن: داخلش یا تا ده متری‌اش ─────
 const myCar = () => { if (P.car) return P.car.bike ? null : P.car; if (P.ride) return null; let b = null, d = 10; for (const o of cars) if ((o.brought || o.job && o.mine) && !o.net && !o.bike) { const l = Math.hypot(o.x - P.x, o.z - P.z); if (l < d) { d = l; b = o; } } return b; };
@@ -246,7 +246,7 @@ $('use').onclick = use;
 // ───── مسافر ماشین یک بازیکن دیگر ─────
 function hop(o) { if (o.car.lock && !MEET.mine(o.id) && !TOWN.key(o.id)) return say('Dar-e mashin ghofle'); const s0 = NET.seat(o.id), k0 = NET.host(o.id)?.k; if (!s0) return say('Mashin jaye khali nadare'); if (!k0 || Math.hypot(k0.x - P.x, k0.z - P.z) > 9) return hopIn(o); board(k0, s0, (an, A) => { hopIn(o); if (an && P.ride) { rig.play('Idle', 0); ENT = new Board(BX(), k0, P.ride.s, 'in', A.a.s); } }); }
 function hopIn(o) { const s = NET.seat(o.id); if (!s) return say('Mashin jaye khali nadare'); emo = null; MV.reset(); P.ride = { of: o.id, s, t: Date.now() % 1e9 }; P.v = 0; play('Sit', 0); idle = 9; follow(); ui(); log(`Savar-e mashin-e ${o.n} shodi.`, 'info', 'Mashin:'); }
-function off(why) { fin(); const k = NET.host(P.ride.of)?.k; const sd = P.ride.s === 2 ? 1 : -1, bk = P.ride.s > 1 ? .8 : 0; P.ride = null; if (k) [P.x, P.z] = spot(k, sd, bk); sc.add(hero); hero.scale.setScalar(1); P.y = W.ground(P.x, P.z); P.v = 0; hero.position.set(P.x, P.y, P.z); hero.rotation.set(0, P.h, 0); play('Idle', 0); ui(); if (why) { say(why); log(why, 'info', 'Mashin:'); } }
+function off(why) { fin(); const k = NET.host(P.ride.of)?.k; const sd = P.ride.s === 2 ? 1 : -1, bk = P.ride.s > 1 ? .8 : 0; P.ride = null; if (k) [P.x, P.z] = spot(k, sd, bk); sc.add(hero); hero.scale.setScalar(1); P.y = W.ground(P.x, P.z, (k?.y ?? P.y) + .4); P.v = 0; hero.position.set(P.x, P.y, P.z); hero.rotation.set(0, P.h, 0); play('Idle', 0); ui(); if (why) { say(why); log(why, 'info', 'Mashin:'); } }
 function follow() { // هر فریم، حتی وقتی پنجره‌ای باز است
   lends(); if (!P.ride) return; const h = NET.host(P.ride.of); if (!h) return off('Ranande az shahr raft'); if (h.kicked) return off('Ranande piadat kard'); if (!h.on) return off('Ranande piade shod'); if (NET.clash()) { const s = NET.seat(P.ride.of, P.ride.s); if (!s) return off('Mashin jaye khali nadare'); P.ride.s = s; hero.removeFromParent(); }
   const k = h.k; if (hero.parent !== k.cab) { k.cab.add(hero); sit(hero, k, P.ride.s); } P.x = k.x; P.z = k.z; P.y = k.y; P.h = k.h; P.v = 0;
@@ -261,7 +261,7 @@ function sit(g, o, s = 0) { // جای تقریبی؛ جای دقیق را هر �
 function out() {
   fin();
   const o = P.car; [P.x, P.z] = spot(o, 1);
-  P.car = null; keep(o); o.on = 0; o.sq = null; if (o.bike) o.bike.kick = 0; o.vx *= .4; o.vz *= .4; sc.add(hero); hero.scale.setScalar(1); P.h = o.h; P.v = 0; P.y = W.ground(P.x, P.z); play('Idle', 0); ui();
+  P.car = null; keep(o); o.on = 0; o.sq = null; if (o.bike) o.bike.kick = 0; o.vx *= .4; o.vz *= .4; sc.add(hero); hero.scale.setScalar(1); P.h = o.h; P.v = 0; P.y = W.ground(P.x, P.z, o.y + .4); play('Idle', 0); ui();
 }
 if (!self.claude) for (const a of document.querySelectorAll('a[href*="Kixqr4eQh5QRFQVUjLPuHc"]')) a.href = '../site/';
 function ui() { const d = !!P.car, rd = !!P.ride; document.body.classList.toggle('rid', rd); document.body.classList.toggle('drv', d); document.body.classList.toggle('bk', !!P.car?.bike); for (const i of ['gas', 'brk', 'hand', 'hornb', 'camb', 'speed']) $(i).hidden = !d; $('whb').hidden = !(d && P.car.c.moto); $('runb').hidden = $('fist').hidden = d || rd; $('use').hidden = false; $('use').innerHTML = ''; delete $('use').dataset.done; $('use').dataset.i = d || rd ? 'door' : 'car'; icons($('use').parentNode); if (!d) horn(0); for (const k in B) B[k] = 0; IN.x = IN.y = 0; sid = null; ctl(); }
@@ -359,7 +359,7 @@ let CKP = null; const hv = new T.Vector3(); function camera(dt) {
   const c = P.car || P.ride && NET.host(P.ride.of)?.k, sp = c ? Math.hypot(c.vx, c.vz) : 0, tall = cam.aspect < 1; idle += dt; if (c && idle > 1.1 && sp > 1.5) { cy = dampAng(cy, c.vf < -1 ? c.h + Math.PI : Math.atan2(c.vx, c.vz) + angDiff(Math.atan2(c.vx, c.vz), c.h) * .35, 4.2, dt); cp = damp(cp, .17, 1.6, dt); }
   const ck = camM === 3 && canCock(P.car) && !ENT && !P.air; if (ck) { CKP ||= makeCockpit(cam, $('map')); CKP.update(P.car, body, cy, cp, dt, P.car.vf < -1 && idle > 1.1); if (shake > .01) { cam.position.y += (Math.random() - .5) * shake * .06; shake = damp(shake, 0, 7, dt); } fly = 0; } else CKP?.off();
   const CM = camM % 3; const want = c?.bike ? (tall ? 5.2 : 4.3) + sp * .05 + [0, 2.5, -1.2][CM] : c ? Math.min(c.L, 7.5) * (tall ? 1.55 : 1.2) + (c.L > 8 ? 3.5 : 1.2) + sp * .035 + [0, 3.5, -1.2][CM] : ((tall ? 4.4 : 3.6) + (P.chute ? 5.5 : 0) + [0, 2, -1.2][CM]) * (1 - COLT.k) + 1.75 * COLT.k; tgt.set(P.x, P.y + (c?.bike ? 1.35 : c ? c.H * .82 : P.chute ? 2.6 : 1.5), P.z); if (!c && COLT.k > .01) { const s = .52 * COLT.k; tgt.x -= Math.cos(cy) * s; tgt.z += Math.sin(cy) * s; tgt.y += .12 * COLT.k; } if (c !== camC) { if (camC !== undefined && camT.distanceTo(tgt) < 6) camO.copy(camT).sub(tgt); camC = c; } if (camO.lengthSq() > 1e-5) { camO.multiplyScalar(Math.exp(-3.2 * dt)); tgt.add(camO); } camT.copy(tgt); const wantS = camW = camW ? damp(camW, want * zoom, 4, dt) : want * zoom; const dx = -Math.sin(cy) * Math.cos(cp), dy = Math.sin(cp), dz = -Math.cos(cy) * Math.cos(cp), free = Math.max(.6, W.ray(tgt.x, tgt.y, tgt.z, dx, dy, dz, wantS + .3) - .3), D = Math.min(wantS, free); dist = D < dist ? D : damp(dist, D, 4, dt);
-  pos.set(tgt.x + dx * dist, tgt.y + dy * dist, tgt.z + dz * dist); pos.y = Math.max(pos.y, W.ground(pos.x, pos.z) + .3); if (!ck) { cam.position.copy(pos); if (shake > .01) { cam.position.x += (Math.random() - .5) * shake * .25; cam.position.y += (Math.random() - .5) * shake * .25; shake = damp(shake, 0, 7, dt); } if (fly > 0) { fly = Math.max(0, fly - dt / 3.6); const e = fly * fly * (3 - 2 * fly); pos.set(P.x + 130 * e + (cam.position.x - P.x) * (1 - e), P.y + 5 + 150 * e, P.z + 210 * e); cam.position.lerp(pos, Math.min(1, e * 1.6)); } cam.lookAt(tgt); camR = damp(camR, c?.c.moto && camM !== 2 ? (c.lean || 0) * .17 : 0, 6, dt); if (Math.abs(camR) > .002) cam.rotateZ(camR); }
+  pos.set(tgt.x + dx * dist, tgt.y + dy * dist, tgt.z + dz * dist); pos.y = Math.max(pos.y, W.ground(pos.x, pos.z, pos.y) + .3); if (!ck) { cam.position.copy(pos); if (shake > .01) { cam.position.x += (Math.random() - .5) * shake * .25; cam.position.y += (Math.random() - .5) * shake * .25; shake = damp(shake, 0, 7, dt); } if (fly > 0) { fly = Math.max(0, fly - dt / 3.6); const e = fly * fly * (3 - 2 * fly); pos.set(P.x + 130 * e + (cam.position.x - P.x) * (1 - e), P.y + 5 + 150 * e, P.z + 210 * e); cam.position.lerp(pos, Math.min(1, e * 1.6)); } cam.lookAt(tgt); camR = damp(camR, c?.c.moto && camM !== 2 ? (c.lean || 0) * .17 : 0, 6, dt); if (Math.abs(camR) > .002) cam.rotateZ(camR); }
   { const h = HOLE.p.value; if (ck) h.z = 0; else { cam.updateMatrixWorld(); hv.set(P.x, P.y + (c ? c.H * .5 || .8 : 1), P.z); const d = hv.distanceTo(cam.position); hv.project(cam); h.set(hv.x, hv.y, Math.max(0, d - (c ? Math.min(3, c.L * .5) : .45)), (c ? 1.2 + Math.min(1.4, c.L * .16) : .95) / (d * Math.tan(cam.fov * Math.PI / 360))); HOLE.a.value = cam.aspect; } }
   W0.dome.position.set(cam.position.x, 0, cam.position.z); if (slim) { const t = sun.target.position, C = c ? 16 : 10; if (Math.hypot(t.x - P.x, t.z - P.z) < C && Math.abs(t.y - P.y) < 4) return; shD = 1; } const f = slim ? 0 : SR * .55, sx = P.x + Math.sin(cy) * f, sz = P.z + Math.cos(cy) * f, g = SR * 2 / (ultra ? sun.shadow.mapSize.x : 2048) * 4; sun.target.position.set(Math.round(sx / g) * g, P.y, Math.round(sz / g) * g); sun.position.copy(sun.target.position).addScaledVector(SUN, ultra ? 210 : 130);
 }
@@ -468,7 +468,7 @@ async function warmHQ() { // مثل گوشی: پشت صفحه‌ی ورود، ک
 
 // صدای شهر، قدم و لاستیک
 let ambT = 0, stp = 0; function ears(dt) {
-  if (P.car || P.ride || P.air || P.swim || ENT || MV.busy) stp = 0; else if (P.v > .5) { const k = Math.floor(rig.ph * 2); if (k !== stp) { stp = k; SFX.step(P.v > 3, inHall() ? 3 : W.onRoad(P.x, P.z) ? 0 : P.y < .3 && W.ground(P.x, P.z) < .3 ? 1 : 2, 1); } }
+  if (P.car || P.ride || P.air || P.swim || ENT || MV.busy) stp = 0; else if (P.v > .5) { const k = Math.floor(rig.ph * 2); if (k !== stp) { stp = k; SFX.step(P.v > 3, inHall() ? 3 : W.onRoad(P.x, P.z) ? 0 : P.y < .3 && W.ground(P.x, P.z, P.y + .4) < .3 ? 1 : 2, 1); } }
   const c = P.car || P.ride && NET.host(P.ride.of)?.k;
   if ((ambT -= dt) > 0) return; ambT = .3; const D = W.district(P.x, P.z), out = /Koohestan|Biroon|Mazrae|Rah-e|Sahel|Bozorgrah|Kavir|Ghale|Roosta|Pist|Foroodgah|Tappe/.test(D), v = c ? Math.abs(c.vf) : P.v; SFX.city({ ...STR?.near(), rain: FU.uWet.value, town: out ? .12 : /Markaz/.test(D) ? 1 : .65, night: NU.n.value > .5, inside: inHall(), speed: c ? v : P.air ? 14 : 0, closed: !!c && !c.bike, bazaar: /Bazar/.test(D) ? 1 : 0, pedal: c?.bike && !c.c.moto ? v : 0, sea: /Saheli|Bandar|Khalij/.test(D) ? .5 : /^Sahel/.test(D) ? 1 : 0, drive: !!c, dirt: c && !W.onRoad(c.x, c.z) });
 } const inHall = () => !!W.halls?.some(h => P.x > h[0] && P.x < h[2] && P.z > h[1] && P.z < h[3]);
