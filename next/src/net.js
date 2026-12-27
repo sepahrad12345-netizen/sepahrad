@@ -67,7 +67,7 @@ export function makeNet(X) {
     room.onPeers(c => { myId = c.peers.find(p => p.sameTab)?.peer || myId; for (const p of c.left) lose(p.peer); for (const p of c.peers) take(p); if (live) X.status(st.count); }, end);
   };
   // ───── بدن و ماشین دیگران ─────
-  const free = g => g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const v of Object.values(o.material)) if (v?.isTexture) v.dispose(); o.material.dispose(); } });
+  const free = g => g.traverse(o => { if (o.isMesh) { o.skeleton?.dispose(); o.userData.g0?.dispose(); o.geometry.dispose(); for (const v of Object.values(o.material)) if (v?.isTexture) v.dispose(); o.material.dispose(); } });
   async function body(o, s) {
     if (o.bs === s) return; o.bs = s; const old = o.g; o.g = null; if (old) { old.removeFromParent(); o.rig.stop(); free(old); } if (!s) return;
     try { const sk = X.SKINS.find(k => k.id === s), [g, gt] = await Promise.all([glb(sk.src), loadGait(sk.f ? 'f' : 'm')]); if (o.dead || o.bs !== s) return free(g.scene); X.prep(g.scene); const w = new T.Group(); w.add(g.scene); o.g = w; o.rig = new Rig(g.scene, g.animations, gt, sk.f, sk.st); o.rider = new Rider(g.scene); o.tint = null; o.seat = null; o.hk = ''; } catch { if (o.bs === s) { o.bs = null; o.retry = performance.now() + 4000; } }
