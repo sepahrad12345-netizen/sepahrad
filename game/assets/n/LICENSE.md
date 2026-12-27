@@ -26,3 +26,9 @@ Sketchfab, CC BY 4.0 (simplified, re-lit or rendered to a texture for this game)
 - `big/saheli`: "Beach kit" by jungle_jim (https://sketchfab.com/3d-models/beach-kit-6e0e5cc33a1542679f8383e9e260eb90), CC Attribution
 - `big/piano`: "Old Wooden Grand Piano" by mikaelhyttinen (https://sketchfab.com/3d-models/old-wooden-grand-piano-c7c82e2445544191b541f2240ae8c4e7), CC Attribution
 - `big/bazi`: "Playground" by rhcreations (https://sketchfab.com/3d-models/playground-11d6c39627f0491895cf2f776949ed6a), CC Attribution
+- `big/kabintele`: "Telecabine Mountain" by sebdidio (https://sketchfab.com/3d-models/telecabine-mountain-25dc6b46a19b40edbff5119e001f1204), CC Attribution
+- `big/dakal`: "Bartholet 30m_Ropeway-Pillar_simlified" by bartholet (https://sketchfab.com/3d-models/bartholet-30m-ropeway-pillar-simlified-7f7a6d46c6d34079a2f856fcec3ca331), CC Attribution
+- `big/takht`: "Iranian Restaurant Couch bed" by shahriyarshahrabi (https://sketchfab.com/3d-models/iranian-restaurant-couch-bed-ddea88d7d2b04416bc6764cced120352), CC Attribution
+- `big/ghoo`: "Swan Boat" by Pikas (https://sketchfab.com/3d-models/swan-boat-acfb0a0236894ef6aa1f8a232f37b762), CC Attribution
+- `big/jetski`: "Kawasaki 310XUltra Jet Ski" by XOIAL (https://sketchfab.com/3d-models/kawasaki-310xultra-jet-ski-37a2348f02da472d98310fd5621307c6), CC Attribution
+- `big/afchardah`: "F-14 TOMCAT" by Ryan.Qin (https://sketchfab.com/3d-models/f-14-tomcat-082e081ecea94a6aaa8c7bb72ec9136b), CC Attribution; repainted

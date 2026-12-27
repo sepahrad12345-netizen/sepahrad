@@ -10,6 +10,7 @@ export const BEACH = [[-92, 776, .2], [-34, 781, -.3], [26, 777, .1], [82, 782, 
 export const inBeach = (x, z) => BEACH.some(b => Math.hypot(b[0] - x, b[1] - z) < 4.6) || GUARD.some(b => Math.hypot(b[0] - x, b[1] - z) < 7);
 export function beach({ W, terrain, boxCol, cirCol }) {
   for (const [x, z, a] of BEACH) { W.big?.({ f: 'saheli', at: [x, terrain(x, z) - .02, z], a, near: 110 }); cirCol(x, z, .16, 2); for (const s of [-1, 1]) cirCol(x + Math.cos(a) * s, z - Math.sin(a) * s + .3, .42, .9); }
+  for (const [f, x, z, a] of [['ghoo', 193, 806, .5], ['ghoo', 201, 812, -.4], ['jetski', -149, 806, 1.2], ['jetski', -145, 813, .9], ['jetski', 96, 814, 2.4]]) W.big?.({ f, at: [x, -1.4 - (f === 'ghoo' ? .42 : .36), z], a, near: 190, sea: .9 }); // قایق قو و جت‌اسکی
   for (const [x, z] of GUARD) { W.big?.({ f: 'nejat', at: [x, terrain(x, z) - .05, z], a: 0, near: 230 }); boxCol(x - 2.2, z - 2.9, x + 2.2, z + 2.1, 5); boxCol(x - 1, z + 2.1, x + 1, z + 3.5, .9); }
 }
 // بالن‌ها: هر جای شهر که باشی یکی دو تا در آسمان پیداست

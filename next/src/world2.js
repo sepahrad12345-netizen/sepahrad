@@ -17,6 +17,7 @@ import { farSteps } from './town2.js'; import { defStalls } from './tehran.js'; 
 import { mudMats } from './village.js';
 import { airMats } from './airport.js';
 import { LU, inLuna, lunaRides, beach, inBeach, BALLOONS } from './luna.js';
+import { teleInit, teleGround, inTele, teleRides } from './tele.js';
 import { makeLive, spinner } from './live.js';
 
 const WALK = 5, CURB = .16, SEA = -1.4;
@@ -62,6 +63,7 @@ export async function createWorld(scene, M, Q, progress) {
     if (x > 590 && x < 930 && z > 756 && z < 860) h = Math.min(h, -3);
     H[q] = h;
   } }
+  teleInit(terrain);
   function terrain(x, z) {
     const u = clamp((x - GX) / CELL, 0, GM - .001), v = clamp((z - GZ) / CELL, 0, GN - .001), i = u | 0, j = v | 0, fx = u - i, fz = v - j, q = j * (GM + 1) + i, a = H[q], b = H[q + 1], c = H[q + GM + 1], d = H[q + GM + 2];
     return fx > fz ? a + (b - a) * fx + (d - b) * fz : a + (d - c) * fx + (c - a) * fz;
@@ -77,6 +79,7 @@ export async function createWorld(scene, M, Q, progress) {
   function ground(x, z, y) {
     const pd = W.pad; if (pd && x > pd[0] && x < pd[2] && z > pd[1] && z < pd[3]) return pd[4]; if (y !== undefined) { const d = FM.deckAt(x, z, y); if (d !== null) return d; }
     if (x > -164 && x < -156 && z > 748 && z < 905) return z < 752 ? lerp(terrain(x, 748), .35, (z - 748) / 4) : .35; // تخته‌ی اسکله و شیب ورودی‌اش
+    { const t = teleGround(x, z); if (t !== null) return t; }
     if (x > LU.x0 && x < LU.x1 && z > 748 && z < LU.z1) return z < LU.z0 ? lerp(pave(x, 748) || terrain(x, 748), LU.y, (z - 748) / 2) : LU.y; // عرشه‌ی شهربازی
     if (x > PORT.x0 && x < PORT.x1 && z >= PORT.z0 && z < PORT.z1) return CURB;
     const k = FM.kind(x, z); if (k && z < -470 && FM.inNew(x, z)) return FM.roadY(x, z) + (k === 2 ? .09 : .2); if (k === 2) return terrain(x, z) + .09 + W.bumpAt(x, z) + MH * W.med(x, z); if (FM.onPad(x, z)) return CURB + .01; if (k === 1) return terrain(x, z) + .2;
@@ -248,7 +251,7 @@ export async function createWorld(scene, M, Q, progress) {
   const GARL = [0xffc46b, 0x7fe9ff, 0xff7ad9, 0xffe6b0]; let gn = 0; const lit = (x, y, z, sc = 1) => { const r = (x * 7 + z * 3) % 7; prop('palmT', x, y, z, r, sc); prop('palmL', x, y, z, r, sc); prop('garland', x, y, z, r, sc, GARL[gn++ % 4]); };
   W.district = (x, z) => FM.inNew(x, z) || x > -940 && x < 1396 && z < 812 && z > -1320 ? z > 748 ? 'Sahel' : FM.hood(x, z) : x > 1396 && (x > 1850 || z > 250 && z < 460) || x < -1440 || x < -906 && z > 200 && z < 460 ? FM.farName(x, z) : z > 740 ? 'Sahel' : x > 1396 ? 'Mazrae Shargh' : x < -900 ? 'Rah-e Madan' : 'Koohestan';
   let HM = null; const sadd = o => { if (!FL?.geo) scene.add(o); }; // چیزی که مستقیم به صحنه می‌رود فقط در گذر اول اضافه می‌شود
-  W.lion = lion; { const B = bigOnes({ scene, who: () => W.who, fast: Q.fast, night: () => W.night }); W.big = o => { if (!FL?.geo) B.add(o); }; W.bigs = B; if (!FL?.geo) W.luna = lunaRides({ scene, who: () => W.who, fast: Q.fast, M }); } const PL0 = makePlaces({ G, W, R: Object.assign(() => R(), { range: (a, b) => R.range(a, b), int: (a, b) => R.int(a, b), pick: L => R.pick(L) }), M, bld, boxCol, cirCol, sign, prop, flat, poi: (...a) => poi(...a), STY: null, CURB, lots, scene: { add: sadd }, lit: (...a) => lit(...a), sty: () => STY });
+  W.lion = lion; { const B = bigOnes({ scene, who: () => W.who, fast: Q.fast, night: () => W.night }); W.big = o => { if (!FL?.geo) B.add(o); }; W.bigs = B; if (!FL?.geo) { W.luna = lunaRides({ scene, who: () => W.who, fast: Q.fast, M }); W.tele = teleRides({ scene, who: () => W.who, fast: Q.fast }); } } const PL0 = makePlaces({ G, W, R: Object.assign(() => R(), { range: (a, b) => R.range(a, b), int: (a, b) => R.int(a, b), pick: L => R.pick(L) }), M, bld, boxCol, cirCol, sign, prop, flat, poi: (...a) => poi(...a), STY: null, CURB, lots, scene: { add: sadd }, lit: (...a) => lit(...a), sty: () => STY });
   STY = {
     down: { lot: [27, 44], depth: 40, fl: [9, 26], t: ['glass', 'bronze', 'glass', 'concrete', 'stone'], shop: .8 }, north: { lot: [18, 28], depth: 24, fl: [4, 9], t: ['stone', 'stone', 'cream', 'concrete'], shop: .12 },
     ghetto: { lot: [10, 16], depth: 15, fl: [1, 3], t: ['plaster', 'ybrick', 'plaster', 'ybrick', 'brick'], shop: .3 }, indus: { lot: [30, 50], depth: 38, fl: [2, 3], t: ['metal', 'metal', 'ybrick'], shop: 0 },
@@ -403,7 +406,7 @@ export async function createWorld(scene, M, Q, progress) {
     // برج مخابرات در بالاشهر
     const tx = -652, tz = -636, ty = terrain(tx, tz) - 2; W.milad = [tx, tz]; { const Z = milad(), at = new T.Matrix4().setPosition(tx, ty, tz); G('prop', tx, tz).add(Z.b, at).add(Z.g, at); G('neon', tx, tz).add(Z.n, at); } cirCol(tx, tz, 31, 8); cirCol(tx, tz, 13.2, 200);
     // درختان تپه‌ها
-    const busy = (x, z) => FM.edge(x, z) < 9 || FM.onPad(x, z, 7) || x < -1400 && z > -300 || dist(x, z, -652, -636) < 40;
+    const busy = (x, z) => FM.edge(x, z) < 9 || inTele(x, z, 3) || FM.onPad(x, z, 7) || x < -1400 && z > -300 || dist(x, z, -652, -636) < 40;
     for (let k = 0; k < 3300; k++) { const x = R.range(-1500, 1950), z = R.range(-1500, 700); if (x > -930 && x < 1410 && z > -560 || FM.near0(x, z, 46)) continue; const f = fbm(x * .006 + 3, z * .006, 3), h = terrain(x, z), hunt = dist(x, z, 540, -1090) < 260; if (h > 210 || f < (hunt ? .3 : x < -930 ? .62 : .47) || trails.some(t => t.P.some((p, i) => dist(x, z, p[0], p[2]) < (i === t.P.length - 1 ? t.end * .8 : 11)))) continue; const s = R.range(.9, 1.7); mute = busy(x, z) ? 1 : 0; tree(R() < .8 ? 'F' : 'B', x, h - .2, z, s); cirCol(x, z, .3); mute = 0; }
     for (let k = 0; k < 800; k++) { const x = R.range(-1500, 1950), z = R.range(-1500, 600); if (x > -930 && x < 1415 && z > -560 || FM.near0(x, z, 46) || trails.some(t => t.P.some(p => dist(x, z, p[0], p[2]) < 9))) continue; const s = R.range(.5, 2.6), a = R() * 7; if (busy(x, z)) continue; prop('rock', x, terrain(x, z) - .2 * s, z, a, s); if (s > 1.2) cirCol(x, z, s * .8, s); }
     // معدن
@@ -540,7 +543,7 @@ export async function createWorld(scene, M, Q, progress) {
   W.refill = () => { last.x = 1e9; }; W.upgrade = (n, { geo, mid, imp, mat }) => { for (const f of W.fields) if (f.a.name === n && f.b) { const { t } = f; f.imp ||= !!mat; if (imp) { f.b.geometry = imp; if (mat) f.b.material = mat; } if (mid && Q.fast && (n === 'q_lion' || n === 'q_rot')) f.b.geometry = mid; if (geo) { f.a.geometry = geo; const z = geo.index.count / 3; if (z > 7000 && !NEARQ[n]) t.near = Math.min(t.near, 5); if (n !== 'ac') t.fix = Q.fast && n.startsWith('q_') ? NEARQ[n] || [6, 5, 4] : z < 700 ? 20 : mid || f.imp ? [7, 5.5, 4.5] : n === 'produce' ? [7, 4.5, 3.5] : z < 1600 ? 12 : 0; }  if (mid && !f.imp && !f.c && n !== 'ac' && !(Q.fast && n.startsWith('q_'))) { f.c = f.mk(mid, false); f.c.updateMatrixWorld = () => {}; } W.refill(); } };
   const MIDR = 22, hallsOf = c => Array.from({ length: c.n }, (_, q) => { const x = c.m[q * 16 + 12], z = c.m[q * 16 + 14]; return W.halls?.find(h => x > h[0] && x < h[2] && z > h[1] && z < h[3]) || null; }); // جنس داخل مغازه از پشت دیوار یا از مغازه‌ی کناری کشیده نمی‌شود
   let lodT = 0;
-  function update(dt, cam, time, night) {
+  function update(dt, cam, time, night) { W.tele?.update(cam);
     W.night = night; if (W.wt) W.wt.value = time; if (W.wind) W.wind.value = time;
     W.foam.position.z = 815 + Math.sin(time * .5) * 1.6; M.foam.opacity = .3 + Math.sin(time * .5 + 1) * .14;
     const e = smooth(.25, .75, night); for (const m of M.facades) m.emissiveIntensity = e * 1.15; M.neon.emissiveIntensity = .15 + e * 2.4; M.pool.opacity = e * .55; M.lampHead.emissiveIntensity = .1 + e * 5; for (const s of W.signs) s.emissiveIntensity = (.1 + e * 1.05) * (s.fk ?? 1);
