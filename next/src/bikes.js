@@ -80,12 +80,12 @@ export function rig(car) {
   if (car.lod) { const q = n => car.lod.getObjectByName(n), f = q('wheel_fl'), r = q('wheel_rl'); car.bike.lo = { body: q('body'), steer: q('steer'), wf: f, wr: r }; }
 }
 export function animate(car, dt) {
-  const b = car.bike, m = b.m, v = car.vf, av = Math.abs(v), rid = b.rid > 0, e = k => dt ? 1 - Math.exp(-k * dt) : 1; if (rid && dt) b.rid--;
+  const b = car.bike, m = b.m, v = car.vf, av = Math.abs(v), rid = b.rid > 0, e = k => dt ? 1 - Math.exp(-k * dt) : 1; if (rid && dt) b.rid--; if (!rid && dt && !car.net && car.wy) car.wy = Math.abs(car.wy) < .01 ? 0 : damp(car.wy, 0, 8, dt);
   const st = rid && av < 1.1 && !car.air ? 1 : 0; b.stand += (st - b.stand) * e(st ? 7 : 5);
   if (!car.own) { const t = clamp(Math.atan(v * v * Math.tan(car.steer) / 9.8 / car.base), -m.lean, m.lean); car.lean = (car.lean || 0) + (t - (car.lean || 0)) * e(7); if (!rid || !dt) { car.ff = car.rr = 0; if (!car.net) car.wy = 0; } else { const a = clamp((v - (car.pv0 ?? v)) / dt, -12, 12); car.ff = damp(car.ff || 0, -a * .0035 * m.sus, 9, dt); car.rr = damp(car.rr || 0, a * .003 * m.sus, 9, dt); } car.pv0 = v; }
   const park = rid || av > .3 ? 0 : 1, lean = tilt(car.lean || 0) * (1 - b.stand) + b.stand * m.sl + park * .16, cs = car.own ? car.cs || 0 : 0; b.pk = (b.pk || 0) + (park - (b.pk || 0)) * e(5);
   const bar = clamp(car.steer * .9 - cs, -.62, .62) + b.pk * .42, ff = car.ff || 0, rr = car.rr || 0, w = -(car.wy || 0), s = Math.sin(w), c = Math.cos(w);
-  for (const q of b.lo ? [b, b.lo] : [b]) { if (!q.steer) continue; q.steer.quaternion.setFromAxisAngle(AX, bar + (m.st0 || 0)); q.wf.rotation.x = q.wr.rotation.x = car.dist / m.wr % 6.2832; if (car.lock1) q.wr.rotation.x = car.lkA ??= q.wr.rotation.x; else car.lkA = undefined; q.body.rotation.x = w + (ff - rr) / m.wb; q.body.position.set(0, b.rz * s - (ff + rr) / 2, b.rz - b.rz * c); q.wf.position.y = b.fy + ff; q.wr.position.y = b.ry + rr; }
+  for (const q of b.lo ? [b, b.lo] : [b]) { if (!q.steer) continue; q.steer.quaternion.setFromAxisAngle(AX, bar + (m.st0 || 0)); q.wf.rotation.x = q.wr.rotation.x = car.dist / m.wr % 6.2832; if (car.lock1) q.wr.rotation.x = car.lkA ??= q.wr.rotation.x; else car.lkA = undefined; q.body.rotation.x = w + (ff - rr) / m.wb; q.body.position.set(0, b.rz * s + b.ry * (1 - c) - (ff + rr) / 2, b.rz - b.rz * c - b.ry * s); q.wf.position.y = b.fy + ff; q.wr.position.y = b.ry + rr; }
   if (b.ch && car.near !== false && (car.root.visible || b.ch.s === 9)) turn(b.ch, b, (car.lock1 ? b.ch.lk ??= car.dist : (b.ch.lk = undefined, car.dist)) / m.wr * b.ch.C.r, rr + (ff + rr) / 2);
   const k = b.pk > .5 ? 0 : 1.5; if (b.ks) { b.kk = (b.kk ?? k) + (k - (b.kk ?? k)) * e(8); b.ks.rotation.x = b.kk; } if (b.lid) { b.lv = (b.lv || 0) + (b.open - (b.lv || 0)) * e(9); b.lid.rotation.x = 1.25 * b.lv; }
   b.tuck = damp(b.tuck || 0, (m.tuck || 0) * smooth(16, 40, av), 3, dt || 1); b.phi = tilt(car.lean || 0);
