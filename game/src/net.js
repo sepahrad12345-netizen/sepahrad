@@ -7,7 +7,7 @@ import * as T from 'three';
 import { glb } from './load.js';
 import { clamp, damp, angDiff } from './util.js';
 import { openRoom } from './room.js';
-import { active, serverRoom } from './online.js';
+import { active, ready, serverRoom } from './online.js';
 import { wearFit, cleanFit, NOFIT } from './outfit.js';
 import { SEATS } from './seats.js';
 import { dmg } from './damage.js';
@@ -62,6 +62,7 @@ export function makeNet(X) {
   function lose(id) { const o = R.get(id); if (!o) return; o.dead = 1; body(o, null); wheels(o, null); o.lot = []; lots(o); o.tag?.remove(); X.bye(o); R.delete(id); X.log(`${o.n} az shahr raft.`, 'info', 'Online:'); }
   st.voice = b => room?.voice?.(b); st.canTalk = () => !!room?.voice && live; st.byId = id => R.get(id);
   st.start = async () => {
+    await ready; // جواب دیر سرور نباید این دور را برای همیشه آفلاین کند
     try { const t = location.hostname === 'localhost' && new URLSearchParams(location.search).get('room'); room = self.claude?.use ? await self.claude.use('room') : active() ? serverRoom() : t ? openRoom(t.split(',')) : location.protocol === 'https:' ? openRoom() : null; } catch { room = null; } if (!room) { X.status(0); return; } const end = () => { live = false; room = null; for (const id of [...R.keys()]) lose(id); deals(); X.status(0); };
     room.onConnection(c => { live = c; X.status(c ? st.count : 0); }, end);
     room.onPeers(c => { myId = c.peers.find(p => p.sameTab)?.peer || myId; for (const p of c.left) lose(p.peer); for (const p of c.peers) take(p); if (live) X.status(st.count); }, end);

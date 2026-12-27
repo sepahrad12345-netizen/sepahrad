@@ -74,15 +74,18 @@ export async function createWorld(scene, M, Q, progress) {
   // سرعت‌گیر و چاله: ارتفاع واقعی زیر چرخ
   const BUMPS = new Map(), bk = (x, z) => Math.floor(x / 20) * 4096 + Math.floor(z / 20), addBump = b => { const r = b.r || Math.max(b.w, b.l); for (let a = Math.floor((b.x - r) / 20); a <= Math.floor((b.x + r) / 20); a++) for (let c = Math.floor((b.z - r) / 20); c <= Math.floor((b.z + r) / 20); c++) { const k = a * 4096 + c; (BUMPS.get(k) || BUMPS.set(k, []).get(k)).push(b); } };
   W.bumpAt = (x, z) => { const l = BUMPS.get(bk(x, z)); let h = 0; if (l) for (const b of l) { if (b.r) { const d = Math.hypot(x - b.x, z - b.z) / b.r; if (d < 1) h += b.h * Math.min(1, (1 - d) * 2.5); } else { const u = Math.abs(b.ew ? x - b.x : z - b.z) / b.w, v = Math.abs(b.ew ? z - b.z : x - b.x); if (u < 1 && v < b.l) h = Math.max(h, b.h * .5 * (1 + Math.cos(Math.PI * u))); } } return h; };
-  const MED = new Map(), MH = .22; W.med = (x, z) => { const l = MED.get(bk(x, z)); if (l) for (const m of l) { const d = Math.min(x - m[0], m[2] - x, z - m[1], m[3] - z); if (d > 0) return Math.min(1, d / .16); } return 0; }; // جدول وسط بلوار؛ چرخ از لبه‌اش بالا می‌رود
+  // جدول وسط بلوار (چرخیده): چرخ از لبه‌اش بالا می‌رود. هر تکه: [مرکز x, z، جهت، نیم‌پهنا، نیم‌طول]
+  const MED = new Map(), MH = .25; W.medAdd = (x, z, h, w, l) => { const e = [x, z, Math.cos(h), Math.sin(h), w, l], r = Math.hypot(w, l), seen = new Set(); for (const a of [x - r, x, x + r]) for (const b of [z - r, z, z + r]) { const k = bk(a, b); if (seen.has(k)) continue; seen.add(k); const L = MED.get(k) || MED.set(k, []).get(k); if (!L.some(q => q[0] === x && q[1] === z)) L.push(e); } };
+  W.med = (x, z) => { const l = MED.get(bk(x, z)); if (l) for (const e of l) { const a = x - e[0], b = z - e[1]; if (Math.abs(a * e[3] + b * e[2]) > e[5]) continue; const d = e[4] - Math.abs(a * e[2] - b * e[3]); if (d > 0) return Math.min(1, d / .16); } return 0; };
   // y: بلندی فعلی کسی که می‌پرسد؛ فقط برای پل دوطبقه لازم است
   function ground(x, z, y) {
     const pd = W.pad; if (pd && x > pd[0] && x < pd[2] && z > pd[1] && z < pd[3]) return pd[4]; if (y !== undefined) { const d = FM.deckAt(x, z, y); if (d !== null) return d; }
     if (x > -164 && x < -156 && z > 748 && z < 905) return z < 752 ? lerp(terrain(x, 748), .35, (z - 748) / 4) : .35; // تخته‌ی اسکله و شیب ورودی‌اش
+    if (W.sqs) for (const q of W.sqs) { const a = x - q[0], b = z - q[1]; if (a * a + b * b < q[2]) return q[3]; } // کف میدان‌ها بالاتر از زمین است
     { const t = teleGround(x, z); if (t !== null) return t; }
     if (x > LU.x0 && x < LU.x1 && z > 748 && z < LU.z1) return z < LU.z0 ? lerp(pave(x, 748) || terrain(x, 748), LU.y, (z - 748) / 2) : LU.y; // عرشه‌ی شهربازی
     if (x > PORT.x0 && x < PORT.x1 && z >= PORT.z0 && z < PORT.z1) return CURB;
-    const k = FM.kind(x, z); if (k && z < -470 && FM.inNew(x, z)) return FM.roadY(x, z) + (k === 2 ? .09 : .2); if (k === 2) return terrain(x, z) + .09 + W.bumpAt(x, z) + MH * W.med(x, z); if (FM.onPad(x, z)) return CURB + .01; if (k === 1) return terrain(x, z) + .2;
+    const k = FM.kind(x, z); if (k && z < -470 && FM.inNew(x, z)) return FM.roadY(x, z) + (k === 2 ? .09 + MH * W.med(x, z) : .2); if (k === 2) return terrain(x, z) + .09 + W.bumpAt(x, z) + MH * W.med(x, z); if (FM.onPad(x, z)) return CURB + .01; if (k === 1) return terrain(x, z) + .2;
     const pv = pave(x, z); if (pv) return pv; const g = terrain(x, z) + (onRoadTrail(x, z) ? .07 : 0); if (z > 768 && z < 776 && W.ramps) for (const r of W.ramps) { const u = (x - r.x) * r.s / r.L; if (u > 0 && u < 1 && Math.abs(z - r.z) < r.w) return Math.max(g, r.y + r.H * u); } return g;
   }
   // کف حیاط و محوطه‌ی دور ساختمان‌ها: چرخیده، هم‌سطح پیاده‌رو
