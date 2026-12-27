@@ -97,7 +97,7 @@ export function makeJobs(X) {
   const SHIRTS = [['Sabz Yashmi', '#2f6b5e'], ['Sefid', '#f4f4ee'], ['Meshki', '#1c1d20'], ['Sormei', '#1d2f55'], ['Albalooi', '#7d1420'], ['Khardali', '#c08a1e'], ['Khakestari', '#7d8287'], ['Narenji', '#c4561c']];
   const PAINT = [['Sefid', '#e9e9e4'], ['Meshki', '#0b0c0e'], ['Noghrei', '#aeb2b5'], ['Albalooi', '#7d1420'], ['Sormei', '#12244a'], ['Sabz Yashmi', '#143a2c'], ['Zard', '#e0a400']];
   const SVC = {
-    cops: () => X.cops().menu(), gun: () => X.colt().shop(), gym: () => X.gym(), barber: () => X.barber(),
+    cops: () => X.cops().menu(), gun: () => X.colt().shop(), gym: () => X.gym(), foot: () => X.foot(), barber: () => X.barber(),
     food: p => menu(p.name, `Gorosnegi ${fa(Math.round(100 - S.food))}%, teshnegi ${fa(Math.round(100 - S.drink))}%, energy ${fa(Math.round(S.energy))}%.`, FOOD[Object.keys(FOOD).find(k => p.name.includes(k))] || FOOD['Kabab']),
     drug: p => menu(p.name, 'Daroo-ha energy ro zood barmigardoonan.', [eat('Ghors Energy', 90e3, 50), eat('Vitamin C', 30e3, 18), eat('Serom Khoraki', 140e3, 80)]),
     heal: p => menu(p.name, 'Vizit-e kamel, energy ro por mikone. Doctor-haye shift khod-e bazikon-ha hastan.' + (X.town().docN() ? ` Alan ${fa(X.town().docN())} doctor sar-e shifte.` : ''), [eat('Vizit Pezeshk', 180e3, 100), [X.town().doc ? 'Payan-e shift-e doctor' : `Shift-e doctor, az Lvl ${fa(DOCLV)}`, null, () => X.town().shift()]]),
