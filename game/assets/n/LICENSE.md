@@ -16,3 +16,13 @@ Sketchfab, CC BY 4.0 (simplified, re-lit or rendered to a texture for this game)
 - `big/jarsaghil`: "Port crane "Sokol"" by Domender (https://sketchfab.com/3d-models/port-crane-sokol-4964eaa7634e47c9bac4c2a74fa91c20), CC Attribution
 - `big/balgard`: "S92" by manilov.ap (https://sketchfab.com/3d-models/s92-c1d2fd37df3b472d88172f69d9502331), CC Attribution
 - `big/bastani`: "Ice Cream Cart" by tylerlherring (https://sketchfab.com/3d-models/ice-cream-cart-4db2e349882a49e0b73e259d73257165), CC Attribution
+- `big/charkh`, `big/charkhr`, `big/kabin`: "Ferris Wheel" by KaitlynAndrus (https://sketchfab.com/3d-models/ferris-wheel-217ecd30faa54f20b03d8f0ad9ece9ee), CC Attribution
+- `big/asbm`, `big/asbh`, `big/asbs`: "WIP CGMA Merry-go-round carousel" by Enkarra (https://sketchfab.com/3d-models/wip-cgma-merry-go-round-carousel-ab3bd8f68e3b4ab787961e77eafec4b2), CC Attribution
+- `big/balon0..4`: "PBR Hot Air Balloons" by ferociousindustries.matthias (https://sketchfab.com/3d-models/pbr-hot-air-balloons-b7931f6bde8f4e4694f6bb2f9f24b39b), CC Attribution
+- `big/arouk`: "Claw Machine" by reinhold (https://sketchfab.com/3d-models/claw-machine-1bb221027d914639907eb6ea7f1551af), CC Attribution
+- `big/arkid`: "arcade machine" by Logotyp (https://sketchfab.com/3d-models/arcade-machine-a914bf3651e3496ea708dc0782eca212), CC Attribution
+- `big/biliard`: "Pool Table" by Badboy17Aiden (https://sketchfab.com/3d-models/pool-table-4dcb0e9d6802443fb4f8ea8ff79c2dc4), CC Attribution
+- `big/nejat`: "Lifeguard Tower" by Sololopenko (https://sketchfab.com/3d-models/lifeguard-tower-2f147eeb428847f7b06244026db6c07e), CC Attribution
+- `big/saheli`: "Beach kit" by jungle_jim (https://sketchfab.com/3d-models/beach-kit-6e0e5cc33a1542679f8383e9e260eb90), CC Attribution
+- `big/piano`: "Old Wooden Grand Piano" by mikaelhyttinen (https://sketchfab.com/3d-models/old-wooden-grand-piano-c7c82e2445544191b541f2240ae8c4e7), CC Attribution
+- `big/bazi`: "Playground" by rhcreations (https://sketchfab.com/3d-models/playground-11d6c39627f0491895cf2f776949ed6a), CC Attribution
