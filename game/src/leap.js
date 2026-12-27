@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { spin, reach } from './gait.js';
 import { clamp, lerp, smooth } from './util.js';
-export const GR = 12.5, JUMP = 3.95, WIND = [.17, .085], LAND = .42; // گرانش، سرعت کنده شدن، جمع شدن (درجا و دویدن)، فرود
+export const GR = 12.5, JUMP = 3.95, WIND = [.1, .05], LAND = .36; // گرانش، سرعت کنده شدن، جمع شدن (درجا و دویدن)، فرود
 const v = new T.Vector3(), q = new T.Quaternion(), pq = new T.Quaternion(), mix = (K, u) => { let i = 1; while (i < K.length - 1 && K[i][0] < u) i++; const [a, x] = K[i - 1], [b, y] = K[i], t = smooth(a, b, u); return x.map((n, k) => lerp(n, y[k], t)); };
 // هر ردیف: ران، زانو، ران، زانو، بازو، بازو، آرنج، تنه (پای جلو و دست مقابلش اول می‌آیند)
 const STAND = [[0, [.14, .08, .24, .12, -.5, -.34, -.75, -.03]], [.22, [-.08, .4, .2, .5, -.44, -.26, -.85, 0]], [.5, [-.78, 1.15, -.3, 1.0, -.2, .06, -.8, .16]], [.78, [-.5, .5, -.28, .46, -.06, .14, -.6, .15]], [1, [-.24, .22, -.16, .2, -.16, -.1, -.45, .1]]];
@@ -18,7 +18,7 @@ export class Leap {
     g.updateWorldMatrix(true, true); const e = g.matrixWorld.elements, R = new T.Vector3(e[0], e[1], e[2]).normalize(), fw = new T.Vector3(e[8], e[9], e[10]).normalize(), up = new T.Vector3(0, 1, 0), tw = (b, a, ax = R) => b && Math.abs(a) > .002 && spin(b, q.setFromAxisAngle(ax, a));
     if (s.k === 'air') {
       let A = run < .02 ? mix(STAND, s.u) : run > .98 ? mix(RUN, s.u) : mix(STAND, s.u).map((n, i) => lerp(n, mix(RUN, s.u)[i], run)); if (s.fall > 0) { const w = smooth(0, .5, s.fall), t = s.fall * 7; A = A.map((n, i) => lerp(n, FALL[i] + (i === 4 ? Math.sin(t) * .35 : i === 5 ? Math.cos(t) * .35 : 0), w)); }
-      const [a, b] = this.side > 0 ? ['R', 'L'] : ['L', 'R'], w = s.w ?? 1, open = (.2 + .42 * Math.sin(Math.PI * Math.min(1, s.u * 1.12)) + (s.fall > 0 ? .7 * smooth(0, .6, s.fall) : 0)) * w;
+      const [a, b] = this.side > 0 ? ['R', 'L'] : ['L', 'R'], w = s.w ?? 1, open = (.12 + .2 * Math.sin(Math.PI * Math.min(1, s.u * 1.12)) + (s.fall > 0 ? .7 * smooth(0, .6, s.fall) : 0)) * w;
       tw(B.Spine1 || B.Spine, A[7] * w); tw(B.Neck, -A[7] * .6 * w); tw(B[a + 'Thigh'], A[0] * w); tw(B[a + 'Calf'], A[1] * w); tw(B[b + 'Thigh'], A[2] * w); tw(B[b + 'Calf'], A[3] * w);
       tw(B[a + 'UpperArm'], A[4] * w); tw(B[b + 'UpperArm'], A[5] * w); for (const c of ['L', 'R']) { tw(B[c + 'Forearm'], A[6] * w); tw(B[c + 'UpperArm'], (c === 'L' ? 1 : -1) * open, fw); tw(B[c + 'Foot'], (s.u < .45 ? .55 * (1 - smooth(.15, .45, s.u)) : -.12) * w); } // نوک پا هنگام کنده شدن رو به پایین
       return;

@@ -38,6 +38,9 @@ function atlas() {
 }
 const uvOf = (X, Y, w, h) => [(X + 2) / AD, 1 - (Y + h - 2) / AD, (X + w - 2) / AD, 1 - (Y + 2) / AD], uvAd = i => uvOf(i % 4 * 512, (i >> 2) * 240, 512, 240), uvMural = i => uvOf(i * 512, 480, 512, 300), uvPost = i => uvOf(i % 8 * 256, 780 + (i >> 3) * 340, 256, 340), uvGraf = i => uvOf(i % 4 * 512, 1460 + (i >> 2) * 240, 512, 240);
 
+export function posters() { const m = new T.MeshStandardMaterial({ map: atlas(), roughness: .8, transparent: false, alphaTest: .5, side: T.FrontSide }); m.emissive.set(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = .3; return m; }
+posters.ad = uvAd; posters.post = uvPost; posters.graf = uvGraf; posters.mural = uvMural;
+
 // قطعه‌های مشترک: x راستای دیوار، z رو به بیرون. هر کدام یک‌بار ساخته و هزاران بار فقط جابه‌جا می‌شود
 export function defBits(def, M) {
   const B = f => { const g = new Geo(), q = (u0, u1, y0, y1, d, c) => g.quad([u0, y0, d], [u1, y0, d], [u1, y1, d], [u0, y1, d], undefined, c), b = (u0, u1, y0, y1, d, c, bot) => { q(u0, u1, y0, y1, d, c); g.quad([u0, y0, 0], [u0, y0, d], [u0, y1, d], [u0, y1, 0], undefined, c, .8, .8).quad([u1, y0, d], [u1, y0, 0], [u1, y1, 0], [u1, y1, d], undefined, c, .8, .8).quad([u0, y1, d], [u1, y1, d], [u1, y1, 0], [u0, y1, 0], undefined, c); if (bot) g.quad([u0, y0, 0], [u1, y0, 0], [u1, y0, d], [u0, y0, d], undefined, c, .6, .6); }; f(g, q, b); return g; }, fr = 0xe4ded0, mt = 0x3d4448;
@@ -59,7 +62,7 @@ export function defBits(def, M) {
 
 export function* detail({ G, prop, W, M, STY, NX, NZ, XS, ZS, hwX, hwZ, WALK, CURB, CURBIN, XM, ZM, addCol, solidAt, ground, district, superAt, HBLK, SPEC, nodeOk, nsSeg, ewSeg, lit, cirCol, sign }) {
   const R = rng(20262), Q = Object.values(W.pois), st = { walls: 0, bays: 0, strips: 0, isles: 0, boards: 0 };
-  M.art = new T.MeshStandardMaterial({ map: atlas(), roughness: .8, transparent: false, alphaTest: .5, side: T.FrontSide }); M.art.emissive?.set(0xffffff); M.art.emissiveMap = M.art.map; M.art.emissiveIntensity = .3;
+  M.art ||= posters();
   // نقطه‌هایی که باید باز بمانند: در مغازه و شغل، ایستگاه، جای پارک، در خانه‌ها
   const KC = 24, keep = new Map(), kk = (x, z) => Math.floor(x / KC) * 5003 + Math.floor(z / KC), hold = (x, z, r) => { for (let a = Math.floor((x - 14) / KC); a <= Math.floor((x + 14) / KC); a++) for (let b = Math.floor((z - 14) / KC); b <= Math.floor((z + 14) / KC); b++) { const k = a * 5003 + b; (keep.get(k) || keep.set(k, []).get(k)).push([x, z, r]); } }, near = (x, z, m) => (keep.get(kk(x, z)) || []).some(k => Math.hypot(k[0] - x, k[1] - z) < k[2] + m);
   for (const p of Q) hold(p.x, p.z, 2.4); for (const d of W.doors) hold(d.x + d.nx * 1.4, d.z + d.nz * 1.4, 1.5); const J = v => Array.isArray(v) && typeof v[0] === 'number' ? hold(v[0], v[v.length > 2 ? 2 : 1], 3.4) : Array.isArray(v) && v.forEach(J); Object.values(W.job).forEach(J); for (const s of W.stops || []) { J(s.car); if (s.x !== undefined) hold(s.x, s.z, 4); if (s.at) J(s.at); }

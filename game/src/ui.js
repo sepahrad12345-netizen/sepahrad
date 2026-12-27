@@ -39,8 +39,10 @@ export const svg = (n, s = 24) => `<svg viewBox="0 0 24 24" width="${s}" height=
 export const icons = (r = document) => r.querySelectorAll('[data-i]').forEach(e => { if (!e.dataset.done) { e.insertAdjacentHTML('afterbegin', svg(e.dataset.i, e.dataset.s || 24)); e.dataset.done = 1; } });
 
 // ───── تنظیمات، جدا از پیشرفت بازی ─────
-const SK = 'neginshahr_set'; export const SET = { name: '', gfx: 'auto', sound: 1, clock: 'cycle', sens: 1, fps: 0, ctl: 0 };
+const SK = 'neginshahr_set'; export const SET = { name: '', gfx: 'auto', sound: 1, clock: 'cycle', sens: 1, fps: 0, ctl: 0, th: 0, lang: 'fin', vol: .7 };
 try { Object.assign(SET, JSON.parse(localStorage.getItem(SK) || '{}')); } catch { /* ذخیره بسته است */ }
+export const THEMES = [['Tala va Meshki', '#d1ab63'], ['Neon Banafsh', '#b07cff'], ['Abi Yakhi', '#58beff'], ['Sabz Zomorodi', '#3ed48e'], ['Ghermez-e Sport', '#ff5c5c'], ['Soorati-e Ghoroob', '#ff7ab0']];
+export const theme = () => { const d = document.documentElement; if (SET.th) d.dataset.th = SET.th; else delete d.dataset.th; }; theme();
 export const saveSet = () => { try { localStorage.setItem(SK, JSON.stringify(SET)); } catch { /* بدون ذخیره */ } };
 export const myName = () => SET.name || 'Shahrvand';
 
@@ -54,7 +56,7 @@ export const clearLog = () => $('log').replaceChildren();
 
 // ───── پنجره‌ی لیست: سرِ کهربایی، ردیف‌های شماره‌دار، دو دکمه‌ی پایین ─────
 export function list({ title, text = '', cols, rows, back, num = 1 }) {
-  $('sht').textContent = title; $('shp').textContent = bd(text); $('shp').hidden = !text; const b = $('shi'), n = cols?.length || Math.max(1, ...rows.map(r => r.c.length)); b.style.setProperty('--n', n); b.dataset.n = n;
+  $('sht').textContent = title; delete $('sht').dataset.k; $('shp').textContent = bd(text); $('shp').hidden = !text; const b = $('shi'), n = cols?.length || Math.max(1, ...rows.map(r => r.c.length)); b.style.setProperty('--n', n); b.dataset.n = n;
   $('shc').hidden = !cols; if (cols) { $('shc').style.setProperty('--n', n); $('shc').dataset.n = n; $('shc').replaceChildren(...cols.map(c => el('span', '', c))); }
   b.replaceChildren(...rows.map((r, i) => { const e = el('button', (r.k || '') + (r.dim ? ' dim' : '')); r.c.forEach((c, j) => { const s = el('span', r.t?.[j] || ''); if (!j && num) s.append(el('em', '', fa(i + 1))); if (!j && r.sw) { const w = el('i'); w.style.background = r.sw; s.append(w); } s.append(bd(c)); e.append(s); }); e.onclick = () => r.f?.(e); if (r.id) e.dataset.id = r.id; return e; })); b.scrollTop = 0;
   const k = $('shk'); k.hidden = !back; k.onclick = back || null; if (!$('dsh').open) $('dsh').showModal();

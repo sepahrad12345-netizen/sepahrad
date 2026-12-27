@@ -28,11 +28,12 @@ function put(o, L, z) {
 }
 const bind = (t, o) => { const p = R.properties.get(t), old = p.__webglTexture; p.__webglInit = true; p.__webglTexture = o.x; if (old) gl.deleteTexture(old); R.state.unbindTexture?.(); };
 export const TX = { city: new T.DataArrayTexture(), strip: new T.DataArrayTexture(), props: new T.DataArrayTexture(), t_leaf: new T.Texture(), t_palm: new T.Texture(), t_plant: new T.Texture(), road_decal: new T.Texture() };
-const SET = { city: [1024, 1024, 37], strip: [4096, 512, 4], props: [2048, 2048, 3] }, ONE = { t_leaf: [1024, 1024], t_palm: [512, 1024, 0, 1], t_plant: [1024, 1024, 0, 1], road_decal: [2048, 1024] };
+const SET = { city: [1024, 1024, 37], strip: [4096, 512, 4], props: [2048, 2048, 5] }, ONE = { t_leaf: [1024, 1024], t_palm: [512, 1024, 0, 1], t_plant: [1024, 1024, 0, 1], road_decal: [2048, 1024] };
 async function upload(P, k, slow) {
   for (const [name, [w, h, n]] of Object.entries(SET)) { const q = Object.keys(P).filter(f => f.startsWith(name + '_')); if (!q.length) continue; const o = make(gl.TEXTURE_2D_ARRAY, w / k, h / k, n); await Promise.all(q.map(async f => { const L = await open(P[f]); if (slow) await slow(); put(o, L, +f.slice(name.length + 1)); })); bind(TX[name], o); }
   for (const [name, [w, h, , c]] of Object.entries(ONE)) if (P[name]) { const o = make(gl.TEXTURE_2D, w / k, h / k, 0, c), L = await open(P[name]); if (slow) await slow(); put(o, L); bind(TX[name], o); }
 }
+const add = (P, m) => m ? Object.assign(P, pack(m)) : P; // دو لایه‌ی وسایل تازه در پرونده‌ی جدا
 export async function loadFast(r, tick) { const b = get(U('assets/fast/boot.bin')); await boot(r); await upload(pack(await b), 2); tick?.(); }
 // بعد از ورود، نسخه‌ی کامل آرام‌آرام می‌آید؛ هر فریم حداکثر یک لایه
 let turn = Promise.resolve(); const slow = () => turn = turn.then(() => new Promise(y => setTimeout(() => requestAnimationFrame(y), 60)));
@@ -40,9 +41,9 @@ export async function sharpen() { for (const f of ['hi_city', 'hi_rest']) await 
 
 // ───── متغیرهای مشترک همه‌ی شیدرها ─────
 const v = x => ({ value: x });
-export const G = { uL: v(new T.Vector3(0, 1, 0)), uSun: v(new T.Color()), uAmb: v(Array.from({ length: 9 }, () => new T.Vector3())), uHs: v(new T.Color()), uHg: v(new T.Color()), uLp: v(new T.Vector4()), uLc: v(new T.Color()), uBp: v(new T.Vector4()), uBd: v(new T.Vector3(0, 0, 1)), uBh: v(new Float32Array(9)), uFog: v(new T.Color()), uFd: v(0), uN: v(0), uWet: v(0), uSnow: v(0), uT: v(0), uQ: v(0), uSh: v(null), uSM: v(new T.Matrix4()), uEnv: v(null), uA: v(TX.city), uGm: v(null), uGo: v(new T.Vector4(0, 0, 0, 0)) };
+export const G = { uL: v(new T.Vector3(0, 1, 0)), uSun: v(new T.Color()), uAmb: v(Array.from({ length: 9 }, () => new T.Vector3())), uHs: v(new T.Color()), uHg: v(new T.Color()), uLp: v(new T.Vector4()), uLc: v(new T.Color()), uBp: v(new T.Vector4()), uBd: v(new T.Vector3(0, 0, 1)), uBh: v(new Float32Array(9)), uFog: v(new T.Color()), uFd: v(0), uN: v(0), uWet: v(0), uSnow: v(0), uT: v(0), uQ: v(0), uSh: v(null), uSM: v(new T.Matrix4()), uEnv: v(null), uA: v(TX.city), uGm: v(null), uGo: v(new T.Vector4(0, 0, 0, 0)), uHp: v(new T.Vector4(0, 0, 0, 1)), uHa: v(1.8) };
 // نقشه‌ی نور از بالا: قرمز = نزدیکی دیوار (سایه‌ی کنج)، سبز = نور چراغ‌های خیابان؛ یک بار ساخته می‌شود و هر پیکسل فقط یک بار می‌خواندش
-export async function groundMap(W) { await ease(groundMapG(W, 0, [-1290, -1040, 1743.6, 764.8], 1.2)); useGround(0); }
+export async function groundMap(W) { await ease(W.paveAt ? groundMapG(W, 0, [-1000, -1330, 1410, 770], 1.4) : groundMapG(W, 0, [-1290, -1040, 1743.6, 764.8], 1.2)); useGround(0); }
 const GMS = []; let gmAt = -1; export const useGround = k => { if (gmAt === k || !GMS[k]) return; gmAt = k; const [t, o] = GMS[k]; G.uGm.value = t; G.uGo.value.set(...o); };
 export function* groundMapG(W, K, [x0, z0, X1, Z1], S) {
   const w = Math.round((X1 - x0) / S) & ~3, h = Math.round((Z1 - z0) / S) & ~3, d = new Uint8Array(w * h * 2), seen = new Set(), R = 3.4;
@@ -143,14 +144,16 @@ export function* cityGeoG(parts) { // parts: [{ g: Geo, m: متریال راهن
 }
 export const terrainMat = () => base({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 6 }, {}, `#define CITY
 attribute vec4 wt; varying vec4 vQ; varying vec2 vU;\n${VP}\nvoid main(){ vQ=wt; vU=uv; put(modelMatrix*vec4(position,1.),normal); }`, `uniform sampler2DArray uA; uniform float uSnow; varying vec4 vQ; varying vec2 vU;
-${FP}
+${FP.replace('uFd*uFd*q', 'uFd*uFd*q*mix(1.,.42,smoothstep(40.,320.,vW.y))')}
 mediump vec3 two(float l, vec2 u){ return texture(uA,vec3(u,l)).rgb*.55+texture(uA,vec3(u*.173+.37,l)).rgb*.45; }
-void main(){ mediump float m=texture(uA,vec3(vU*.021,35.)).r, k=texture(uA,vec3(vU*.13,35.)).r; mediump vec3 q=two(31.,vU*.9)*mix(vec3(1.05,1.,.84),vec3(.72,.86,.62),smoothstep(.45,.7,m)); mediump float w=smoothstep(.3,.7,vQ.x+(k-.6)*.5);
-if(w>.01) q=mix(q,two(32.,vU*.32)*1.05,w); if(vQ.x<-.01) q=mix(q,two(13.,vU*2.2)*vec3(.9,.84,.8),-vQ.x); if(vQ.y>.01) q=mix(q,two(33.,vU*1.6),vQ.y); if(vQ.z>.01) q=mix(q,two(30.,vU*1.2),vQ.z); if(vQ.w>.01) q=mix(q,vec3(.86,.9,.95)*(.8+k*.3),smoothstep(.35,.65,vQ.w+(k-.6)*.6)); q*=.62+m*.6;
-mediump vec3 n=normalize(vN); { mediump vec3 c=q; ${SN.replaceAll('SNK', '1.02')} q=c; } done(q*(vAm+uSun*(max(dot(n,uL),0.)*shade())+lamps(n)),1.); }`);
+void main(){ mediump float m=texture(uA,vec3(vU*.021,35.)).r, k=texture(uA,vec3(vU*.13,35.)).r; mediump vec3 q=two(31.,vU*.9); q=mix(vec3(dot(q,vec3(.3,.59,.11))),q,.62)*mix(vec3(1.02,1.,.93),vec3(.76,.86,.68),smoothstep(.45,.7,m)); mediump float w=smoothstep(.3,.7,vQ.x+(k-.6)*.5);
+if(w>.01) q=mix(q,two(32.,vU*.32)*1.05,w); if(vQ.x<-.01) q=mix(q,two(13.,vU*2.2)*vec3(.9,.84,.8),-vQ.x); if(vQ.y>.01) q=mix(q,two(33.,vU*1.6),vQ.y); if(vQ.z>.01) q=mix(q,two(30.,vU*1.2),vQ.z); mediump vec3 n=normalize(vN); if(vQ.w>.01){ /* برف روی شیب تند نمی‌ماند: سنگ تیره از لای برف بیرون می‌زند */ mediump vec3 r1=texture(uA,vec3(vU*.034,32.)).rgb, r2=texture(uA,vec3(vU*.009+.2,32.)).rgb; mediump float r=dot(r1+r2,vec3(.17)); q=mix(q,mix(vec3(.90,.95,1.02)*(.72+r*.8),(r1+r2)*vec3(.20,.18,.165),smoothstep(.50,.66,1.-n.y+(.36-r)*2.1)*.95),smoothstep(.35,.65,vQ.w+(k-.6)*.6)); } q*=.62+m*.6; { mediump vec3 c=q; ${SN.replaceAll('SNK', '1.02')} q=c; } done(q*(vAm+uSun*(max(dot(n,uL),0.)*shade())+lamps(n)),1.); }`);
 
 // ───── بقیه‌ی مدل‌ها: هر متریال معمولی خودکار به نسخه‌ی سبک تبدیل می‌شود ─────
 const objVS = `uniform float uT;
+#ifdef HOLE
+varying vec3 vHo;
+#endif
 #ifdef MR
 attribute vec4 _mr; varying vec4 vMR;
 #endif
@@ -175,17 +178,27 @@ mm=modelMatrix*instanceMatrix;
 float ph=mm[3].x*.31+mm[3].z*.17; transformed.xz+=vec2(sin(uT*1.3+ph+position.y),cos(uT*1.1+ph))*.012*position.y;
 #endif
 #endif
-put(mm*vec4(transformed,1.),normalize(mat3(mm)*objectNormal)); }`;
+put(mm*vec4(transformed,1.),normalize(mat3(mm)*objectNormal)); 
+#ifdef HOLE
+vHo=vec3(gl_Position.xy,gl_Position.w);
+#endif
+}`;
 // تکه‌ی شیدر اضافه‌ی یک متریال (مو، پرچم) در موتور سبک
-const hooked = (m, v, f) => { const h = m.userData.hook; return h ? [v.replace('#include <common>', '#include <common>\n' + h.vd).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + h.vb).replace('mat3(mm)*objectNormal)); }', 'mat3(mm)*objectNormal)); ' + (h.ve || '') + ' }'), f.replace('#include <common>', '#include <common>\n' + h.fd).replace('mediump vec3 c=t.rgb*uC;', 'vec4 diffuseColor=vec4(t.rgb*uC,1.);\n' + h.fm + '\nmediump vec3 c=diffuseColor.rgb;').replace('#ifdef FLAT\nmediump vec3 n=', h.fe ? 'diffuseColor.rgb=c;\n' + h.fe + '\nc=diffuseColor.rgb;\n#ifdef FLAT\nmediump vec3 n=' : '#ifdef FLAT\nmediump vec3 n=')] : [v, f]; };
+const hooked = (m, v, f) => { const h = m.userData.hook; return h ? [v.replace('#include <common>', '#include <common>\n' + h.vd).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + h.vb).replace('mat3(mm)*objectNormal)); ', 'mat3(mm)*objectNormal)); ' + (h.ve || '')), f.replace('#include <common>', '#include <common>\n' + h.fd).replace('mediump vec3 c=t.rgb*uC;', 'vec4 diffuseColor=vec4(t.rgb*uC,1.);\n' + h.fm + '\nmediump vec3 c=diffuseColor.rgb;').replace('#ifdef FLAT\nmediump vec3 n=', h.fe ? 'diffuseColor.rgb=c;\n' + h.fe + '\nc=diffuseColor.rgb;\n#ifdef FLAT\nmediump vec3 n=' : '#ifdef FLAT\nmediump vec3 n=')] : [v, f]; };
 const objFS = `#include <common>
 #include <color_pars_fragment>
 varying vec2 vU; uniform mediump vec3 uC, uE; uniform mediump float uEi, uO, uR, uM, uAt, uKn; uniform sampler2D uMap, uNor, uEm; uniform sampler2DArray uTx; uniform float uPf; uniform float uLy, uSnow; uniform vec4 uUv;
+#ifdef HOLE
+uniform vec4 uHp; uniform float uHa; varying vec3 vHo;
+#endif
 #ifdef MR
 varying mediump vec4 vMR;
 #endif
 ${FP}
 void main(){ vec2 u=vU*uUv.xy+uUv.zw; mediump vec4 t=vec4(1.);
+#ifdef HOLE
+if(vHo.z<uHp.z){ vec2 hq=(vHo.xy/vHo.z-uHp.xy)*vec2(uHa,1.)/uHp.w; if(dot(hq,hq)<.62+.5*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; }
+#endif
 #ifdef MAP
 t=texture(uMap,u);
 #endif
@@ -216,6 +229,9 @@ mediump vec3 n=normalize(vN);
 #endif
 #if defined(TWO) && !defined(WIND) && !defined(FLAT)
 if(!gl_FrontFacing) n=-n;
+#endif
+#ifdef HAIR
+n=normalize(n*.38+normalize(cameraPosition-vW)*.45+vec3(0.,.3,0.)); /* کارت‌های مو یک‌دست نور می‌گیرند؛ درزشان پیدا نیست */
 #endif
 #ifdef NOR
 { vec3 p=dFdx(vW), q=dFdy(vW); vec2 s=dFdx(vU), r=dFdy(vU); vec3 x=cross(q,n), y=cross(n,p), A=x*s.x+y*r.x, B=x*s.y+y*r.y; float d=max(dot(A,A),dot(B,B)); float k=d==0.?0.:inversesqrt(d); vec3 m=texture(uNor,u).xyz*2.-1.; m.xy*=uKn; n=normalize(A*(m.x*k)+B*(m.y*k)+n*m.z); }
@@ -281,7 +297,7 @@ const live = f => ({ get value() { return f(); }, set value(_) {} }), NONE = new
 // هر متریال برای مدل تکی، تکراری و تکراری رنگی نسخه‌ی جدا دارد؛ وگرنه شیدرش هر فریم چند بار از نو تنظیم می‌شد
 const caches = [0, 1, 2].map(() => new WeakMap()); export function fastOf(m, ob) {
   const cache = caches[ob?.isInstancedMesh ? ob.instanceColor ? 2 : 1 : 0]; let f = cache.get(m); if (f) return f; let side = m.side; if (m.transparent && side === T.BackSide && !m.forceSinglePass) { m.forceSinglePass = true; side = T.DoubleSide; } /* سه‌بعدی‌ساز شیشه‌ی دورو را دو بار می‌کشد و سمتش را موقتی عوض می‌کند */ if (m.userData.K === 'terrain') f = terrainMat(); else if (m.userData.K === 'water') f = waterMat(); else {
-    const D = {}, L = m.userData.L, map = m.map, rep = m.userData.rep; if (L) D.ARR = 1; else if (map) D.MAP = 1; if (m.alphaTest > 0 && map) D.CUT = 1; if (m.userData.wind) D.WIND = 1; if (m.userData.thin) D.THIN = 1; if (map && !L && /^(head|skin|body(\.\d+)?)$/.test(m.name)) D.SKIN = 1; if (m.flatShading) D.FLAT = 1; if (side === T.DoubleSide) D.TWO = 1; if (m.normalMap && m.userData.nor) D.NOR = 1; if (L || m.roughness < .75 || m.metalness > .3) D.SHINY = 1; if (m.clearcoat > 0) D.COAT = 1; if (m.userData.mr) D.MR = D.SHINY = 1; if (m.emissiveMap && m.emissiveMap !== map && !L) D.EMAP = 1; if (m.emissiveMap && m.emissiveMap === map) D.EMAP = 1;
+    const D = {}, L = m.userData.L, map = m.map, rep = m.userData.rep; if (L) D.ARR = 1; else if (map) D.MAP = 1; if (m.alphaTest > 0 && map) D.CUT = 1; if (m.userData.wind) D.WIND = 1; if (m.userData.thin) D.THIN = 1; if (m.userData.hole) D.HOLE = 1; if (map && !L && /^(head|skin|body(\.\d+)?)$/.test(m.name)) D.SKIN = 1; if (/^opacity/.test(m.name)) D.HAIR = 1; if (m.flatShading) D.FLAT = 1; if (side === T.DoubleSide) D.TWO = 1; if (m.normalMap && m.userData.nor) D.NOR = 1; if ((L || m.roughness < .75 || m.metalness > .3) && !D.HAIR) D.SHINY = 1; if (m.clearcoat > 0) D.COAT = 1; if (m.userData.mr) D.MR = D.SHINY = 1; if (m.emissiveMap && m.emissiveMap !== map && !L) D.EMAP = 1; if (m.emissiveMap && m.emissiveMap === map) D.EMAP = 1;
     f = base({ defines: D, transparent: m.transparent, depthWrite: m.depthWrite, depthTest: m.depthTest, side, vertexColors: m.vertexColors, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, blending: m.blending, forceSinglePass: true, toneMapped: m.toneMapped }, {
       ...m.userData.hook?.u, uC: v(m.color), uE: v(m.emissive), uEi: live(() => m.emissiveIntensity), uO: live(() => m.transparent ? m.opacity : 1), uR: live(() => m.roughness), uM: live(() => m.metalness), uAt: v(m.alphaTest), uPf: live(() => m.userData.pf || 0), uKn: live(() => D.COAT ? m.clearcoat : m.normalScale.x), uMap: live(() => m.map), uNor: live(() => m.normalMap), uEm: live(() => m.emissiveMap), uTx: v(L ? TX[L[0]] : TX.city), uLy: v(L ? L[1] : 0), uUv: live(() => { if (rep) return NONE2(rep); const t = m.map; if (!t || t.repeat.x === 1 && t.repeat.y === 1 && !t.offset.x && !t.offset.y) return NONE; const w = t.userData.uv4 ||= new T.Vector4(); return w.set(t.repeat.x, t.repeat.y, t.offset.x, t.offset.y); }) }, ...hooked(m, objVS, objFS));
   }

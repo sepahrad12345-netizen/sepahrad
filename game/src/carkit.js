@@ -1,4 +1,5 @@
 // بارگذاری ماشین + رنگ بدنه + پلاک ایران؛ هم نمایشگاه و هم بازی از همین استفاده می‌کنند
+import { newWheels } from './wheel.js';
 import { split } from './hubs.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -33,8 +34,8 @@ export async function loadCar(c, base = './assets/models/cars/', lod = false) {
     if (/Tire_Cover/.test(k.name)) k.color.set(0xa3a7ab);
     for (const t of [k.map, k.normalMap]) if (t) t.anisotropy = 8;
   });
-  for (const w of wheels) trueUp(w); split(m, c, lod !== true);
-  if (lod === true) return m; m.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(m); plates(m, c, bb, lod || '');
+  for (const w of wheels) { trueUp(w); w.traverse(o => { const a = o.isMesh && o.geometry.attributes.color; if (!a || o.geometry.userData.dim) return; o.geometry.userData.dim = 1; for (let i = 0; i < a.count; i++) { const r = a.getX(i), g = a.getY(i), b = a.getZ(i), l = Math.max(r, g, b); if (l > .52 && l - Math.min(r, g, b) < .16) { const k = .52 / l; a.setXYZ(i, r * k, g * k, b * k); } } }); } split(m, c, lod !== true);
+  if ((lod === true || lod === 'kit') && !m.userData.nw) { m.userData.nw = 1; newWheels(m, c); } if (lod === true) return m; m.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(m); plates(m, c, bb, lod || '');
   return { root: m, wheels, bb, setColor: x => c.color && paint?.color.set(x) };
 }
 export function plateTexture(code = ['۱۲', 'ب', '۳۴۵', '۱۱']) {

@@ -10,5 +10,5 @@ export const ORGS = {
   alvand: { n: 'Alvand', long: 'Khandan-e Alvand', c: '#5a8fd8', lv: 8, maf: 1, pay: W(140, 170, 205, 250, 310, 400), ranks: ['Tazevared', 'Sarbaz', 'Mohafez', 'Sardaste', 'Moaven', 'Pedarkhande'], poi: 'hq_alvand', about: 'Mahalle gereftan va mahmoole. Raghib: Khandan-e Shahin.' },
 };
 // جای تحویل محموله: حیاط هر مقر
-export const HQ = { shahin: [508, -449], alvand: [360.5, 711], police: [132, -327.9] };
-export const DROPS = [[819.8, 752.9, 'Sahel-e Bandar'], [-819.5, -172.1, 'Gharb-e Shahrara'], [-681.6, 477.9, 'Payin Shahr'], [1296.9, -72.9, 'Shahrak Shargh'], [1072.9, 554.8, 'Shahrak Sanati'], [-282.8, 727.1, 'Bolvar Saheli'], [-522.3, -552.1, 'Bala Shahr'], [432.1, 132, 'Markaz-e Shahr'], [22.1, 249.8, 'Khiaban Vali'], [1072.9, -509.9, 'Shargh-e Bala Shahr']];
+export const HQ = { shahin: [800.5, -140], alvand: [63.5, 666], police: [-312, 24] };
+export const DROPS = [[-608, 463.1, 'Payin Shahr'], [-735, 560, 'Koochehaye Payin Shahr'], [-500, 350, 'Naziabad'], [1120, 300, 'Shahrak Sanati'], [1188, 640, 'Anbarhaye Sanati'], [740, 540, 'Bandar'], [-300, -150, 'Park-e Laleh'], [60, 745, 'Sahel'], [-160, 870, 'Eskele'], [-770, -230, 'Shahrara'], [780, -730, 'Niavaran'], [250, -660, 'Bala Shahr'], [966, 60, 'Shahrak Shargh'], [80, 560, 'Khorasan'], [-240, 340, 'Moniriyeh'], [-560, -500, 'Zir-e Pol-e Hemmat']];

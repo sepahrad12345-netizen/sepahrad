@@ -14,7 +14,7 @@ export const loadGait = s => CLIP[s] ||= get(`./assets/models/skins/gait_${s}.bi
 const arcP = (a, b) => { const d = Math.abs(a - b) % 1; return d > .5 ? 1 - d : d; }, qa = new T.Quaternion(), qb = new T.Quaternion(), qc = new T.Quaternion(), UP = new T.Vector3(0, 1, 0);
 export class Rig {
   // هر شخصیت راه رفتن خودش را دارد: [تاب شانه، تاب دست، سهم چرخش تنه، خم آرنج]
-  constructor(root, clips, gait, fem, st) { const Y = this.st = { s: [.62, .55, 1.5, 1.25], c: [.1, .16, .75, .35], p: [.26, .5, .9, 1.5], n: [.24, .3, 1, .8] }[st] || [.24, .3, 1, .8]; this.cj = fem ? .6 : 1; this.sg = 0; this.mx = new T.AnimationMixer(root); this.root = root; this.I = gait.info; this.nat = LOOP.map(n => this.I[n].v); this.cyc = LOOP.map(n => this.I[n].n / 30); this.acts = {}; for (const c of clips) if (!gait[c.name]) this.acts[c.name] = this.mx.clipAction(c); for (const k in gait) if (k !== 'info') this.acts[k] = this.mx.clipAction(gait[k]); this.w = {}; this.to = {}; this.ph = 0; this.k = 12; this.gnd = null; this.one = null; this.ft = 1; this.v = 0; this.pv = 0; this.ac = this.sw = this.lk = 0; this.sav = []; root.traverse(o => { const k = /Bip01[_ ]?(Spine1|Spine2|Neck|Head)$/.exec(o.name); if (k) (this.B ||= {})[k[1]] = o; }); }
+  constructor(root, clips, gait, fem, st) { const Y = this.st = { s: [.62, .55, 1.5, 1.25], c: [.1, .16, .75, .35], p: [.26, .5, .9, 1.5], n: [.24, .3, 1, .8] }[st] || [.24, .3, 1, .8]; this.fem = !!fem; this.sg = 0; this.mx = new T.AnimationMixer(root); this.root = root; this.I = gait.info; this.nat = LOOP.map(n => this.I[n].v); this.cyc = LOOP.map(n => this.I[n].n / 30); this.acts = {}; for (const c of clips) if (!gait[c.name]) this.acts[c.name] = this.mx.clipAction(c); for (const k in gait) if (k !== 'info') this.acts[k] = this.mx.clipAction(gait[k]); this.w = {}; this.to = {}; this.ph = 0; this.k = 12; this.gnd = null; this.one = null; this.ft = 1; this.v = 0; this.pv = 0; this.ac = this.sw = this.lk = 0; this.sav = []; root.traverse(o => { const k = /Bip01[_ ]?(Spine1|Spine2|Neck|Head)$/.exec(o.name); if (k) (this.B ||= {})[k[1]] = o; }); }
   // هدف وزن‌ها؛ fade صفر یعنی فوری
   aim(to, fade) { this.to = to; this.k = fade > 0 ? 3 / fade : 1e4; }
   play(n, fade = .22, clip) { this.one = null; this.v = 0; this.still(n, fade, clip); }
@@ -37,18 +37,17 @@ export class Rig {
   brake(dt) { const o = this.one, s0 = this.at(o.I, 's', o.f); o.r = damp(o.r, 1.25, 5, dt); o.f = Math.min(o.I.n, o.f + dt * 30 * o.r); const d = Math.max(0, this.at(o.I, 's', o.f) - s0); if (o.I.end - this.at(o.I, 's', o.f) < .02 && o.f > o.I.n * .45) this.one = null; return this.v = dt > 0 ? d / dt : 0; }
   // چرخش درجا: قدم‌ها با زاویه‌ی چرخیده جلو می‌روند
   twist(dy) { const n = dy > 0 ? 'TurnL' : 'TurnR', I = this.I[n]; if (this.one?.n !== n) { this.one = { k: 'turn', n, I, f: 10, q: 0 }; this.aim({ [n]: 1 }, .14); } const o = this.one; o.q = .16; o.f += Math.abs(dy) / 1.5 * (I.n - 26); if (o.f > I.n - 14) o.f = 12; }
-  // یک قدم حرکت؛ own یعنی توقف را بازی خودش با halt و brake می‌راند
-  move(v, dt, own) {
-    v = Math.abs(v); const p = this.v, o = this.one; this.v = v; if (this.dir === -1) { this.one = null; return this.loop(v, dt); }
-    if (!own && !o && v < p - dt * 1.6 && p > .9 && v < (p > 2.6 ? 3.4 : 1.35)) { if (this.halt(v)) this.one.far = 1; }
-    const q = this.one; if (q?.k === 'end') { if (!q.far) return; const c = this.slope(q.I, q.f); q.f = Math.min(q.I.n, q.f + dt * 30 * clamp(v / Math.max(.25, c), .9, 1.9)); if (v > p + dt * 1.2 && v > .7) { this.ph = q.I.p[Math.floor(q.f)]; this.one = null; } else { if (q.f >= q.I.n - 1) this.one = null; return; } }
-    if (own && !this.one && v < .6 && v <= p + dt * 2) return this.rest(dt); // ته‌مانده‌ی سرعت موقع ایستادن قدم تازه نیست
-    if (!this.one || this.one.k === 'turn') { if (v < .12 && !own) return this.rest(dt); if (p < .3 && !(this.w.Walk > .5 || this.w.Jog > .5 || this.w.Run > .5)) this.begin(this.fast ?? v > 2.2); else this.one = null; }
-    const g = this.one; if (g?.k === 'go') { g.s += v * dt; while (g.f < g.I.n - 1 && g.I.s[Math.floor(g.f) + 1] <= g.s) g.f++; const i = Math.floor(g.f), a = g.I.s[i], b = g.I.s[i + 1]; g.f = Math.min(g.I.n, i + clamp((g.s - a) / Math.max(1e-3, b - a), 0, .999)); if (g.f >= g.I.n - 3 || g.s >= g.I.end) { this.ph = g.I.p[g.I.n]; this.one = null; this.loop(v, 0, .24); } return; }
-    this.loop(v, dt);
+  // یک قدم حرکت، مثل ویدیوی ایران‌سمپ: بدون قدمِ شروع و پایانِ اضافه؛ بدن همان لحظه راه می‌افتد و همان لحظه می‌ایستد
+  move(v, dt) {
+    v = Math.abs(v); this.one = null; if (v < .12) return this.rest(dt); const W = this.w;
+    if (this.v < .12 && (W.Walk || 0) + (W.Jog || 0) + (W.Run || 0) < .25) { this.ph = this.ft > 0 ? .19 : .69; this.ft = -this.ft; } // قدم اول از حالتی که پاها کنار هم‌اند
+    this.v = v; this.loop(v, dt, .15);
   }
-  // ایستاده
-  rest(dt) { const o = this.one; this.v = 0; if (o?.k === 'end') { if (!o.far) return; o.f = Math.min(o.I.n, o.f + dt * 36); if (o.f < o.I.n - 2 && o.I.end - this.at(o.I, 's', o.f) > .01) return; } if (o?.k === 'turn' && (o.q -= dt) > 0) return; const s = this.one ? .3 : .34; this.one = null; if (this.to.Idle !== 1 || Object.keys(this.to).length > 1) this.still('Idle', this.acts.Idle && this.w.Idle ? .2 : s); }
+  // ایستادن: پاها در کمتر از یک‌چهارم ثانیه کنار هم می‌آیند
+  rest(dt) {
+    const o = this.one, W = this.w; if (o?.k === 'turn' && (o.q -= dt) > 0) return; this.v = 0; this.one = null; const mv = (W.Walk || 0) + (W.Jog || 0) + (W.Run || 0);
+    if (mv > .05) { const q = this.ph % .5, d = (.25 - q + .5) % .5; this.ph = (this.ph + Math.min(d, dt * 1.5)) % 1; } if (this.to.Idle !== 1 || Object.keys(this.to).length > 1) this.still('Idle', this.acts.Idle && this.w.Idle ? .2 : .24);
+  }
   update(dt) {
     for (let i = this.sav.length; i--;) this.sav[i][0].quaternion.copy(this.sav[i][1]); this.sav.length = 0;
     const e = 1 - Math.exp(-this.k * dt), W = this.w, O = this.one; for (const n in this.to) W[n] ??= 0;
@@ -74,7 +73,7 @@ export class Rig {
     if (on || Math.abs(s) > .01) this.feet(B, L, dt, s);
     if (a > .01) { this.tw(B.Spine, 0, 0, s * .05); this.tw(B.Spine1, 0, L.yaw * .1, s * .02); this.tw(B.LUpperArm, -.03 * a, 0, a * .035 - s * .03); this.tw(B.RUpperArm, -.03 * a, 0, -a * .035 - s * .03); this.tw(B.LForearm, (-.1 + br * .008) * a, 0, 0); this.tw(B.RForearm, (-.14 + br * .008) * a, 0, 0); } this.tw(B.Neck, L.pt * .45, L.yaw * .4, -s * .03); this.tw(B.Head, L.pt * .55, L.yaw * .5, -s * .02);
     // مشت نیمه‌بسته موقع دویدن
-    L.fist = damp(L.fist, Math.min(1, (W.Run || 0) + (W.Jog || 0) * .6 + (this.one?.n?.includes('R') && this.one.k !== 'turn' ? .5 : 0) + (this.fly ? .7 : 0)), 7, dt); if (L.fist > .03 && !this.quiet) for (const c of ['L', 'R']) { const F = B.F[c]; if (F.length < 9) continue; const ax = this.curl(B, c); for (const [f, j] of F) { this.sav.push([f, f.quaternion.clone()]); f.quaternion.premultiply(qa.setFromAxisAngle(ax.get(f), L.fist * [.55, .8, .5][j])); } }
+    L.fist = damp(L.fist, Math.min(1, (W.Run || 0) * 1.1 + (W.Jog || 0) * .95 + (W.Walk || 0) * .46 + (W.Idle || 0) * .34 + (this.fly ? .5 : 0)), 7, dt); if (L.fist > .03 && !this.quiet) for (const c of ['L', 'R']) { const F = B.F[c]; if (F.length < 9) continue; const ax = this.curl(B, c); for (const [f, j] of F) { this.sav.push([f, f.quaternion.clone()]); f.quaternion.premultiply(qa.setFromAxisAngle(ax.get(f), L.fist * [.55, .8, .5][j])); } }
   }
   // تنه و سر صاف می‌ماند: چرخش و کج شدنِ زیادیِ کمر و گردن در راه رفتن، دویدن و مخصوصا ایستادن گرفته می‌شود
   calm(dt) {
@@ -86,13 +85,22 @@ export class Rig {
     const fix = (bone, b0, on, sh, kp) => { E0.setFromQuaternion(rel(bone).multiply(b0), 'YXZ'); const c = [E0.x, E0.y, E0.z].map((v, i) => -clamp(v, -.7, .7) * (1 - kp[i]) * this.cg); for (const [b, s] of on) this.tw(b, c[0] * s, c[1] * s, c[2] * s); };
     fix(B.Spine2, this.base[0], [[B.Spine, .4], [B.Spine1, .6]], 1, keep); fix(B.Head, this.base[1], [[B.Neck, .5], [B.Head, .5]], 1, [.35, .3, .3]);
   }
-  // راه رفتن با کمی لوطی‌گری: شانه‌ها با هر قدم می‌چرخند و روی پای تکیه می‌افتند، دست‌ها نزدیک بدن‌اند و آرنج کمی خم است
+  // حالت بدن و دست از روی ویدیوی ایران‌سمپ. راه رفتن: سینه صاف، دست‌ها کمی باز از بدن با آرنج نیمه‌خم. دویدن: تنه کمی جلو، آرنج نود درجه و نزدیک بدن
   swag(dt) {
-    const W = this.w, O = this.one, go = O && O.k !== 'turn' ? O : null, R = Math.min(1, (W.Run || 0) + (W.Jog || 0) * .6 + (go?.n.endsWith('R') || go?.n.endsWith('R2') ? .8 : 0)), mv = Math.min(1, (W.Walk || 0) + (W.Jog || 0) + (W.Run || 0) + (go ? 1 : 0)); this.sg = damp(this.sg, this.quiet || this.dir === -1 || this.fly || this.v < .25 ? 0 : mv, 7, Math.min(dt, .1)); const k = this.sg * this.cj; if (k < .01) return; const B = this.bones || this.find(); if (!B.ok) return;
-    const p = (go ? this.at(go.I, 'p', go.f) : this.ph) * 6.2832, s = Math.cos(p), c = Math.sin(p), f = Math.cos(p * 2), m = (a, b) => (a + (b - a) * R) * k * this.st[0], tw = m(.12, .12), ro = m(.075, .06), ab = m(.02, -.05), sw = m(.17, .13) / this.st[0] * this.st[1], el = m(.34, .06) / this.st[0] * .3 * this.st[3];
-    this.tw(B.Spine, m(-.035, .03), -s * tw * .25, -c * ro * .5); this.tw(B.Spine1, m(-.02, .03) + f * .02 * k, s * tw, -c * ro); this.tw(B.Spine2, 0, s * tw * .8, -c * ro * .7); this.tw(B.LClavicle, 0, s * .015 * k, c * .01 * k); this.tw(B.RClavicle, 0, s * .015 * k, c * .01 * k);
-    this.tw(B.Neck, m(.02, -.03), -s * tw * .85, c * ro * 1.0); this.tw(B.Head, f * .008 * k, -s * tw * .75, c * ro * .75);
-    this.tw(B.LUpperArm, s * sw, 0, ab + Math.max(0, s) * .02 * k); this.tw(B.RUpperArm, -s * sw, 0, -ab - Math.max(0, -s) * .02 * k); this.tw(B.LForearm, -el * (.75 - s * .35), 0, 0); this.tw(B.RForearm, -el * (.75 + s * .35), 0, 0);
+    const W = this.w, wk = W.Walk || 0, jg = W.Jog || 0, rn = W.Run || 0, mv = Math.min(1, wk + jg + rn); this.sg = damp(this.sg, this.quiet || this.dir === -1 || this.fly ? 0 : mv, 12, Math.min(dt, .1)); const k = this.sg; if (k < .01) return; const B = this.bones || this.find(); if (!B.ok) return;
+    const R = clamp((jg + rn) / Math.max(.05, mv), 0, 1), S = rn / Math.max(.05, mv), p = this.ph * 6.2832, s = Math.cos(p), c = Math.sin(p), f = Math.cos(p * 2), F = this.fem, m = (a, b) => a + (b - a) * R, tw = m(F ? .06 : .1, .15) * k, ro = m(F ? .03 : .045, .03) * k;
+    this.tw(B.Spine, m(-.02, .05) * k, -s * tw * .25, -c * ro * .5); this.tw(B.Spine1, m(-.025, .06) * k + f * .012 * k, s * tw * .6, -c * ro * .8); this.tw(B.Spine2, 0, s * tw * .6, -c * ro * .4);
+    this.tw(B.Neck, m(.02, -.05) * k, -s * tw * .5, c * ro * .8); this.tw(B.Head, m(.01, -.04) * k, -s * tw * .45, c * ro * .7); if (F && R < .9) this.tw(B.P, 0, 0, c * .045 * k * (1 - R));
+    // دست‌ها: جهت بازو و ساعد مستقیم داده می‌شود؛ پس نه خشک می‌ماند و نه توی لباس می‌رود
+    const lag = this.ph * 6.2832 - .22, g = Math.cos(lag), Y = this.st, w = k * (F ? .8 : .94); for (const [q, n] of [['L', 1], ['R', -1]]) {
+      const u = -n * g, th = m((F ? 0 : -.02) + u * (F ? .24 : .29), -.42 + u * (.52 + S * .12)), ab = m(F ? .1 : .19 + Y[0] * .06, F ? .2 : .27), el = m((F ? .26 : .36) + Math.max(0, u) * .15 + Y[3] * .05, 1.62 + u * .14 - S * .1), inn = m(.1 + Math.max(0, u) * .16, .36 + Math.max(0, u) * .16);
+      this.aimAt(B[q + 'UpperArm'], B[q + 'Forearm'], n * Math.sin(ab), -Math.cos(ab) * Math.cos(th), Math.cos(ab) * Math.sin(th), w); this.aimAt(B[q + 'Forearm'], B[q + 'Hand'], n * (Math.sin(ab) * .6 - inn), -Math.cos(th + el), Math.sin(th + el), w); this.sav.push([B[q + 'Hand'], B[q + 'Hand'].quaternion.clone()]); B[q + 'Hand'].quaternion.slerp(this.hand(B, q), w * .7);
+    }
+  }
+  hand(B, q) { return (this.hq ||= { L: B.LHand.quaternion.clone(), R: B.RHand.quaternion.clone() })[q]; }
+  // استخوان را طوری می‌چرخاند که بچه‌اش رو به جهت داده‌شده (در فضای خود بدن) باشد
+  aimAt(b, ch, x, y, z, w) {
+    if (!b || !ch) return; const H = this.root.parent; this.sav.push([b, b.quaternion.clone()]); b.updateWorldMatrix(true, false); ch.updateMatrix(); ch.updateMatrixWorld(true); H.getWorldQuaternion(qd); const a = b.getWorldPosition(v0), d = ch.getWorldPosition(v1).sub(a).normalize(), t = v2.set(x, y, z).normalize().applyQuaternion(qd); qa.setFromUnitVectors(d, t); if (w < 1) qa.slerp(qb.identity(), 1 - w); b.getWorldQuaternion(qb); b.parent.getWorldQuaternion(qc); b.quaternion.copy(qc.invert()).multiply(qa).multiply(qb); b.updateMatrixWorld(true);
   }
   curl(B, c) { const K = this.cx ||= {}; if (K[c]) return K[c]; const m = K[c] = new Map(), F = B.F[c], i = F.find(q => /Finger1$/.test(q[0].name))[0], p = F.find(q => /Finger4$/.test(q[0].name))[0], ax = i.getWorldPosition(new T.Vector3()).sub(p.getWorldPosition(v1)).normalize(); if (c === 'L') ax.negate(); for (const [f] of F) { f.parent.getWorldQuaternion(qa); m.set(f, ax.clone().applyQuaternion(qa.invert())); } return m; }
   feet(B, L, dt, s) {
@@ -110,7 +118,7 @@ export class Rig {
     for (const c of ['L', 'R']) { const F = B[c + 'Foot'], th = B[c + 'Thigh'], cf = B[c + 'Calf'], A = T0[c]; for (const b of [th, cf, F]) this.sav.push([b, b.quaternion.clone()]); th.getWorldPosition(v0); cf.getWorldPosition(v1); F.getWorldPosition(v2); const po = v5.copy(v1).sub(v0).addScaledVector(v3.copy(v2).sub(v0), -.5).multiplyScalar(4).addScaledVector(fw, .25).clone(); limb(th, cf, F, A.p, po); F.parent.getWorldQuaternion(qa); F.quaternion.copy(qa.invert()).multiply(A.q); F.updateMatrixWorld(true); }
   }
   // تنه با شتاب و پیچ خم می‌شود، سر زودتر از بدن به سمت مسیر نگاه می‌کند
-  body(v, yr, dt, look = 0) { if (dt <= 0) return; const a = clamp((v - this.pv) / dt, -9, 9); this.pv = v; this.ac = damp(this.ac, a, 7, dt); this.sw = damp(this.sw, clamp(v * yr, -9, 9), 7, dt); this.lk = damp(this.lk, clamp(look, -1, 1), 8, dt); const p = clamp(this.ac * .008, -.045, .06) + smooth(3.4, 5, v) * .015, r = clamp(this.sw * -.012, -.09, .09); this.lean = [p, r, this.lk]; this.root.rotation.set(p, 0, r); }
+  body(v, yr, dt, look = 0) { if (dt <= 0) return; const a = clamp((v - this.pv) / dt, -9, 9); this.pv = v; this.ac = damp(this.ac, a, 7, dt); this.sw = damp(this.sw, clamp(v * yr, -9, 9), 7, dt); this.lk = damp(this.lk, clamp(look, -1, 1), 8, dt); const p = clamp(this.ac * .005, -.035, .05), r = clamp(this.sw * -.009, -.07, .07); this.lean = [p, r, this.lk]; this.root.rotation.set(p, 0, r); }
   flat() { if (!this.lean) return; this.lean = null; this.ac = this.sw = this.lk = this.pv = 0; this.root.rotation.set(0, 0, 0); }
   tilt() { const [p, r, l] = this.lean, B = this.B; if (!B || Math.abs(p) + Math.abs(r) + Math.abs(l) < .01) return; const tw = (b, x, y, z) => { if (!b) return; this.sav.push([b, b.quaternion.clone()]); b.parent.updateWorldMatrix(true, false); b.parent.getWorldQuaternion(qa); this.root.parent.getWorldQuaternion(qb); qc.setFromEuler(E0.set(x, y, z, 'YXZ')); qb.multiply(qc).multiply(this.root.parent.getWorldQuaternion(qd).invert()); b.quaternion.premultiply(qa.clone().invert().multiply(qb).multiply(qa)); }; tw(B.Spine2, 0, l * .08, r * -.25); tw(B.Neck, -p * .7, l * .16, -r * .45); tw(B.Head, 0, l * .16, -r * .2); }
   stop() { this.mx.stopAllAction(); this.w = {}; this.to = {}; this.one = null; this.flat(); }

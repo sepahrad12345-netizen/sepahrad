@@ -24,9 +24,10 @@ vec3 g=d*150.;vec3 q=floor(g);float r=hh(q.xy+q.z*17.3);float st=step(.9965,r)*s
 c=mix(c,vec3(.062,.060,.118),cl*.75);
 vec3 m=normalize(vec3(s.x,.36,s.z));float a=dot(d,m),R=.9991;vec3 e1=normalize(cross(vec3(0,1,0),m)),e2=cross(m,e1);vec2 w=vec2(dot(d,e1),dot(d,e2))*24.;float cr=.62+.38*smoothstep(.34,.66,vn(w*2.2+9.)*.65+vn(w*5.)*.35);
 c+=vec3(.42,.40,.72)*(pow(max(a,0.),260.)*.35+pow(max(a,0.),28.)*.07);c=mix(c,vec3(1.18,1.13,1.02)*cr,smoothstep(R,R+.00012,a)*(env>.5?3.:1.));return c*(env>.5?1.9:1.);}`;
+// more: عکس واقعی غروب و هوای ابری (پلی‌هیون) که بعد از ورود می‌رسد و نرم جای رنگ محاسبه‌ای می‌نشیند
 export function citySky(map, env, U = { n: { value: 0 }, d: { value: 0 }, w: { value: 0 }, c: { value: new T.Color() } }) {
-  map.wrapS = T.RepeatWrapping; map.wrapT = T.ClampToEdgeWrapping; map.generateMipmaps = false; map.minFilter = T.LinearFilter;
-  return new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, toneMapped: !env, uniforms: { map: { value: map }, s: { value: SUN }, env: { value: env ? 1 : 0 }, nn: U.n, dd: U.d, ww: U.w || { value: 0 }, wc: U.c || { value: new T.Color() } }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 p;uniform sampler2D map;uniform float ww;uniform vec3 wc;uniform vec3 s;uniform float env;
+  map.wrapS = T.RepeatWrapping; map.wrapT = T.ClampToEdgeWrapping; map.generateMipmaps = false; map.minFilter = T.LinearFilter; for (const k of ['mD', 'mR']) if (U[k] && !U[k].value) U[k].value = map;
+  return new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, toneMapped: !env, uniforms: { map: { value: map }, s: { value: SUN }, env: { value: env ? 1 : 0 }, nn: U.n, dd: U.d, mD: U.mD || { value: map }, mR: U.mR || { value: map }, kD: U.kD || { value: 0 }, kR: U.kR || { value: 0 }, ww: U.w || { value: 0 }, wc: U.c || { value: new T.Color() } }, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 p;uniform sampler2D map,mD,mR;uniform float ww,kD,kR;uniform vec3 wc;uniform vec3 s;uniform float env;
 ${NIGHT}
 void main(){vec3 d=normalize(p);float u=atan(d.z,d.x)-atan(s.z,s.x);u=u/6.2831853+.5947;float v=acos(clamp(d.y,-1.,1.))/3.14159265;v=min(v,.499);
 vec3 c=textureLod(map,vec2(u,v*1024./528.),0.).rgb*2.2;
@@ -34,8 +35,8 @@ float a=max(dot(d,s),0.);c+=vec3(1.,.93,.82)*(pow(a,1800.)*(env>.5?70.:9.)+pow(a
 c=mix(c,env>.5?vec3(.30,.29,.27):vec3(.62,.70,.78),smoothstep(.0,env>.5?-.02:-.004,d.y));if(dd>.001){ // غروب: افق نارنجی، وسط صورتی، بالا سرمه‌ای؛ زیر ابرها از خورشید سرخ می‌شود
 float h=max(d.y,0.),sd=max(dot(normalize(vec3(d.x,0.,d.z)),normalize(vec3(s.x,0.,s.z)))*.5+.5,0.),lum=dot(c,vec3(.3,.6,.1)),cl=smoothstep(.45,.86,c.r/max(c.b,.05))*smoothstep(.03,.12,d.y);sd*=sd;
 vec3 g=mix(vec3(.60,.36,.38),vec3(1.7,.55,.10),sd);g=mix(g,mix(vec3(.36,.27,.42),vec3(.92,.36,.20),sd),smoothstep(.02,.20,h));g=mix(g,vec3(.10,.15,.36),smoothstep(.10,.55,h));g+=vec3(1.5,.62,.18)*exp(-h*16.)*sd*.8;
-vec3 k=mix(mix(vec3(.20,.17,.27),vec3(.46,.20,.18),sd),mix(vec3(.80,.44,.44),vec3(2.1,.82,.32),sd),smoothstep(.5,1.7,lum));c=mix(c,mix(g,k,cl*.9),dd*.94);}
-if(nn>.001)c=mix(c,nightSky(d,s,env),nn);if(env>.5&&d.y<0.)c=mix(c,vec3(.05,.035,.075),nn);if(ww>.001)c=mix(c,wc*(1.+.12*max(d.y,0.)),clamp(ww*1.25,0.,.96));gl_FragColor=vec4(c,1.);
+vec3 k=mix(mix(vec3(.20,.17,.27),vec3(.46,.20,.18),sd),mix(vec3(.80,.44,.44),vec3(2.1,.82,.32),sd),smoothstep(.5,1.7,lum));vec3 pc=mix(g,k,cl*.9);if(kD>.001){float el=max(d.y,0.);vec3 q=textureLod(mD,vec2(u-.5947+.60,v*1024./528.),0.).rgb;q=q*q*(1.9-.5*smoothstep(0.,.5,el))+q*.62;q*=mix(vec3(1.),vec3(1.32,.94,.72),sd*exp(-el*3.));q+=vec3(1.3,.55,.16)*exp(-el*14.)*sd*.55;pc=mix(pc,q,kD);}c=mix(c,pc,dd*.94);}
+if(nn>.001)c=mix(c,nightSky(d,s,env),nn);if(env>.5&&d.y<0.)c=mix(c,vec3(.05,.035,.075),nn);if(ww>.001){vec3 r=wc*(1.+.12*max(d.y,0.));if(kR>.001){float g=dot(textureLod(mR,vec2(u,v*1024./528.),0.).rgb,vec3(.33));r*=mix(1.,.42+g*1.9,kR*smoothstep(.0,.16,d.y));}c=mix(c,r,clamp(ww*1.25,0.,.96));}gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` });

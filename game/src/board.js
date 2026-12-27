@@ -11,7 +11,7 @@ export function stand(o, seat, side) {
   const r = D.door(seat, side); return { s: r.s, r, x: r.s * (r.hw + (r.k === 'u' ? .62 : .46)), z: r.k === 'p' ? (r.z0 + r.z1) / 2 : r.k === 'c' ? r.hz + .1 : r.hz - .2 };
 }
 export const toWorld = (o, a) => { const s = Math.sin(o.h), c = Math.cos(o.h); return [o.x + c * a.x + s * a.z, o.z - s * a.x + c * a.z]; };
-const LEN = { in: 2.15, out: 2.2 }, SP = .77, SPB = .56; // آهنگ واقعی: حدود ۲.۸ ثانیه برای ماشین و ۱.۷ ثانیه برای موتور
+const LEN = { in: 2.15, out: 2.2 }, SP = 1.42, SPB = .92; // سریع مثل جی‌تی‌ای: حدود ۱.۵ ثانیه برای ماشین و ۱ ثانیه برای موتور
 export class Board {
   // X: { g گروه شخصیت, rider, rig, sit, W, snd }
   constructor(X, o, seat, dir, side) { Object.assign(this, X); this.o = o; this.seat = seat; this.dir = dir; this.t = 0; this.a = stand(o, seat, side); this.L = o.bike ? dir === 'in' ? .95 : .85 : LEN[dir]; this.rider.memo = null; this.done = false; o.cab.add(this.g); this.g.rotation.set(0, 0, 0); if (dir === 'in') this.rig.play('Idle', .15); else this.rig.play('Idle', 0); }

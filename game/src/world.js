@@ -38,6 +38,7 @@ const TRAILS = [
   { pts: [[1390, -180], [1470, -180], [1560, -235], [1660, -205], [1760, -215]], end: 95, name: 'Mazrae' },
 ];
 
+import { HOLE, hole } from './hole.js'; export { HOLE };
 export function createWorld(scene, M, Q, progress) {
   const W = { fields: [], mats: M, colliders: new Map(), chunks: [], props: [], pois: {}, parked: [], zones: [], lampPos: [], night: 0, update, ground, onRoad, solidAt, ray, push, nearColliders, boxCol: (...a) => boxCol(...a), drawMap, route, nodes: [], build };
   let R = rng(1404), STY, mute = 0, dry = null, FL = null; // FL: منطقه‌های دور
@@ -633,7 +634,7 @@ function definePropTypes(def, M, Q = {}) {
 vec3 L = directionalLights[0].direction, V = normalize(vViewPosition); float b = pow(max(dot(-V, normalize(L + normal * .35)), 0.), 3.) * .75 + max(dot(-normal, L), 0.) * .22; reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.15, 1.2, .5) * directionalLights[0].color * b * .32; }
 #endif`); }; m.userData.wind = 1; return m; };
   const thin = m => { m.userData.thin = 1; const o = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { o?.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n{ float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (smoothstep(2.2, 5.5, length(vViewPosition)) < n * .98 + .01) discard; }'); }; return m; };
-  M.leafMat = leafMat; M.leaf = thin(leafMat(M.leafT, { alphaTest: .36 })); M.lPalm = leafMat(M.palm, { alphaTest: .35 }); M.snowy(M.leaf, 1, 1); M.snowy(M.lPalm, .5, 1);
+  M.leafMat = leafMat; M.leaf = thin(leafMat(M.leafT, { alphaTest: .36 })); M.lPalm = leafMat(M.palm, { alphaTest: .35 }); M.snowy(M.leaf, 1, 1); M.snowy(M.lPalm, .5, 1); for (const k of ['leaf', 'lPalm', 'bark', 'palmBark']) hole(M[k]);
   for (const [k, r, gg, b] of [['A', 1.75, 2.05, 1.6], ['B', 1.1, 1.25, 1.2]]) { const G0 = M.trees[k + '_leaf'], a = G0.attributes.color; if (!a || G0.userData.lit) continue; G0.userData.lit = 1; const n = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) n.set([a.getX(i) * r, a.getY(i) * gg, a.getZ(i) * b], i * 3); G0.setAttribute('color', new T.BufferAttribute(n, 3)); } // برگ این گونه‌ها در عکس خیلی تیره بود
   def('lY', M.trees.Y_leaf, M.leaf, 600, true, 70, thinner(M.trees.Y_leaf)); for (const k of 'ABCF') { def('w' + k, M.trees[k + '_wood'], M.bark, k === 'F' ? 200 : 420, true, 34, M.trees[k + '_wood2']); def('l' + k, M.trees[k + '_leaf'], M.leaf, k === 'F' ? 1100 : 700, true, 70, thinner(M.trees[k + '_leaf'])); }
   def('palmT', g().tube(0, -.2, 0, .15, 3.4, 0, .22, .17, 9, 0xffffff).tube(.15, 3.4, 0, .05, 7, 0, .17, .14, 9, 0xffffff).lathe([[.05, 6.7], [.38, 6.9], [.3, 7.3], [.05, 7.5]], 8, 0xb0a878), M.palmBark, 420);
