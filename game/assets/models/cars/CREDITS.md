@@ -78,3 +78,5 @@ pride.glb came from the public mirror ali12p8e-star/IranCarSim2. Its title names
 - xtrail: Ddiaz Design, "2023 Nissan X-Trail 4x4-i", https://sketchfab.com/3d-models/f9f2cbdacac74ee7acfe1c731195ccaa (CC BY 4.0)
 - carnival: Doz3, "Kia Carnival 2011", https://sketchfab.com/3d-models/855c464351f244cbaafa8269a5d472df (CC BY 4.0)
 - frontier: David_Holiday, "Nissan Frontier/Navara", https://sketchfab.com/3d-models/144b72c190b54463a29e0fe0075824fa (CC BY 4.0)
+- xantia: YAEMRM, "Citroen Xantia - سیتروئن زانتیا", https://sketchfab.com/3d-models/f446dacbcfbc48c6870e0f2339987f0f (CC BY 4.0)
+- saina: akyolefe319, "Saipa 232", https://sketchfab.com/3d-models/f205582239a64730848fffb4a09881cc (CC BY 4.0)

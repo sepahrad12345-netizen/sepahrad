@@ -646,5 +646,7 @@
  {"id": "carnival", "flip": 1, "file": "kia-carnival.glb", "len": 4.81, "paint": "Meshescarnivalkcvl05411Mtl.003", "glass": "Windows.003", "tyre": "Tire.002", "tail": "Tailight_glass.001|Taillight.002", "tris": 80000},
  {"id": "jacj3", "flip": 1, "file": "jac-j3.glb", "len": 3.97, "paint": "Color_A06", "glass": "Translucent_Glass_Gray_1", "tail": "Color_A11(_1)?", "smooth": 35},
  {"id": "p406", "flip": 1, "file": "peugeot-406.glb", "len": 4.555, "paint": "Body1Mtl", "glass": "Glass1Mtl", "tyre": "RlWheel1Mtl", "drop": "Engine1Mtl|PlateFrame1Mtl"},
- {"id": "frontier", "file": "nissan-frontier.glb", "len": 5.18, "paint": "Navara", "glass": "Glass1", "chrome": "material", "tyre": "mat(97|98|101|102|105|106|109|110)", "drop": "mat29|mat12[234]", "tris": 75000, "smooth": 40}
+ {"id": "frontier", "file": "nissan-frontier.glb", "len": 5.18, "paint": "Navara", "glass": "Glass1", "chrome": "material", "tyre": "mat(97|98|101|102|105|106|109|110)", "drop": "mat29|mat12[234]", "tris": 75000, "smooth": 40},
+ {"id": "xantia", "src": "f446dacb/scene.gltf", "len": 4.524, "paint": "Color", "glass": "Windows", "tris": 100000},
+ {"id": "saina", "flip": 1, "src": "f2055822/scene.gltf", "len": 4.023, "paint": "Plane0121Mtl", "glass": "Plane0071Mtl|Plane0021Mtl", "tyre": "Object241Mtl", "rearTail": "Sphere0131Mtl|Plane0041Mtl", "tris": 110000}
 ]

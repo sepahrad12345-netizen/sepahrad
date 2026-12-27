@@ -7,7 +7,7 @@ import { G as FU } from './fast.js';
 const C = (a, b, t, o) => o.set(a).lerp(tmp.set(b), t), tmp = new T.Color();
 export const nightOf = h => h < 12 ? 1 - smooth(4.8, 6.6, h) : smooth(18.4, 20.2, h);
 export const duskOf = h => Math.max(smooth(16.9, 18.4, h) * (1 - smooth(19.2, 20.4, h)), smooth(4.6, 5.8, h) * (1 - smooth(6.3, 7.6, h)));
-const HL = [1, .94, .82], R0 = f => f < .25; export const NU = { n: { value: 0 }, d: { value: 0 }, w: { value: 0 }, c: { value: new T.Color() } };
+const HL = [1, .94, .82], R0 = f => f < .25; export const NU = { n: { value: 0 }, d: { value: 0 }, w: { value: 0 }, c: { value: new T.Color() }, mD: { value: null }, mR: { value: null }, kD: { value: 0 }, kR: { value: 0 } };
 export function makeNight({ sc, W, M, sun, env, low }) { const st0 = {};
   const hemi = new T.HemisphereLight(0x8fa3d6, 0x4b4a55, 0); sc.add(hemi);
   const lamp = new T.PointLight(0xffb978, 0, 15, 1.7), beam = new T.SpotLight(0xfff0d8, 0, 46, .52, .75, 1.3); sc.add(lamp, beam, beam.target);

@@ -144,11 +144,10 @@ export function* cityGeoG(parts) { // parts: [{ g: Geo, m: متریال راهن
 }
 export const terrainMat = () => base({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 6 }, {}, `#define CITY
 attribute vec4 wt; varying vec4 vQ; varying vec2 vU;\n${VP}\nvoid main(){ vQ=wt; vU=uv; put(modelMatrix*vec4(position,1.),normal); }`, `uniform sampler2DArray uA; uniform float uSnow; varying vec4 vQ; varying vec2 vU;
-${FP}
+${FP.replace('uFd*uFd*q', 'uFd*uFd*q*mix(1.,.42,smoothstep(40.,320.,vW.y))')}
 mediump vec3 two(float l, vec2 u){ return texture(uA,vec3(u,l)).rgb*.55+texture(uA,vec3(u*.173+.37,l)).rgb*.45; }
 void main(){ mediump float m=texture(uA,vec3(vU*.021,35.)).r, k=texture(uA,vec3(vU*.13,35.)).r; mediump vec3 q=two(31.,vU*.9); q=mix(vec3(dot(q,vec3(.3,.59,.11))),q,.62)*mix(vec3(1.02,1.,.93),vec3(.76,.86,.68),smoothstep(.45,.7,m)); mediump float w=smoothstep(.3,.7,vQ.x+(k-.6)*.5);
-if(w>.01) q=mix(q,two(32.,vU*.32)*1.05,w); if(vQ.x<-.01) q=mix(q,two(13.,vU*2.2)*vec3(.9,.84,.8),-vQ.x); if(vQ.y>.01) q=mix(q,two(33.,vU*1.6),vQ.y); if(vQ.z>.01) q=mix(q,two(30.,vU*1.2),vQ.z); if(vQ.w>.01) q=mix(q,vec3(.86,.9,.95)*(.8+k*.3),smoothstep(.35,.65,vQ.w+(k-.6)*.6)); q*=.62+m*.6;
-mediump vec3 n=normalize(vN); { mediump vec3 c=q; ${SN.replaceAll('SNK', '1.02')} q=c; } done(q*(vAm+uSun*(max(dot(n,uL),0.)*shade())+lamps(n)),1.); }`);
+if(w>.01) q=mix(q,two(32.,vU*.32)*1.05,w); if(vQ.x<-.01) q=mix(q,two(13.,vU*2.2)*vec3(.9,.84,.8),-vQ.x); if(vQ.y>.01) q=mix(q,two(33.,vU*1.6),vQ.y); if(vQ.z>.01) q=mix(q,two(30.,vU*1.2),vQ.z); mediump vec3 n=normalize(vN); if(vQ.w>.01){ /* برف روی شیب تند نمی‌ماند: سنگ تیره از لای برف بیرون می‌زند */ mediump vec3 r1=texture(uA,vec3(vU*.034,32.)).rgb, r2=texture(uA,vec3(vU*.009+.2,32.)).rgb; mediump float r=dot(r1+r2,vec3(.17)); q=mix(q,mix(vec3(.90,.95,1.02)*(.72+r*.8),(r1+r2)*vec3(.20,.18,.165),smoothstep(.50,.66,1.-n.y+(.36-r)*2.1)*.95),smoothstep(.35,.65,vQ.w+(k-.6)*.6)); } q*=.62+m*.6; { mediump vec3 c=q; ${SN.replaceAll('SNK', '1.02')} q=c; } done(q*(vAm+uSun*(max(dot(n,uL),0.)*shade())+lamps(n)),1.); }`);
 
 // ───── بقیه‌ی مدل‌ها: هر متریال معمولی خودکار به نسخه‌ی سبک تبدیل می‌شود ─────
 const objVS = `uniform float uT;

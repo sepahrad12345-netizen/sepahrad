@@ -64,6 +64,8 @@ CARS.push(
 CARS.push(
   { id: 'azera', group: 'city', name: 'Hyundai Azera', color: '#aeb2b5', plate: [0.42, 0.8], credit: by("Nieve5677", "2009 Hyundai Azera", '711b67ea05f9441a863dce4badaca660') },
   { id: 'jacj3', group: 'city', name: 'JAC J3', color: '#e9e9e4', plate: [0.42, 0.82], credit: by("Rafael Novais", "Jac J3 - All Black Car", 'a44f33e047b645c0a164e06f4ca4e24c') },
+  { id: 'xantia', group: 'city', name: 'Citroen Xantia', color: '#6f8583', plate: [.48, .74], credit: by('YAEMRM', 'Citroen Xantia - سیتروئن زانتیا', 'f446dacbcfbc48c6870e0f2339987f0f') },
+  { id: 'saina', group: 'city', name: 'Saipa Saina', color: '#e9e9e4', plate: [.48, .77], credit: by('akyolefe319', 'Saipa 232', 'f205582239a64730848fffb4a09881cc') },
   { id: 'p406', group: 'city', name: 'Peugeot 406', color: null, plate: [0.4, 0.74], credit: by("DisneyCars", "1998 Peugeot 406", '4b55488b331041c299955a937334113b') },
   { id: 'rav4', group: 'suv', name: 'Toyota RAV4', color: '#e9e9e4', plate: [.565, .92], credit: by("tonielpro520", "2021 Toyota RAV4 Hybrid", 'de74fe4e98004c92b1103947597d1b53') },
   { id: 'xtrail', group: 'suv', name: 'Nissan X-Trail', color: '#7d1420', plate: [0.52, 0.88], credit: by("Ddiaz Design", "2023 Nissan X-Trail 4x4-i", 'f9f2cbdacac74ee7acfe1c731195ccaa') },
