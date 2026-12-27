@@ -76,7 +76,7 @@ export const DOORS = {
 const inside = (P, z, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [d, e] = P[j]; if ((b > y) !== (e > y) && z < (d - a) * (y - b) / (e - b) + a) c = !c; } return c; };
 const onEdge = (P, z, y) => { for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[j], [c, d] = P[i], l = Math.hypot(c - a, d - b); if (!l) continue; const t = ((z - a) * (c - a) + (y - b) * (d - b)) / l; if (t > -2e-3 && t < l + 2e-3 && Math.abs((z - a) * (d - b) - (y - b) * (c - a)) / l < 1.5e-3) return 1; } return 0; };
 const belt = P => { const m = P.map(p => p[1]).sort((a, b) => a - b), top = m.at(-1); return P.reduce((a, p) => p[1] < top - .22 && p[1] > a ? p[1] : a, 0); };
-const HOLLOW = new Set('peugeot405 cielo e30 e34 e90 gclass sportage porsche911 r34 supra challenger aventador'.split(' ')); // مدل‌هایی که داخلشان خالی است
+const HOLLOW = new Set('xantia zamyad peugeot405 cielo e30 e34 e90 gclass sportage porsche911 r34 supra challenger aventador'.split(' ')); // مدل‌هایی که داخلشان خالی است
 const SHARED = new WeakMap(), PARAM = new Map();
 // فضای مدل در حالت آرام: گروه fix وارونِ جای بدنه است
 const relTo = (o, b) => { const m = new T.Matrix4(); for (let q = o; q && q !== b; q = q.parent) { q.updateMatrix(); m.premultiply(q.matrix); } const f = b.getObjectByName('fix'); if (f) { f.updateMatrix(); m.premultiply(f.matrix.clone().invert()); } return m; };

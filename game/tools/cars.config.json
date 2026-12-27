@@ -650,6 +650,6 @@
  {"id": "xantia", "src": "f446dacb/scene.gltf", "len": 4.524, "paint": "Color", "glass": "Windows", "tris": 100000},
  {"id": "saina", "flip": 1, "src": "f2055822/scene.gltf", "len": 4.023, "paint": "Plane0121Mtl", "glass": "Plane0071Mtl|Plane0021Mtl", "tyre": "Object241Mtl", "rearTail": "Sphere0131Mtl|Plane0041Mtl", "tris": 110000},
  {"id": "peykan", "src": "peykan/scene.gltf", "len": 4.29, "paint": "paint", "glass": "glass", "chrome": "chrome|rim", "tyre": "tyre", "tail": "taillight", "head": "headlight", "smooth": 38, "tris": 400000},
- {"id": "r5", "src": "8e1b46fc/scene.gltf", "len": 3.506, "paint": "Pintura", "glass": "VIDRIO", "chrome": "cromo|llanta|tapacubos", "tyre": "Material_43", "tail": "piloto_trasero", "tris": 60000},
+ {"id": "r5", "src": "8e1b46fc/scene.gltf", "len": 3.506, "paint": "Pintura", "glass": "VIDRIO", "chrome": "cromo", "tyre": "Material_43", "recolor": {"llanta": [0.52, 0.53, 0.54], "tapacubos": [0.6, 0.61, 0.62], "TAPICERIA": [0.1, 0.075, 0.06]}, "tail": "piloto_trasero", "tris": 60000},
  {"id": "zamyad", "src": "ff757f94/scene.gltf", "len": 4.69, "paint": "03_-_Default", "glass": "02_-_Default", "tyre": "15_-_Default", "recolor": {"steel": [0.42, 0.43, 0.44]}, "tris": 60000}
 ]
