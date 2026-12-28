@@ -12,7 +12,14 @@ document.documentElement.classList.add('js');
 { const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }, { rootMargin: '0px 0px -22% 0px' }); for (const s of $$('[data-m]')) io.observe(s); }
 // اسلایدهای صفحه‌ی اول
 if ($('#hero')) {
-  const H = $('#hero'), L = $$('.sl'), B = $$('.dt button'); let n = 0, t = 0; const show = k => { H.classList.remove('mv'); n = (k + L.length) % L.length; L.forEach((s, i) => { s.classList.toggle('on', i === n); s.inert = i !== n; B[i].setAttribute('aria-pressed', i === n); }); clearTimeout(t); if (!still) t = setTimeout(() => (document.hidden || H.matches(':focus-within') ? show(n) : show(n + 1)), 7000); };
+  const H = $('#hero'), L = $$('.sl'), B = $$('.dt button'); let n = 0, t = 0;
+  // عکس‌ها به نوبت می‌آیند و اسلاید تا رسیدن عکس بعدی عوض نمی‌شود
+  const ready = i => [...L[i].querySelectorAll('img')].every(m => m.classList.contains('ok')), go = i => { const s = L[i]; if (s.dataset.go) return; s.dataset.go = 1; for (const e of s.querySelectorAll('[data-srcset]')) { e.srcset = e.dataset.srcset; if (e.dataset.src) e.src = e.dataset.src; } }, chain = () => { for (let i = 0; i < L.length; i++) { go(i); if (!ready(i)) return; } };
+  for (const m of $$('#hero img')) { let c = 0; const f = () => { if (m.naturalWidth) { m.classList.add('ok'); chain(); } }; // خطای دانلود: با نشانی تازه دوباره، و بعد از سه بار عکس معمولی به‌جای عکس مخصوص گوشی
+    const bad = () => { if (c++ > 6) return; setTimeout(() => { const P = m.parentNode; if (c === 4) for (const e of P.querySelectorAll('source')) e.remove(); for (const e of [...P.querySelectorAll('source'), m]) if (e.srcset) e.srcset = e.srcset.replace(/\.webp(\?r=\d+)?/g, '.webp?r=' + c); }, 1200 * c); };
+    m.addEventListener('load', f); m.addEventListener('error', bad); if (m.complete && m.getAttribute('src')) (m.naturalWidth ? f : bad)(); }
+  const tick = () => { const k = (n + 1) % L.length; if (document.hidden || H.matches(':focus-within')) show(n); else if (ready(k)) show(k); else { chain(); t = setTimeout(tick, 800); } };
+  const show = k => { H.classList.remove('mv'); n = (k + L.length) % L.length; L.forEach((s, i) => { s.classList.toggle('on', i === n); s.inert = i !== n; B[i].setAttribute('aria-pressed', i === n); }); go(n); clearTimeout(t); if (!still) t = setTimeout(tick, 7000); };
   B.forEach((b, i) => { b.onclick = () => show(i); }); show(0); let x = null; H.addEventListener('pointerdown', e => { x = e.clientX; }); addEventListener('pointerup', e => { if (x === null) return; const d = e.clientX - x; x = null; if (Math.abs(d) > 50) show(n + (d > 0 ? 1 : -1)); });
   if (!still && matchMedia('(hover:hover)').matches) H.addEventListener('pointermove', e => { H.classList.add('mv'); H.style.setProperty('--px', (e.clientX / innerWidth * 2 - 1).toFixed(3)); }, { passive: true });
 }
