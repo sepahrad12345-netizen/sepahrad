@@ -35,7 +35,7 @@ Sketchfab, CC BY 4.0 (simplified, re-lit or rendered to a texture for this game)
 
 ## Website hero pictures (`game/dl/g*.webp`, `h_b4.webp`, `h_f4.webp`)
 
-Rendered in Blender from this game's own city plus these Sketchfab models, CC BY 4.0 (posed, lit, some materials changed; sky: Poly Haven, CC0):
+Rendered in Blender from this game's own city plus these Sketchfab models, CC BY 4.0 (posed, lit, some materials changed; sky: Poly Haven, CC0). Character textures sharpened with Real-ESRGAN (realesr-general-x4v3, BSD 3-Clause, https://github.com/xinntao/Real-ESRGAN):
 
 - "S.W.A.T. Operator- 4k Followers Special Remaster" by jeandiz (https://sketchfab.com/3d-models/swat-operator-4k-followers-special-remaster-f6923917c8014578b1c1cb2b4c249268), CC Attribution
 - "S.W.A.T. Operator" by jeandiz (https://sketchfab.com/3d-models/swat-operator-9e82fabf26194896b5ad4a364d864eab), CC Attribution
