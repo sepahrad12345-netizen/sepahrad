@@ -53,3 +53,13 @@ Rendered in Blender from this game's own city plus these Sketchfab models, CC BY
 - "Mersedes-Benz G63 AMG" by BlackSnow02 (https://sketchfab.com/3d-models/mersedes-benz-g63-amg-e5e2a1d2238048a1a494b3df983c16bb), CC Attribution
 - "Mersedes-Benz s65 w222" by BlackSnow02 (https://sketchfab.com/3d-models/mersedes-benz-s65-w222-f42d9d13b0404b5b9a2302a4c590a94d), CC Attribution
 - "S92" by manilov.ap (https://sketchfab.com/3d-models/s92-c1d2fd37df3b472d88172f69d9502331), CC Attribution; lettering removed
+- "Helicopter EC135: Special Forces" by Neakster (https://sketchfab.com/3d-models/helicopter-ec135-special-forces-21b375fc676b4429b137cc2bfb7c0dc5), CC Attribution; recoloured, markings and crew removed
+- "Aventador SVJ KATANA™️ - SDC™️ x BLACKDEATH" by Lambo_SC04 (https://sketchfab.com/3d-models/aventador-svj-katanatm-sdctm-x-blackdeath-3a180dd964ae47ff91f65011a4b9b7f7), CC Attribution
+- "Porsche 911 GT3 2022" by sohyalebret (https://sketchfab.com/3d-models/porsche-911-gt3-2022-39df8be273464c6980171f5758bfde97), CC Attribution
+- "Holding Hands Couple in a Casual Walk" by restore50 (https://sketchfab.com/3d-models/holding-hands-couple-in-a-casual-walk-f1c51a2959a249df82f8622aade2e8fa), CC Attribution
+- "Executive On the Move" by restore50 (https://sketchfab.com/3d-models/executive-on-the-move-694fe4ed93d74f058f86521feccfe7e1), CC Attribution
+- "Casual Everyday Look" by restore50 (https://sketchfab.com/3d-models/casual-everyday-look-0d802ba410864bf88ac9d24b6025d85d), CC Attribution
+- "Sophia Animated 003 - Animated 3D Woman" by renderpeople (https://sketchfab.com/3d-models/sophia-animated-003-animated-3d-woman-dc448c3be0e74f96a55fb475a13433cf), CC Attribution
+- "Nathan Animated 003 - Walking 3D Man" by renderpeople (https://sketchfab.com/3d-models/nathan-animated-003-walking-3d-man-143a2b1ea5eb4385ae90a73657aca3bc), CC Attribution
+- "Manuel Animated 001 - 3D Dancing Man" by renderpeople (https://sketchfab.com/3d-models/manuel-animated-001-3d-dancing-man-e65e0fef4e0743868c8d5bff36d61116), CC Attribution
+- "Gentleman in a navy overcoat" by restore50 (https://sketchfab.com/3d-models/gentleman-in-a-navy-overcoat-c2797d1490c3480ba9c6933fe6c15488), CC Attribution
