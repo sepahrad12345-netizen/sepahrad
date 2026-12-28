@@ -32,3 +32,23 @@ Sketchfab, CC BY 4.0 (simplified, re-lit or rendered to a texture for this game)
 - `big/ghoo`: "Swan Boat" by Pikas (https://sketchfab.com/3d-models/swan-boat-acfb0a0236894ef6aa1f8a232f37b762), CC Attribution
 - `big/jetski`: "Kawasaki 310XUltra Jet Ski" by XOIAL (https://sketchfab.com/3d-models/kawasaki-310xultra-jet-ski-37a2348f02da472d98310fd5621307c6), CC Attribution
 - `big/afchardah`: "F-14 TOMCAT" by Ryan.Qin (https://sketchfab.com/3d-models/f-14-tomcat-082e081ecea94a6aaa8c7bb72ec9136b), CC Attribution; repainted
+
+## Website hero pictures (`game/dl/g*.webp`, `h_b4.webp`, `h_f4.webp`)
+
+Rendered in Blender from this game's own city plus these Sketchfab models, CC BY 4.0 (posed, lit, some materials changed; sky: Poly Haven, CC0):
+
+- "S.W.A.T. Operator- 4k Followers Special Remaster" by jeandiz (https://sketchfab.com/3d-models/swat-operator-4k-followers-special-remaster-f6923917c8014578b1c1cb2b4c249268), CC Attribution
+- "S.W.A.T. Operator" by jeandiz (https://sketchfab.com/3d-models/swat-operator-9e82fabf26194896b5ad4a364d864eab), CC Attribution
+- "Terrorist" by QuantekStudio (https://sketchfab.com/3d-models/terrorist-1fddf3ff63bf47b0935718b2dfe7eaa2), CC Attribution
+- "Yakuza" by jeandiz (https://sketchfab.com/3d-models/yakuza-67cc7f612434409db2c3cba6a00294eb), CC Attribution
+- "Executive in a Suit" by restore50 (https://sketchfab.com/3d-models/executive-in-a-suit-c286822c1e7142458e519bae370dca8b), CC Attribution
+- "Police Officer in Uniform" by restore50 (https://sketchfab.com/3d-models/police-officer-in-uniform-fc25681c505e44e98d82644e60650687), CC Attribution
+- "FREE DOWNLOAD: Male surgical doctor working 222" by deep3dstudio (https://sketchfab.com/3d-models/free-download-male-surgical-doctor-working-222-79e23af07d1243c789b3372c6ec72c27), CC Attribution
+- "Construction Worker In Safety Gear" by restore50 (https://sketchfab.com/3d-models/construction-worker-in-safety-gear-f3d6999edb1e4cd99da2519c4d75bf2b), CC Attribution
+- "Server in yellow polo holding a tray" by restore50 (https://sketchfab.com/3d-models/server-in-yellow-polo-holding-a-tray-43c6dbb1b88841209bfaca29250987ae), CC Attribution
+- "Casual Denim Layered Look" by restore50 (https://sketchfab.com/3d-models/casual-denim-layered-look-f4a0825fb0e64d7998b7b669bf0dea79), CC Attribution
+- "Peugeot 405 GLX 1987" by mpgs.studio (https://sketchfab.com/3d-models/peugeot-405-glx-1987-3cecab982cd14218b5447f69cb0603fb), CC Attribution
+- "BMW M4 G82 Coupe ( Free + High-Detail )" by SLBofficial (https://sketchfab.com/3d-models/bmw-m4-g82-coupe-free-high-detail-8704e302e4214c849bc607edb294be8a), CC Attribution
+- "Peugeot 206" by alieslami7878 (https://sketchfab.com/3d-models/peugeot-206-dc25a117378545e7a804c8594aa86938), CC Attribution
+- "Mersedes-Benz G63 AMG" by BlackSnow02 (https://sketchfab.com/3d-models/mersedes-benz-g63-amg-e5e2a1d2238048a1a494b3df983c16bb), CC Attribution
+- "Mersedes-Benz s65 w222" by BlackSnow02 (https://sketchfab.com/3d-models/mersedes-benz-s65-w222-f42d9d13b0404b5b9a2302a4c590a94d), CC Attribution
