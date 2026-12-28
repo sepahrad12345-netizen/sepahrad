@@ -115,3 +115,8 @@ dialog{border:0;padding:0;margin:auto;color:#fff;width:min(620px,100% - 28px);ma
 .tx p{text-wrap:balance}
 .s1 .st,.s2 .st,.s3 .st{--sx:0%!important}
 @media (max-width:600px) and (orientation:portrait){.s3 .bt1{--fs:29vw!important;--ty:4%!important}}
+/* رنگ نوشته‌ها: سفید ساده با لبه‌ی تیره‌ی بنفش، بدون طیف */
+.bt1 span,.s2 .bt1 span,.s3 .bt1 span{background:none!important;color:#fff!important;-webkit-text-fill-color:#fff;filter:none!important;text-shadow:0 .008em 0 #4b1fa3,0 .016em 0 #451b98,0 .024em 0 #3f188c,0 .032em 0 #391580,0 .040em 0 #331274,0 .048em 0 #2d0f68,0 .10em .14em #05030cb0}
+/* تعقیب: ماشین‌ها جلوی اسم */
+@media (min-width:861px){.s3 .bt1{--fs:16.500vw!important;top:2%!important}}
+@media (min-width:601px) and (max-width:860px){.s3 .bt1{--fs:22vw!important;--ty:3%!important}}

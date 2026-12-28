@@ -52,3 +52,4 @@ Rendered in Blender from this game's own city plus these Sketchfab models, CC BY
 - "Peugeot 206" by alieslami7878 (https://sketchfab.com/3d-models/peugeot-206-dc25a117378545e7a804c8594aa86938), CC Attribution
 - "Mersedes-Benz G63 AMG" by BlackSnow02 (https://sketchfab.com/3d-models/mersedes-benz-g63-amg-e5e2a1d2238048a1a494b3df983c16bb), CC Attribution
 - "Mersedes-Benz s65 w222" by BlackSnow02 (https://sketchfab.com/3d-models/mersedes-benz-s65-w222-f42d9d13b0404b5b9a2302a4c590a94d), CC Attribution
+- "S92" by manilov.ap (https://sketchfab.com/3d-models/s92-c1d2fd37df3b472d88172f69d9502331), CC Attribution; lettering removed
