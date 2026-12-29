@@ -4,7 +4,7 @@ import { place } from './seats.js';
 import { KIND as HOLDS } from './carry.js';
 import * as T from 'three';
 import { clamp, damp, smooth } from './util.js';
-export { Rig, PACE, loadGait } from './rig.js';
+export { Rig, PACE, loadGait, loadActs } from './rig.js';
 // ───── دوچرخه‌سوار: دست روی فرمان، پا روی رکاب ─────
 const v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), d1 = new T.Vector3(), d2 = new T.Vector3(), ax = new T.Vector3(), q = new T.Quaternion(), pq = new T.Quaternion(), wq = new T.Quaternion();
 export const spin = (b, r) => { b.parent.getWorldQuaternion(pq); b.getWorldQuaternion(wq); b.quaternion.copy(pq.invert()).multiply(r).multiply(wq); b.updateWorldMatrix(false, true); };

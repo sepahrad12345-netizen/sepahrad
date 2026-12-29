@@ -1,9 +1,8 @@
 // افتادن واقعی: بدن هفده نقطه‌ی سنگین دارد که با استخوان‌ها به هم بسته‌اند؛ به زمین و دیوار می‌خورد، سُر می‌خورد و می‌ایستد.
 // بعد آدم خودش بلند می‌شود: اگر به پشت افتاده اول می‌نشیند، اگر به شکم افتاده با دست خودش را بالا می‌کشد.
 import * as T from 'three';
-import { spin } from './gait.js';
 import { clamp, lerp, smooth } from './util.js';
-import { v3, UP, wp, wq, put, boneQ, limb, key } from './limbs.js';
+import { v3, UP, wp, wq, put, limb } from './limbs.js';
 const H = 1 / 100, r = new T.Quaternion(), m4 = new T.Matrix4();
 // شعاع هر نقطه و سهمش از سنگینی
 const PT = { P: [.115, 5], HL: [.1, 3], HR: [.1, 3], C: [.12, 5], N: [.07, 2], T: [.1, 2.4], SL: [.075, 2.2], SR: [.075, 2.2], EL: [.05, 1], ER: [.05, 1], WL: [.045, .8], WR: [.045, .8], KL: [.065, 1.6], KR: [.065, 1.6], FL: [.075, 1.2], FR: [.075, 1.2] }, K = Object.keys(PT);
@@ -14,13 +13,15 @@ const MIN = [['HL', 'FL', .3], ['HR', 'FR', .3], ['SL', 'WL', .2], ['SR', 'WR', 
 const basis = (rt, up) => { const Y = up.clone().normalize(), X = rt.clone().addScaledVector(Y, -rt.dot(Y)).normalize(); return new T.Quaternion().setFromRotationMatrix(m4.makeBasis(X, Y, v3().crossVectors(X, Y))); };
 export class Ragdoll {
   // X: { g, rider, floor(x,z,y), push(x,z,r,y) }؛ v سرعت پرت شدن، w چرخش اولیه (بردار)
-  constructor(X, v, w = v3()) {
+  constructor(X, v, w = v3(), limp = 0) {
     Object.assign(this, X); const B = this.B = X.rider.B; this.t = 0; this.still = 0; this.acc = 0; this.hits = []; X.g.updateWorldMatrix(true, true); const p = this.p = {}, at = n => wp(B[n]); if (!B.LFoot || !B.LHand || !B.Neck || !B.Pelvis) { this.bad = 1; return; }
     p.HL = at('LThigh'); p.HR = at('RThigh'); p.P = p.HL.clone().add(p.HR).multiplyScalar(.5).addScaledVector(UP, .04); p.N = at('Neck'); p.SL = at('LUpperArm'); p.SR = at('RUpperArm'); p.C = p.SL.clone().add(p.SR).multiplyScalar(.5).lerp(p.P, .28); { const h = B.Head ? at('Head') : p.N.clone().addScaledVector(UP, .1), d = h.clone().sub(p.N).normalize(); p.T = h.addScaledVector(d, .1); } for (const c of ['L', 'R']) { p['E' + c] = at(c + 'Forearm'); p['W' + c] = at(c + 'Hand'); p['K' + c] = at(c + 'Calf'); p['F' + c] = at(c + 'Foot'); }
     const d = (a, b) => p[a].distanceTo(p[b]); this.R = RIGID.map(([a, b]) => [a, b, d(a, b)]); const tall = d('P', 'N'); this.S = SOFT.map(([a, b, k]) => [a, b, d(a, b), k]); this.k = tall / .5;
     // جهت اولیه‌ی لگن، سینه و سر نسبت به نقطه‌ها؛ بعد با همان نسبت برمی‌گردد
     const q0 = (n, b) => b.clone().invert().multiply(wq(B[n])); this.Q = { Pelvis: q0('Pelvis', this.hipB()), Head: B.Head && q0('Head', this.headB()) }; for (const n of ['Spine', 'Spine1', 'Spine2', 'Neck']) if (B[n]) this.Q[n] = q0(n, this.mid(n)); this.hq = {}; for (const c of ['L', 'R']) for (const n of ['Hand', 'Foot']) this.hq[c + n] = B[c + n].quaternion.clone(); this.sc = X.g.scale.x;
     const com = p.P.clone().lerp(p.C, .5); this.q = {}; for (const k of K) { const e = v.clone().add(v3().crossVectors(w, p[k].clone().sub(com))); this.q[k] = p[k].clone().addScaledVector(e, -H); }
+    // شُل شدن بدن: زانوها خالی می‌کنند، لگن پایین می‌آید، دست‌ها و سر جا می‌مانند؛ پس مثل تخته نمی‌افتد
+    if (limp) { const f = v3(0, 0, 1).applyQuaternion(this.hipB()), r = v3(1, 0, 0).applyQuaternion(this.hipB()), add = (k, x, y, z) => this.q[k].addScaledVector(r, -x * H * limp).addScaledVector(UP, -y * H * limp).addScaledVector(f, -z * H * limp), n = () => (Math.random() - .5); add('KL', .3 + n() * .8, -.3, 2.1 + n()); add('KR', -.3 + n() * .8, -.3, 1.7 + n()); for (const k of ['P', 'HL', 'HR']) add(k, 0, -1.7, -.5); const b = -Math.sign(v.dot(f) || 1); add('T', n(), .1, b * 1.5); add('N', 0, 0, b * .6); for (const c of ['L', 'R']) { const x = c === 'L' ? 1 : -1; add('W' + c, x * (1.4 + n()), .9 + n(), b * (1.7 + n())); add('E' + c, x * .9, .4, b * .8); } this.limp = limp; }
   }
   hipB() { const p = this.p; return basis(p.HL.clone().sub(p.HR), p.C.clone().sub(p.P)); }
   chestB() { const p = this.p; return basis(p.SL.clone().sub(p.SR), p.N.clone().sub(p.P)); }
@@ -32,6 +33,7 @@ export class Ragdoll {
       this.acc -= H; for (const k of K) { const a = p[k], b = q[k], x = a.x, y = a.y, z = a.z, D = .9985; a.x += (a.x - b.x) * D; a.y += (a.y - b.y) * D - 9.8 * H * H; a.z += (a.z - b.z) * D; b.set(x, y, z); }
       const pull = (a, b, L, s, only) => { const A = p[a], C = p[b], dx = C.x - A.x, dy = C.y - A.y, dz = C.z - A.z, d = Math.hypot(dx, dy, dz) || 1e-6; if (only && d >= L) return; const ma = PT[a][1], mb = PT[b][1], e = (d - L) / d * s / (ma + mb); A.x += dx * e * mb; A.y += dy * e * mb; A.z += dz * e * mb; C.x -= dx * e * ma; C.y -= dy * e * ma; C.z -= dz * e * ma; };
       const f = v3(0, 0, 1).applyQuaternion(this.hipB()), cf = v3(0, 0, 1).applyQuaternion(this.chestB());
+      for (const [c, x] of [['L', 1], ['R', -1]]) if (p['W' + c].y > p['S' + c].y + .2 && p.C.y < p.P.y + .32) { const r = v3(x, 0, 0).applyQuaternion(this.chestB()); p['W' + c].addScaledVector(r, 9 * H * H); p['E' + c].addScaledVector(r, 5 * H * H); } // دست رو به هوا نمی‌ماند
       const on = new Set(); for (let i = 0; i < 7; i++) {
         for (const [a, b, L] of this.R) pull(a, b, L, 1); for (const [a, b, L, s] of this.S) pull(a, b, L, s); for (const [a, b, L] of MIN) pull(a, b, L * this.k, .6, 1);
         // زانو فقط رو به جلو و آرنج فقط رو به عقب خم می‌شود
@@ -55,24 +57,19 @@ export class Ragdoll {
   // جهت بدن وقتی آرام گرفت: رو به بالا یا پایین، و زاویه‌ی سر به پا
   rest() { const p = this.p, up = v3(0, 0, 1).applyQuaternion(this.chestB()).y > -.05, d = up ? p.P.clone().sub(p.N) : p.N.clone().sub(p.P); return { up, yaw: Math.atan2(d.x, d.z), at: p.P.clone() }; }
 }
-// ───── بلند شدن ─────
-const UPK = { L: 2.35, hip: [[0, [0, .13, 0]], [.55, [0, .125, .03]], [.95, [0, .2, .14]], [1.25, [0, .4, .33]], [1.5, [0, .52, .4]], [2.1, [0, .9, .42]], [2.35, [0, .93, .42]]], pit: [[0, -1.5], [.3, -1.15], [.62, -.35], [.95, .25], [1.25, .62], [1.55, .62], [2.05, .1], [2.3, 0]], sp: [[0, 0], [.35, .28], [.8, .3], [1.3, .28], [2.2, 0]], end: .42,
-  L_: [[0, [.12, .09, .72]], [.45, [.15, .09, .42]]], R_: [[0, [-.12, .09, .78]], [.55, [-.15, .09, .44]]], hL: [[0, [.36, .06, -.2]], [.35, [.34, .045, -.3]], [.85, [.3, .05, -.16]], [1.2, [.25, .48, .56]], [1.75, [.21, .62, .5]], [2.2, [.27, .82, .44]]], hR: [[0, [-.38, .06, -.12]], [.35, [-.33, .045, -.28]], [.8, [-.3, .05, -.18]], [1.25, [-.25, .48, .58]], [1.7, [-.21, .6, .5]], [2.2, [-.27, .82, .44]]] };
-const PRK = { L: 2.45, hip: [[0, [0, .13, 0]], [.4, [0, .2, -.05]], [.8, [0, .42, -.12]], [1.15, [0, .5, -.02]], [1.5, [0, .55, .08]], [2.1, [0, .9, .16]], [2.45, [0, .93, .17]]], pit: [[0, 1.5], [.4, 1.2], [.8, .95], [1.15, .72], [1.5, .5], [2.05, .1], [2.35, 0]], sp: [[0, -.1], [.45, -.35], [.85, .05], [1.3, .2], [2.2, 0]], end: .17,
-  L_: [[0, [.13, .08, -.76]], [.45, [.13, .08, -.68]], [.85, [.13, .08, -.52]], [1.55, [.13, .09, -.44]], [1.95, [.13, .11, .1]], [2.1, [.13, .1, .15]]], R_: [[0, [-.13, .08, -.74]], [.7, [-.13, .08, -.55]], [.95, [-.14, .2, -.1]], [1.15, [-.14, .1, .24]]], hL: [[0, [.3, .05, .42]], [.3, [.27, .045, .4]], [1.05, [.25, .05, .42]], [1.4, [.2, .42, .4]], [1.85, [.24, .68, .34]], [2.3, [.27, .82, .2]]], hR: [[0, [-.3, .05, .44]], [.3, [-.27, .045, .4]], [.95, [-.25, .05, .4]], [1.25, [-.17, .52, .36]], [1.7, [-.19, .62, .36]], [2.3, [-.27, .82, .2]]] };
+// ───── بلند شدن: حرکت ضبط‌شده‌ی آدم واقعی، از همان حالتی که افتاده ─────
 export class GetUp {
-  constructor(X, rag) { Object.assign(this, X); const e = rag.rest(); this.k = e.up ? UPK : PRK; this.up = e.up; this.yaw = e.yaw; this.at = e.at; this.t = 0; this.L = this.k.L; const s = Math.sin(e.yaw), c = Math.cos(e.yaw); this.end = [e.at.x + s * this.k.end, e.at.z + c * this.k.end]; this.snap = rag; this.y = X.floor(e.at.x, e.at.z, e.at.y); }
+  // X: { g, rider, rig, acts, floor }
+  constructor(X, rag) {
+    Object.assign(this, X); const e = rag.rest(), A = X.acts, n = (e.up ? ['UpB', 'UpB2'] : ['UpF', 'UpF2'])[Math.random() < .62 ? 0 : 1]; this.n = n; this.I = A.info[n]; this.clip = A[n]; this.S = X.rig.tracks(this.clip); this.up = e.up; this.yaw = e.yaw - this.I.a; this.at = e.at; this.t = 0; this.r = 1.12; this.L = this.clip.duration; this.snap = rag; this.y = X.floor(e.at.x, e.at.z, e.at.y); const k = this.I.n; this.end = this.root(k); this.S0 = null;
+  }
+  root(f) { const I = this.I, i = clamp(Math.floor(f), 0, I.n), j = Math.min(I.n, i + 1), u = clamp(f - i, 0, 1), x = lerp(I.x[i], I.x[j], u), z = lerp(I.z[i], I.z[j], u), s = Math.sin(this.yaw), c = Math.cos(this.yaw); return [this.at.x + c * x + s * z, this.at.z - s * x + c * z]; }
   update(dt) {
-    this.t = Math.min(this.L, this.t + dt); const t = this.t, K = this.k, g = this.g, rd = this.rider, B = rd.B, sv = rd.saved, w0 = 1 - smooth(0, .5, t); let S0 = null;
-    if (w0 > 0) { this.snap.pose(); S0 = { p: g.position.clone(), q: g.quaternion.clone(), b: new Map(sv.map(([b]) => [b, b.quaternion.clone()])) }; rd.undo(); }
-    for (const n of ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head']) if (B[n]) sv.push([B[n], B[n].quaternion.clone()]); for (const c of ['L', 'R']) for (const n of ['UpperArm', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot']) sv.push([B[c + n], B[c + n].quaternion.clone()]);
-    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), W = ([x, y, z]) => { const X = this.at.x + c * x + s * z, Z = this.at.z - s * x + c * z; return v3(X, lerp(this.y, this.floor(X, Z, this.y + .4), .9) + y, Z); }, fw = v3(s, 0, c), lf = v3(c, 0, -s), hp = key(K.hip, t), pit = key(K.pit, t), sp = key(K.sp, t), out = smooth(this.L - .55, this.L, t);
-    g.scale.setScalar(lerp(this.snap.sc || 1, 1, smooth(.2, 1.6, t))); g.quaternion.copy(g.parent.getWorldQuaternion(new T.Quaternion()).invert()).multiply(r.setFromAxisAngle(UP, this.yaw)); g.position.copy(g.parent.worldToLocal(W([hp[0], 0, hp[2]]))); g.updateWorldMatrix(true, true); const Sp = (n, a) => { if (B[n] && a) spin(B[n], r.setFromAxisAngle(lf, a)); };
-    Sp('Pelvis', pit); Sp('Spine', sp * .4); Sp('Spine1', sp * .4); Sp('Spine2', sp * .2); Sp('Neck', clamp(-pit * .3 - sp * .3 + .12 * Math.sin(Math.PI * clamp(t / this.L, 0, 1)), -.5, .5));
-    { const a = wp(B.LThigh).add(wp(B.RThigh)).multiplyScalar(.5); g.position.add(g.parent.worldToLocal(W(hp)).sub(g.parent.worldToLocal(a))); g.updateWorldMatrix(true, true); }
-    for (const [q, T0, x] of [['L', K.L_, 1], ['R', K.R_, -1]]) { const P0 = key(T0, t), kneel = !this.up && P0[2] < -.2 ? 1 : 0, to = W(P0), a0 = B[q + 'Foot']; limb(B[q + 'Thigh'], B[q + 'Calf'], a0, to, this.up ? v3(0, 1, 0).addScaledVector(fw, .55).addScaledVector(lf, x * .22) : fw.clone().addScaledVector(UP, kneel ? -.25 : .35).addScaledVector(lf, x * .16)); const a = kneel ? 1.05 : 0, f = fw.clone().multiplyScalar(Math.cos(a)).addScaledVector(UP, -Math.sin(a)), d = UP.clone().multiplyScalar(-Math.cos(a)).addScaledVector(fw, -Math.sin(a)); put(a0, boneQ(d, v3().crossVectors(d, f))); }
-    for (const [q, T0, x] of [['L', K.hL, 1], ['R', K.hR, -1]]) { const b = ['UpperArm', 'Forearm', 'Hand'].map(n => B[q + n]), q0 = b.map(e => e.quaternion.clone()), P0 = key(T0, t), low = P0[1] < .12; limb(...b, W([P0[0], P0[1] + (low ? .04 : 0), P0[2]]), fw.clone().multiplyScalar(-.7).addScaledVector(lf, x * .8)); if (low) { const d = fw.clone().addScaledVector(lf, x * .5).addScaledVector(UP, -.25).normalize(), pn = UP.clone().negate(); const h = this.palm?.(rd, q, d, pn); if (h) put(b[2], h); } if (out > 0) b.forEach((e, i) => e.quaternion.slerp(q0[i], out)); b[0].updateWorldMatrix(false, true); }
-    if (S0) { g.position.lerp(S0.p, w0); g.quaternion.slerp(S0.q, w0); for (const [b] of sv) { const q = S0.b.get(b); if (q) b.quaternion.slerp(q, w0); } g.updateWorldMatrix(true, true); }
-    return t >= this.L;
+    const g = this.g, rd = this.rider, rig = this.rig, sv = rd.saved, first = !this.S0; this.t = Math.min(this.L, this.t + dt * this.r); const t = this.t, w0 = 1 - smooth(0, .55, t);
+    if (first) { this.snap.pose(); this.S0 = { pp: rig.bones.P.position.clone(), p: g.position.clone(), q: g.quaternion.clone(), b: new Map(sv.map(([b]) => [b, b.quaternion.clone()])) }; rd.undo(); }
+    const [x, z] = this.root(t * 30); g.scale.setScalar(lerp(this.snap.sc || 1, 1, smooth(.2, 1.4, t))); g.quaternion.copy(g.parent.getWorldQuaternion(new T.Quaternion()).invert()).multiply(r.setFromAxisAngle(UP, this.yaw)); g.position.copy(g.parent.worldToLocal(v3(x, this.floor(x, z, this.y + .5), z)));
+    const u = Math.min(t, this.L - 1e-3); for (const { b, p, i } of this.S) { const v = i.evaluate(u); if (p === 'position') { rig.pel ||= b.position.clone(); b.position.fromArray(v); } else { sv.push([b, b.quaternion.clone()]); b.quaternion.fromArray(v); } }
+    if (w0 > 0) { const S0 = this.S0; g.position.lerp(S0.p, w0); g.quaternion.slerp(S0.q, w0); for (const { b, p } of this.S) { if (p === 'position') { b.position.lerp(S0.pp, w0); continue; } const q = S0.b.get(b); if (q) b.quaternion.slerp(q, w0); } } g.updateWorldMatrix(true, true);
+    if (t >= this.L) { rig.grab(); rig.ease(.5); return true; } return false;
   }
 }
