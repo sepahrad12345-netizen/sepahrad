@@ -61,7 +61,14 @@ export class LidMove {
 export function prop(D, q) { const g = D?.G?.get(q), m = g?.userData.rod; if (!m || !q.eng) return; const [, , zf, yf, , wf] = q.L, x = -wf * .8, a = v3(x, yf - .07, zf - .04); g.updateMatrix(); const b = v3(x * .95 - q.piv[0], -.04, (zf - q.piv[2]) * .7).applyMatrix4(g.matrix), d = b.clone().sub(a), l = d.length(); m.visible = true; m.position.copy(a).add(b).multiplyScalar(.5); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(UP, d.normalize()); }
 // هر فریم: در کاپوت و صندوقی که کسی دست نزده به حالت خواسته‌شده می‌رسد؛ با حرکت ماشین بسته می‌شود
 export function lidTick(o, dt, snd) {
-  if (!o.net && o.ld && Math.abs(o.vf || 0) > 3.2) o.ld = 0; const want = o.ld || 0, a0 = o.dr?.a; if (!want && !(a0 && (a0.h0 > 0 || a0.t0 > 0)) || o.near === false || performance.now() - (o.lwT || -1e9) < 150) return; const D = doorsOf(o); if (!D) return;
+  if (!o.net && o.ld & 3 && Math.abs(o.vf || 0) > 3.2) o.ld &= ~3; const want = (o.ld || 0) & 3, a0 = o.dr?.a; if (!want && !(a0 && (a0.h0 > 0 || a0.t0 > 0)) || o.near === false || performance.now() - (o.lwT || -1e9) < 150) return; const D = doorsOf(o); if (!D) return;
   for (const [n, b] of [['h', 1], ['t', 2]]) { const q = D.lid(n); if (!q) continue; const w = want & b ? 1 : 0; let k = D.a[n + '0'] || 0; if (k === w) { if (w && !D.on) D.set(q, 1); continue; } if (w) k = Math.min(1, k + dt * .9); else { k = Math.max(0, k - dt * (.5 + 2.6 * (1 - k))); if (!k) snd?.('close'); } D.set(q, k); if (k === 1) prop(D, q); }
+}
+// ───── شیشه‌های برقی: بیت‌های ۴، ۸، ۱۶، ۳۲ از o.ld = جلو چپ، جلو راست، عقب چپ، عقب راست ─────
+export const WIN = [['f', 1, 4], ['f', -1, 8], ['r', 1, 16], ['r', -1, 32]], winDown = (o, b = 4) => { const D = o.dr, w = D?.w; if (!w) return 0; const e = WIN.find(e => e[2] === b); return w[e[0] + e[1]] || 0; };
+export const hasWin = o => { if (o.bike || o.near === false) return false; const D = doorsOf(o); if (!D?.R || D.R[0].k && D.R[0].k !== 'c') return false; if (D.wn !== undefined && D.model === D.wnM) return D.wn; let ok = 0; D.body.traverse(m => { if (m.isMesh && /glass/i.test(m.material.name)) ok = 1; }); D.wnM = D.model; return D.wn = !!ok; };
+export function winTick(o, dt) {
+  const want = (o.ld || 0) >> 2, w = o.dr?.w; if (!want && !(w && (w.f1 > 0 || w['f-1'] > 0 || w.r1 > 0 || w['r-1'] > 0)) || o.near === false || o.bike) return 0; const D = doorsOf(o); if (!D) return 0; let mv = 0;
+  for (const [n, s, b] of WIN) { const r = D.R.find(r => r.n === n && r.s === s); if (!r) continue; const g = o.ld & b ? 1 : 0; let k = D.w?.[n + s] || 0; if (k === g && (!g || D.on)) continue; mv = 1; k = g ? Math.min(1, k + dt / 1.9) : Math.max(0, k - dt / 2.2); D.win(r, k); } return mv;
 }
 void E;
