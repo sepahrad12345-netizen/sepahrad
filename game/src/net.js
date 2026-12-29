@@ -59,6 +59,8 @@ export function makeNet(X) {
   }
   st.give = (o, n, tag) => { if (!live || !R.has(o.id) || pend.size >= 4) return false; pend.set(++seq, { to: o.id, name: o.n, n, tag, at: performance.now() }); sendT = 0; return true; };
   st.now = () => { sendT = 0; };
+  // گلوله به بدن بقیه: تکان، صدا و ناله
+  st.hitBy = (o, z, h, quiet) => { (o.jl ||= new Jolt()).hit(h, o.h, 2, z === 1 ? 'head' : z === 2 ? 'leg' : 'body', Math.random() < .5 ? 1 : -1); X.snd?.('ib', o.d * (quiet ? 1 : .4)); X.snd?.('uh', o.d * .8); };
   // کسی که معلوم است با این ضربه می‌افتد، همان لحظه می‌افتد؛ منتظر رفت و برگشت شبکه نمی‌ماند
   st.floor = (o, h, k) => { const s = Math.sin(h), c = Math.cos(h); o.rg = { v: [s * 1.5 * k, .3 + .3 * k, c * 1.5 * k], w: [c * (.7 + 1.1 * k), 0, -s * (.7 + 1.1 * k)], lp: 1, pre: performance.now() }; }; st.took = (o, k, s) => { o.hz = [k, s]; o.pf = performance.now(); jolt(o, null, k, s); }; st.punch = (id, s, k = 0, n = 0, e = 0) => { pun = [pun[0] % 1e6 + 1, id, s, k, n, e]; sendT = 0; };
   // جای خالی کنار آدم‌ها: بدن‌ها از هم رد نمی‌شوند

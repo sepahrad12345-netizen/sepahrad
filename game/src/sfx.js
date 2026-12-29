@@ -15,7 +15,7 @@ export function makeSfx(getAc, on) {
       const a = ac(), L = FOLEY2[n] || FOLEY[n]; if (!a || !L || vol < .02) return; bus(a); const wav = have(FOLEY2[n] ? 'fight' : 'fx'); if (!wav) return OLD[n] ? api.play(OLD[n], vol, delay) : undefined; let i = Math.random() * L.length | 0; if (L.length > 1 && i === was[n]) i = (i + 1) % L.length; was[n] = i;
       const [t0, len] = L[i], s = a.createBufferSource(), g = a.createGain(), t = a.currentTime + delay, r = /^(ring|tone|bell|ok|no|g1|g2)$/.test(n) ? 1 : .94 + Math.random() * .12; s.buffer = wav; s.playbackRate.value = r; g.gain.setValueAtTime(vol * (V[n] || .75), t); g.gain.setTargetAtTime(0, t + len / r * .96, .012); s.connect(g).connect(out); s.start(t, t0, len + .04); return { stop: (f = .05) => { try { const n = a.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, f); s.stop(n + f * 6); } catch { /* تمام شده بود */ } } };
     },
-    at(n, d, vol = 1) { api.play(n, vol / (1 + d * d * .02)); },
+    at(n, d, vol = 1) { api.play(n, vol / (1 + d * d * (n === 'g1' || n === 'g2' ? .0035 : .02))); },
     // قدم: جنس زمین ۰ آسفالت، ۱ پیاده‌رو، ۲ چمن و خاک، ۳ داخل
     step(run, kind = 0, vol = 1) { api.play(kind === 2 ? 'st2' : kind === 3 ? 'st3' : 'st0', vol * (run ? 1 : .55) * (.85 + Math.random() * .3)); },
     // بوق ضبط‌شده تا وقتی دست روی دکمه است می‌ماند؛ بوق‌های دیگر همان ضبط با زیر و بمی و چیدمان دیگر

@@ -4,7 +4,7 @@ import * as T from 'three';
 import { spin } from './gait.js';
 import { solveGrip } from './grip.js';
 import { clamp, lerp, smooth } from './util.js';
-import { v3, UP, wp, wq, put, boneQ, limb, hand, palm } from './limbs.js';
+import { v3, UP, wp, wq, put, boneQ, limb, hand, palm, key } from './limbs.js';
 const mt = new T.Matrix4();
 // کلت: لوله رو به d، پشت گلنگدن رو به u
 const gunQ = (d, u) => { const D = d.clone().normalize(), U = u.clone().addScaledVector(D, -u.dot(D)).normalize(); return new T.Quaternion().setFromRotationMatrix(mt.makeBasis(v3().crossVectors(U, D), U, D)); };
@@ -40,8 +40,11 @@ export function gunPose(rd, g, gun, o) {
   // ───── آویزان: دست از حرکت بدن می‌آید، فقط مچ دور دسته می‌نشیند و کلت از پا فاصله می‌گیرد
   const hang = () => { const el = wp(B.RForearm), fd = wp(B.RHand).sub(el).normalize(), s = smooth(.3, .85, fd.dot(fw)), ff = fw.clone().multiplyScalar(1 - s).addScaledVector(UP, s); ff.addScaledVector(fd, -ff.dot(fd)).normalize(); const be = lerp(.2, -.12, s), d = fd.clone().multiplyScalar(Math.cos(be)).addScaledVector(ff, Math.sin(be)), side = right.clone().multiplyScalar(-1), u = ff.clone().addScaledVector(side, lerp(.3, .1, s)); hand(B, 'R', gunQ(d, u).multiply(C.R.q)); };
   S('RUpperArm', fw, -.05); const f0 = B.RForearm.quaternion.clone(); hang(); { const Q = wq(B.RHand).multiply(C.iq), p = wp(B.RHand).sub(C.R.p.clone().applyQuaternion(Q)), D = v3(0, 0, 1).applyQuaternion(Q), a = p.clone().addScaledVector(v3(0, 1, 0).applyQuaternion(Q), -.05), b = p.clone().addScaledVector(D, .13), h = wp(B.RThigh), kn = wp(B.RCalf), ft = wp(B.RFoot), gp = Math.min(gap(a, b, h, kn) - .115, gap(a, b, kn, ft) - .085); if (gp < 0) { S('RUpperArm', fw, -clamp(-gp / .5, 0, .3)); B.RForearm.quaternion.copy(f0); hang(); } }
-  // ───── کشیدن از کمر: دست می‌رود پشت کمر سمت راست و با کلت برمی‌گردد
-  const dr = o.dr ?? 1, dw = dr < 1 ? Math.sin(Math.PI * clamp(dr, 0, 1)) ** .8 : 0; if (dw > .01) { const q1 = get(RA), hp = wp(B.RThigh).addScaledVector(right, .15).addScaledVector(UP, .1).addScaledVector(fw, -.12), Q = gunQ(v3().addScaledVector(UP, -.95).addScaledVector(fw, .1).addScaledVector(right, -.1), fw.clone().addScaledVector(right, -.25)); limb(...RA, hp, fw.clone().multiplyScalar(-1).addScaledVector(right, .75)); hand(B, 'R', Q.multiply(C.R.q)); const q2 = get(RA); set(RA, q1); mix(RA, q2, dw); }
+  // ───── کشیدن از کمر: دست می‌رود روی دسته، می‌گیرد، بالا می‌کشد و لوله رو به جلو می‌چرخد؛ شانه، کمر و نگاه هم همراهش. جا گذاشتن همین راه برعکس
+  const dr = o.dr ?? 1, ds = o.off ? 1 - dr : dr; let dw = 0; if (dr < 1) {
+    dw = smooth(.02, .27, ds) * (1 - smooth(.72, .97, ds)); const lk = smooth(.05, .24, ds) * (1 - smooth(.5, .75, ds)), tw = smooth(.04, .3, ds) * (1 - smooth(.55, .95, ds)), pull = smooth(.42, .6, ds); S('Spine', fw, .05 * tw); S('Spine1', UP, -.2 * tw); S('Spine1', right, -.09 * tw); S('Spine2', UP, -.08 * tw); S('Neck', UP, -.2 * lk); S('Neck', right, -.2 * lk); S('Head', UP, -.16 * lk); S('Head', right, -.17 * lk); r.setFromAxisAngle(fw, .16 * tw + .07 * pull * dw); spin(clav('R'), r); S('LUpperArm', fw, .06 * tw); S('LForearm', right, .25 * tw);
+    if (dw > .01) { const q1 = get(RA), K = [[0, [.165, .11, -.05]], [.28, [.155, .075, -.03]], [.42, [.155, .07, -.03]], [.6, [.185, .3, -.09]], [.74, [.2, .27, .1]], [1, [.2, .05, .12]]], h = key(K, ds), hp = wp(B.RThigh).addScaledVector(right, h[0]).addScaledVector(UP, h[1]).addScaledVector(fw, h[2]), up = smooth(.56, .76, ds), Q = gunQ(v3().addScaledVector(UP, -.97 + .55 * up).addScaledVector(fw, .08 + .8 * up).addScaledVector(right, -.05), fw.clone().addScaledVector(right, -.22).lerp(UP.clone().addScaledVector(right, -.12), up)); limb(...RA, hp, fw.clone().multiplyScalar(-1).addScaledVector(right, .7).addScaledVector(UP, .25 * pull)); hand(B, 'R', Q.multiply(C.R.q)); const q2 = get(RA); set(RA, q1); mix(RA, q2, dw); }
+  }
   // ───── نشانه‌گیری
   const d = fw.clone().multiplyScalar(Math.cos(pitch)).addScaledVector(UP, Math.sin(pitch)), u2 = v3().crossVectors(right, d).normalize(), t = o.t || 0, n = wp(B.Neck); let P = null, Q = null;
   if (m > .005) {
@@ -59,8 +62,8 @@ export function gunPose(rd, g, gun, o) {
     const pl = at.addScaledVector(ax, .055).lerp(top.addScaledVector(G(0, 0, -1), .05 * Math.sin(Math.PI * c4)), c3); back = Math.max(back, Math.sin(Math.PI * clamp((rl - .79) / .07, 0, 1))); const lw = smooth(0, .3, rl) * (1 - smooth(.86, 1, rl)); { const q3 = get(LA); if (hq) { const pw = wp((rd.fingers().L.find(f => f.userData.fk[0] === 2 && !f.userData.fk[1])) || B.LHand).distanceTo(wp(B.LHand)) * .75; limb(...LA, pl.addScaledVector(v3(1, 0, 0).applyQuaternion(hq), -pw), v3(0, -1, 0).addScaledVector(right, -.7)); hand(B, 'L', hq); const q4 = get(LA); set(LA, q3); mix(LA, q4, lw); for (const [b, q] of C.L.f) b.quaternion.slerp(q, lw * .8); } }
   }
   // شروع کشیدن و پایان جا گذاشتن: نرم از حالت خود بدن
-  const ww = dr < 1 ? o.off ? 1 - smooth(.6, 1, dr) : smooth(0, .34, dr) : 1; if (ww < 1) { RA.forEach((b, i) => b.quaternion.slerpQuaternions(from[i], b.quaternion.clone(), ww)); RA[0].updateWorldMatrix(false, true); }
+  const ww = dr < 1 ? smooth(0, .24, ds) : 1; if (ww < 1) { RA.forEach((b, i) => b.quaternion.slerpQuaternions(from[i], b.quaternion.clone(), ww)); RA[0].updateWorldMatrix(false, true); }
   // انگشت‌ها دور دسته؛ کلت همیشه دقیق از روی خود دست جا می‌گیرد
-  const fg = dr < 1 ? smooth(.28, .5, o.off ? 1 - dr : dr) : 1; for (const [b, q] of C.R.f) b.quaternion.slerp(q, fg); g.updateWorldMatrix(true, true); const q9 = wq(B.RHand).multiply(C.iq), p9 = wp(B.RHand).sub(C.R.p.clone().applyQuaternion(q9)); gun.quaternion.copy(q9); gun.position.copy(p9); gun.slide.position.z = -back * .036; if (gun.mag) { gun.mag.visible = !!mag; if (mag) { gun.mag.position.copy(mag.p); gun.mag.quaternion.copy(mag.q); } }
+  const fg = dr < 1 ? smooth(.27, .4, ds) : 1; for (const [b, q] of C.R.f) b.quaternion.slerp(q, fg); g.updateWorldMatrix(true, true); const q9 = wq(B.RHand).multiply(C.iq), p9 = wp(B.RHand).sub(C.R.p.clone().applyQuaternion(q9)); gun.quaternion.copy(q9); gun.position.copy(p9); gun.slide.position.z = -back * .036; if (gun.mag) { gun.mag.visible = !!mag; if (mag) { gun.mag.position.copy(mag.p); gun.mag.quaternion.copy(mag.q); } }
   return { at: p9, d: v3(0, 0, 1).applyQuaternion(q9), up: v3(0, 1, 0).applyQuaternion(q9), right: v3(-1, 0, 0).applyQuaternion(q9), aim: P };
 }
