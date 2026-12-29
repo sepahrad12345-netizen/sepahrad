@@ -37,6 +37,8 @@ const CB = [0, 0, 0, 0];
 export function teleStep(P, dt) { const f = P.fun; if (Math.hypot(P.x - f.x, P.z - f.z) > 6) { P.fun = null; return false; } f.t += dt; const base = f.st ? HALF : 0; P.v = 0;
   if (f.i < 0) { for (let i = 0; i < N; i++) { const d = (prog(i) - base + LOOP) % LOOP; if (d < 2.6) { f.i = i; f.t = 0; return false; } } return false; }
   const d = (prog(f.i) - base + LOOP) % LOOP; if (f.t > 20 && (d >= HALF || d < 60)) { f.st = 1 - f.st; return true; } cab(f.i, CB); P.x = f.x = CB[0]; P.z = f.z = CB[2]; P.y = CB[1] + .42; return false; }
+// کابین‌های نزدیک برای برخورد
+export function nearCabs(x, z, f) { if (Math.hypot(x - A.x, z - A.z) > 20 && Math.hypot(x - B.x, z - B.z) > 20) return; const o = [0, 0, 0, 0], t = now(); for (let i = 0; i < N; i++) { cab(i, o, t); if (Math.hypot(o[0] - x, o[2] - z) < 4) f(o[0], o[2], .95, o[1] + .25, o[1] + 2.6); } }
 export const teleOut = f => { const S = f.st ? B : A; return loc(S, -3.6, -6.4); };
 export const teleAt = (x, z) => Math.hypot(x - A.x, z - A.z) < Math.hypot(x - B.x, z - B.z) ? 0 : 1;
 export function tele(C, { step }) {

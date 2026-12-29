@@ -24,6 +24,8 @@ export const lowest = () => { const a = ang(); let b = 0, m = 9; for (let i = 0;
 export const rideOn = P => { const i = lowest(), p = cabin(i); P.fun = { i, t: 0, x: p[0], z: p[2] }; P.x = p[0]; P.z = p[2]; P.y = p[1] - PV + .3; P.h = 0; P.v = 0; };
 export function rideStep(P, dt) { const f = P.fun; if (Math.hypot(P.x - f.x, P.z - f.z) > 3) { P.fun = null; return false; } f.t += dt; const p = cabin(f.i); P.x = f.x = p[0]; P.z = f.z = p[2]; P.y = p[1] - PV + .3; P.v = 0; return f.t > 30 && p[1] < HY - R + .35; }
 export const OUT = [LU.cx, LU.wz - 9.6];
+// کابین‌های پایین چرخ برای برخورد: f(x, z, شعاع, کف, سقف)
+export function lowCabs(x, z, f) { if (Math.abs(x - LU.cx) > 26 || Math.abs(z - LU.wz) > 5) return; const a = lowest(); for (let d = -2; d < 3; d++) { const p = cabin((a + d + N) % N); f(p[0], p[2], 1.05, p[1] - PV + .15, p[1] - PV + 2.5); } }
 export function luna(C, { step }) {
   const { M, G, W, prop, boxCol, cirCol, sign, poi } = C, fast = C.fast, { x0, x1, z0, z1, y, cx, wz } = LU, ax = 120, az = 769, W0 = 0xf4efe4, TQ = 0x12908c, RD = 0xb8242a;
   // ── عرشه: تخته، لبه، پایه‌ها ──

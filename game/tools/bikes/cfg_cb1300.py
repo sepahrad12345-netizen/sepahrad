@@ -2,6 +2,7 @@ from build2 import *; import zlib
 CHR=dict(c=HX('#d6d9dc'),r=.09,m=1.); BLK=dict(c=HX('#141416'),r=.24,m=.1)
 def rule(q):
     k,i,c,e=q['key'],q['id'],q['cen'],q['ext']; h=(zlib.crc32(str(i).encode())%1000)/1000; J=lambda hx,a=.12: np.array(HX(hx))*(1+(h-.5)*2*a); own=q['own']; C=q['C'].mean(0); s=srgb(C); lum=s.mean(); sat=s.max()-s.min(); A=q['area']
+    if q['own']=='body' and q['cen'][1]<.22 and -.36<q['cen'][2]<-.15 and abs(q['cen'][0])<.15: return None # جک وسط؛ جک بغل تازه جایش می‌آید
     if i==124: return None # تکه‌ی اضافه روی باک
     if i in(340,341): return dict(c=HX('#c81414'),r=.12,m=0)
     if i in(107,50): return dict(kind='dash',sub=(0,.5) if i==107 else (.5,.5))

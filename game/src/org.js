@@ -65,7 +65,7 @@ export function makeOrgs(X) {
   // ───── هر فریم ─────
   function update(dt) {
     clock += dt; if (!J() || !on()) return; if (N().me && asked !== N().me && N().online && clock > due) { due = clock + 5; const want = me?.d, id = N().me; get('info').then(r => { if (r.e) return; asked = id; info = r; me = r.me; calls = r.calls || []; if (r.box) setBox(r.box); if (want && me && !me.d) { me.d = 1; get('duty', { on: 1 }); } }); }
-    if (mesh || box) { mesh ||= makeBox(); const v = box && !box.by; mesh.visible = !!v; if (v) { mesh.position.set(box.x, W.ground(box.x, box.z), box.z); mesh.userData.l.material.opacity = .12 + Math.sin(clock * 2.4) * .05; } }
+    if (mesh || box) { mesh ||= makeBox(); const v = box && !box.by; mesh.visible = !!v; const k = v ? box.x + ',' + box.z : ''; if (k !== mesh.k) { mesh.k = k; (mesh.cols || []).forEach(W.rmCol); mesh.cols = v ? [W.addCol({ x0: box.x - .47, x1: box.x + .47, z0: box.z - .31, z1: box.z + .31, y: W.ground(box.x, box.z), h: .54, g: 1, au: 1 })] : []; } if (v) { mesh.position.set(box.x, W.ground(box.x, box.z), box.z); mesh.userData.l.material.opacity = .12 + Math.sin(clock * 2.4) * .05; } }
     if ((tick -= dt) > 0) return; tick = .3; for (const o of N().all()) for (const a of o.ox || []) obey(o, a); if (offer && (clock - offer.at > 40 || !live(offer.of))) offer = null; if (inv && clock - inv.at > 80) inv = null; if (fresh && clock - fresh.at > 60) fresh = null; while (marks[0] && clock - marks[0].at > 60) marks.shift(); if (seen.size > 300) seen.clear(); if (car && !X.has(car)) car = null;
     if (mine() && (X.town().down || X.cops().cuffed() || X.cops().jailed() || J().job)) lose(); if (me?.d && me.o !== 'police' && X.cops().jailed()) stop();
   }

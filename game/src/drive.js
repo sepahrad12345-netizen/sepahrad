@@ -5,6 +5,7 @@ import { clamp, lerp, damp, angDiff, smooth } from './util.js';
 import * as BK from './bike.js';
 import * as MT from './bikes.js';
 import { fit, ride, rigid } from './mods.js';
+import { hullOf, world, gap, overlap, hitWorld } from './hull.js';
 // ماشین‌هایی که قدرت خودشان را دارند: شتاب و سرعت نهایی (متر بر ثانیه)
 const OWN = { azera: [6, 55], carnival: [5.4, 50], frontier: [5.2, 46], jacj3: [4.8, 43], elantra: [6, 52], e39: [7.6, 61], m4: [8.4, 65], panamera: [8.6, 66], cayenne: [8, 61], g63: [6.8, 54], rrsport: [6.8, 55], maybach: [6.3, 53], gtr: [10.2, 76], gt3: [10, 75], f8: [10.6, 79], chiron: [12, 88] };
 export const topOf = c => Math.round((OWN[c.id]?.[1] || SPEC[c.group].top) * 3.6);
@@ -24,19 +25,21 @@ export class Car {
     const c = this.c, old = this.paint; for (const o of [this.model, this.lod]) o?.removeFromParent(); this.lod = null; this.body = null; this.near = undefined; this.model = kit.root.clone(true); this.root.add(this.model); this.wheels = []; let paint, solid;
     this.model.traverse(o => { if (/^wheel_..$/.test(o.name)) { o.rotation.order = 'YXZ'; this.wheels.push(o); } if (o.isMesh && o.material.name === 'paint') { o.material = paint ||= own(o.material); } if (o.isMesh && o.material.name === 'solid') o.material = solid ||= own(o.material); });
     if (solid) { if (paint) solid.color = paint.color; else paint = solid; if (this.solid && this.solid !== old) this.solid.dispose(); this.solid = solid; } if (old && paint) { paint.color.copy(old.color); old.dispose(); } this.paint = paint; FIN.f?.(this.model, paint); if (kit.lod) { this.lod = kit.lod.clone(true); this.lod.visible = false; this.lod.traverse(o => { if (/^wheel_..$/.test(o.name)) { o.rotation.order = 'YXZ'; this.wheels.push(o); } if (o.isMesh && o.material.name === 'paint') o.material = paint; if (o.isMesh && o.material.name === 'solid') { if (!solid) { solid = own(o.material); if (paint) solid.color = paint.color; this.solid = solid; } o.material = solid; } }); this.root.add(this.lod); } const s = kit.bb.getSize(new T.Vector3()); this.L = s.z; this.W = Math.min(s.x, c.group === 'work' ? 2.5 : 1.95); this.H = s.y; const f = this.wheels.find(w => w.name === 'wheel_fl'), r = this.wheels.find(w => w.name === 'wheel_rl');
-    this.base = f && r ? f.position.z - r.position.z : 2.6; this.wr = f?.position.y || .31; this.track = f ? Math.abs(f.position.x) : .75; if (c.bike) { const m = c.moto && c.mk; this.base = m ? m.wb : 1.07; this.wr = m ? m.wr : .345; this.track = .12; this.W = m ? m.W : .56; this.L = m ? m.L : 1.72; (m ? MT : BK).rig(this); if (m && this.mod) fit(this); } else { for (const w of this.wheels) w.rotation.order = 'YZX'; rigid(this.model); if (this.lod) rigid(this.lod); if (this.mod) fit(this); } if (this.dmg) { this.dmg.map.clear(); this.dmg.x = []; this.dmg.build(); }
+    this.base = f && r ? f.position.z - r.position.z : 2.6; this.wr = f?.position.y || .31; this.track = f ? Math.abs(f.position.x) : .75; if (c.bike) { const m = c.moto && c.mk; this.base = m ? m.wb : 1.07; this.wr = m ? m.wr : .345; this.track = .12; this.W = m ? m.W : .56; this.L = m ? m.L : 1.72; (m ? MT : BK).rig(this); if (m && this.mod) fit(this); } else { for (const w of this.wheels) w.rotation.order = 'YZX'; rigid(this.model); if (this.lod) rigid(this.lod); if (this.mod) fit(this); } this.poly = hullOf(kit, c, this.L, this.W); if (this.dmg) { this.dmg.map.clear(); this.dmg.x = []; this.dmg.build(); }
   }
   setColor(x) { if (this.c.color) this.paint?.color.set(x); }
   place(x, z, h, W, y) { this.x = x; this.z = z; this.h = h; this.y = W.ground(x, z, y); this.vx = this.vz = 0; this.sync(W, 1); }
   detail(on) { if (!this.lod || on === this.near) return; this.near = on; const a = on ? this.model : this.lod, b = on ? this.lod : this.model, h = this.model.parent || this.lod.parent; h.add(a); h.remove(b); a.visible = true; a.updateMatrixWorld(true); this.dmg?.sync(); }
-  // دایره‌های برخورد در طول ماشین
-  // برای دیوارها گوشه‌های سپر هم حساب است تا نوک ماشین در دیوار فرو نرود
-  hull() { const C = this.circles(); if (this.c.bike) return C; const a = Math.min(.34, this.W / 5), x = this.W / 2 - a - .03, z = this.L / 2 - a - .03, s = Math.sin(this.h), c = Math.cos(this.h); for (const i of [-1, 1]) for (const j of [-1, 1]) C.push([this.x + s * z * j + c * x * i, this.z + c * z * j - s * x * i, a, z * j]); return C; }
+  // بدنه‌ی واقعی در دنیا؛ فاصله‌ی یک نقطه تا بدنه (منفی یعنی داخل)
+  hull() { return world(this, this.wq ||= []); }
+  gap(x, z) { return gap(world(this, this.wg_ ||= []), x, z); }
+  hits(W) { return hitWorld(W, this.hull(), this.y + .3) > .004; }
+  // هر چه بدنه در آن فرو رفته باشد بیرونش می‌کند و سرعت رو به مانع را می‌گیرد
+  collide(W, e = .25) { let hit = 0; hitWorld(W, this.hull(), this.y + .3, (dx, dz, cx, cz) => { const s = Math.sin(this.h), c = Math.cos(this.h), b = this.bump(dx, dz, (cx - this.x) * s + (cz - this.z) * c, e); if (b > hit) { hit = b; const l = Math.hypot(dx, dz) || 1; this.hx = cx; this.hz = cz; this.hnx = dx / l; this.hnz = dz / l; } }); return hit; }
   // در سرعت زیاد مسیر یک فریم تکه‌تکه آزموده می‌شود تا از دیوار نازک نپرد
-  sweep(W, x0, z0) { const X = this.x, Z = this.z, n = Math.ceil(Math.hypot(X - x0, Z - z0) / .4); for (let i = 1; i < n; i++) { this.x = x0 + (X - x0) * i / n; this.z = z0 + (Z - z0) * i / n; if (this.circles().some(([x, z, r]) => W.push(x, z, r, this.y + .3))) return; } this.x = X; this.z = Z; }
+  sweep(W, x0, z0) { const X = this.x, Z = this.z, n = Math.ceil(Math.hypot(X - x0, Z - z0) / .3); for (let i = 1; i < n; i++) { this.x = x0 + (X - x0) * i / n; this.z = z0 + (Z - z0) * i / n; if (this.hits(W)) return; } this.x = X; this.z = Z; }
   // بین دو مانع گیر کرده: تا وقتی فرو رفته، به آخرین جای سالم برمی‌گردد
-  wedge(W) { const deep = () => this.circles().some(([x, z, r]) => { const p = W.push(x, z, r, this.y + .3); return p && Math.hypot(p[0], p[1]) > .12; }); if (!this.hit && !this.wg) { this.ok = [this.x, this.z, this.h]; return; } if (!deep()) { this.ok = [this.x, this.z, this.h]; this.wg = 0; return; } const o = this.ok; this.wg = 1; if (o && Math.hypot(o[0] - this.x, o[1] - this.z) < 4) { [this.x, this.z, this.h] = o; this.vx *= .2; this.vz *= .2; this.spin = this.yv = 0; this.wg = 0; } }
-  circles() { const r = this.W / 2, d = this.L / 2 - r, s = Math.sin(this.h), c = Math.cos(this.h); const n = Math.max(3, Math.ceil(this.L / this.W)), o = []; for (let i = 0; i < n; i++) { const q = d - 2 * d * i / (n - 1); o.push([this.x + s * q, this.z + c * q, r, q]); } return o; }
+  wedge(W) { const deep = () => hitWorld(W, this.hull(), this.y + .3, () => {}) > .06; if (!this.hit && !this.wg) { this.ok = [this.x, this.z, this.h]; return; } if (!deep()) { this.ok = [this.x, this.z, this.h]; this.wg = 0; return; } const o = this.ok; this.wg = 1; if (o && Math.hypot(o[0] - this.x, o[1] - this.z) < 4) { [this.x, this.z, this.h] = o; this.vx *= .2; this.vz *= .2; this.spin = this.yv = 0; this.wg = 0; } }
   bump(px, pz, off, e = .25) { // جابه‌جایی + حذف سرعتِ رو به مانع
     this.x += px; this.z += pz; const l = Math.hypot(px, pz); if (l < 1e-6) return 0; const nx = px / l, nz = pz / l, vn = this.vx * nx + this.vz * nz; if (vn >= 0) return 0;
     this.vx -= nx * vn * (1 + e); this.vz -= nz * vn * (1 + e); this.spin += clamp(off * (Math.cos(this.h) * nx - Math.sin(this.h) * nz) * -vn * .05, -1.6, 1.6); return -vn;
@@ -59,18 +62,16 @@ export class Car {
     { const D0 = this.drf || 0, big = !bike && this.c.group !== 'work', on = big && vf > 7 && road, st = Math.abs(turn); let D1 = D0; if (on && hand && st > .3) D1 = Math.min(1, D0 + 4.5 * dt); else if (on && D0 > .15 && gas > .25 && !brake && (st > .12 || sl > 2.2)) D1 = Math.min(1, D0 + .8 * dt); else D1 = Math.max(0, D0 - (gas > .25 && on ? .9 : 1.9) * dt); this.drf = D1; if (D1 > .02) { if (st > .15) this.drd = Math.sign(turn); const k = smooth(0, 1, D1), nose = -Math.atan2(vl, Math.max(4, vf)), ctr = st > .15 && nose * turn < -.05, want = (st > .12 ? turn * (.74 + .34 * gas) : nose * .55) * k; this.yv = damp(this.yv, clamp((want - nose) * (ctr ? 4.6 : 3.4) + turn * (.28 + .3 * gas), -1.9, 1.9), 7.5 * k, dt); } }
     const hold = this.drf > .02 && !hand ? lerp(18, .85 + .6 * (1 - gas), smooth(0, 1, Math.min(1, this.drf * 1.6))) : hand ? 1.35 : lerp(18, 11, clamp(sl / 6, 0, 1)) * mu * (1 - .5 * pw) * (bike ? 1.3 : 1); vl = damp(vl, 0, hold, dt); this.slip = Math.abs(vl); if (sl > 1.5 && av > 3) vf -= Math.sign(vf) * Math.min(3.2, sl * .45) * (1 - .72 * (this.drf || 0)) * dt; // سُر خوردن سرعت را می‌خورد
     const yr = this.yv; this.vx = s * vf + c * vl; this.vz = c * vf - s * vl; this.h += (yr + this.spin) * dt; const x0 = this.x, z0 = this.z; this.x += this.vx * dt; this.z += this.vz * dt; this.sweep(W, x0, z0); this.vf = vf; this.dist += (hand ? 0 : vf) * dt;
-    let hit = 0; for (const [x, z, r, o] of this.hull()) { const p = W.push(x, z, r, this.y + .3); if (p) { const b = this.bump(p[0], p[1], o); if (b > hit) { hit = b; const l = Math.hypot(p[0], p[1]) || 1; this.hx = x - p[0] / l * r; this.hz = z - p[1] / l * r; this.hnx = p[0] / l; this.hnz = p[1] / l; } } } this.hit = hit; this.wedge(W); if (W.med) { const m = W.med(this.x + s * this.base / 2, this.z + c * this.base / 2) > 0 ? 1 : 0; if (m && !this.md && Math.abs(vf) > 1) { this.vx *= .93; this.vz *= .93; } this.md = m; }
+    this.hit = this.collide(W); this.wedge(W); if (W.med) { const m = W.med(this.x + s * this.base / 2, this.z + c * this.base / 2) > 0 ? 1 : 0; if (m && !this.md && Math.abs(vf) > 1) { this.vx *= .93; this.vz *= .93; } this.md = m; }
     // انتقال وزن: دماغه با ترمز پایین می‌رود، با گاز بالا؛ در پیچ بدنه به بیرون می‌خوابد
     this.al = damp(this.al || 0, clamp((vf - v0) / Math.max(dt, 1e-3), -15, 11), 16, dt); const q = F.soft || 1, K = 62 / q, D = 8.2 / Math.sqrt(q), tp = -this.al * .0052 * q, tr = clamp(yr * vf, -13, 13) * -.0066 * q; this.sp += ((tp - this.pitch) * K - this.sp * D) * dt; this.pitch = clamp(this.pitch + this.sp * dt, -.14, .14); this.sr += ((tr - this.roll) * K - this.sr * D) * dt; this.roll = clamp(this.roll + this.sr * dt, -.16, .16);
   }
-  // گیر نکردن: اگر گاز یا دنده‌عقب هست ولی ماشین تکان نمی‌خورد، اول از ماشین‌های دیگر رد می‌شود، بعد جای خالی کنارش را می‌گیرد
+  // گیر نکردن: اگر هم گاز هم دنده‌عقب جواب نداد، جای خالی کنارش را می‌گیرد. از هیچ ماشینی رد نمی‌شود
   jam(dt, on, W, cars) {
-    if (this.gh > 0) { this.gh -= dt; if (this.gh <= 0 && cars.some(o => o !== this && touch(this, o))) this.gh = .3; }
     const j = this.jm ||= { x: this.x, z: this.z, t: 0, f: 0, r: 0 }, d = Math.hypot(this.x - j.x, this.z - j.z); if (d > .7) { j.x = this.x; j.z = this.z; j.t = j.f = j.r = 0; return; } if (!on || this.air) { j.t = Math.max(0, j.t - dt * .5); return; }
-    j.t += dt; j[on > 0 ? 'f' : 'r'] += dt; if (j.t > .55 && !(this.gh > 0) && cars.some(o => o !== this && touch(this, o, .12))) { this.gh = 1.4; j.t = 0; return; }
-    if (j.t > 2.2 && j.f > .5 && j.r > .5) { const p = this.free(W, cars); j.t = j.f = j.r = 0; if (p) { this.x = p[0]; this.z = p[1]; this.vx = this.vz = this.vf = this.spin = 0; return 1; } }
+    j.t += dt; j[on > 0 ? 'f' : 'r'] += dt; if (j.t > 2.2 && j.f > .5 && j.r > .5) { const p = this.free(W, cars); j.t = j.f = j.r = 0; if (p) { this.x = p[0]; this.z = p[1]; this.vx = this.vz = this.vf = this.spin = 0; return 1; } }
   }
-  free(W, cars) { const x0 = this.x, z0 = this.z, ok = () => !this.circles().some(([x, z, r]) => W.push(x, z, r * .98, this.y + .3)) && !cars.some(o => o !== this && touch(this, o)); let P = null; for (let R = .5; R < 9 && !P; R += .5) for (let a = 0; a < 12; a++) { this.x = x0 + Math.cos(a * .5236) * R; this.z = z0 + Math.sin(a * .5236) * R; if (Math.abs(W.ground(this.x, this.z, this.y) - this.y) < .6 && ok()) { P = [this.x, this.z]; break; } } this.x = x0; this.z = z0; return P; }
+  free(W, cars) { const x0 = this.x, z0 = this.z, ok = () => !this.hits(W) && !cars.some(o => o !== this && touch(this, o, .08)); let P = null; for (let R = .5; R < 9 && !P; R += .5) for (let a = 0; a < 12; a++) { this.x = x0 + Math.cos(a * .5236) * R; this.z = z0 + Math.sin(a * .5236) * R; if (Math.abs(W.ground(this.x, this.z, this.y) - this.y) < .6 && ok()) { P = [this.x, this.z]; break; } } this.x = x0; this.z = z0; return P; }
   sync(W, dt) {
     const s = Math.sin(this.h), c = Math.cos(this.h), b = this.base / 2, t = this.track, g = (f, l) => W.ground(this.x + s * f + c * l, this.z + c * f - s * l, this.y), k = dt >= 1 ? 1 : 1 - Math.exp(-26 * dt); let a = g(b, t), d = g(b, -t), e = g(-b, t), f = g(-b, -t);
     // سپر و کف ماشین از جدول وسط بلوار رد نمی‌شوند: هر جای بدنه که به جدول برسد همان سر ماشین بالا می‌آید
@@ -85,13 +86,10 @@ export class Car {
     if (this.bike) { this.root.rotation.z = (this.c.moto ? MT : BK).animate(this, dt >= 1 ? 0 : dt); return; } const bd = this.body ||= this.model.getObjectByName('body'); if (bd) { bd.rotation.x = this.pitch; bd.rotation.z = this.roll; } for (const w of this.wheels) { w.rotation.x = this.dist / this.wr % (Math.PI * 2); if (w.name[6] === 'f') w.rotation.y = this.steer; } spinWheel(this); if (this.mod) ride(this, dt >= 1 ? 9 : dt);
   }
 }
-const touch = (a, b, e = 0) => Math.hypot(a.x - b.x, a.z - b.z) < (a.L + b.L) / 2 + .5 && a.circles().some(p => b.circles().some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < p[2] + q[2] + e));
+const QA = [], QB = []; export const touch = (a, b, e = 0) => Math.abs((a.y || 0) - (b.y || 0)) < 1.7 && Math.hypot(a.x - b.x, a.z - b.z) < (a.L + b.L) / 2 + .8 && !!overlap(world(a, QA), world(b, QB), e);
 export const HIT = { x: 0, z: 0, nx: 0, nz: 0 };
-export function carsHit(a, b) { // دو ماشین؛ شدت برخورد را برمی‌گرداند
-  if (a.gh > 0 || b.gh > 0) return 0;
-  if (Math.hypot(a.x - b.x, a.z - b.z) > (a.L + b.L) / 2 + .5) return 0; let best = 0;
-  for (const p of a.circles()) for (const q of b.circles()) { const dx = p[0] - q[0], dz = p[1] - q[1], d = Math.hypot(dx, dz) || .01, m = p[2] + q[2] - d; if (m <= 0) continue;
-    const nx = dx / d, nz = dz / d, vn = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz, wa = b.m / (a.m + b.m), wb = 1 - wa; a.x += nx * m * wa; a.z += nz * m * wa; b.x -= nx * m * wb; b.z -= nz * m * wb;
-    if (vn < 0) { const j = -vn * 1.25; a.vx += nx * j * wa; a.vz += nz * j * wa; b.vx -= nx * j * wb; b.vz -= nz * j * wb; const tw = (o, r, s) => r[3] * (Math.cos(o.h) * nx - Math.sin(o.h) * nz) * j * .05 * s; a.spin += clamp(tw(a, p, wa), -1.5, 1.5); b.spin -= clamp(tw(b, q, wb), -1.5, 1.5); if (-vn > best) { best = -vn; HIT.x = p[0] - nx * p[2]; HIT.z = p[1] - nz * p[2]; HIT.nx = nx; HIT.nz = nz; } } }
-  return best;
+export function carsHit(a, b) { // دو وسیله با بدنه‌ی واقعی؛ شدت برخورد را برمی‌گرداند
+  if (Math.hypot(a.x - b.x, a.z - b.z) > (a.L + b.L) / 2 + .8 || Math.abs((a.y || 0) - (b.y || 0)) > 1.7) return 0; const o = overlap(world(a, QA), world(b, QB)); if (!o) return 0;
+  const m = o.d, nx = o.x, nz = o.z, vn = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz, wa = b.m / (a.m + b.m), wb = 1 - wa, off = q => (o.cx - q.x) * Math.sin(q.h) + (o.cz - q.z) * Math.cos(q.h), fa = off(a), fb = off(b); a.x += nx * m * wa; a.z += nz * m * wa; b.x -= nx * m * wb; b.z -= nz * m * wb; if (vn >= 0) return .001;
+  const j = -vn * 1.25; a.vx += nx * j * wa; a.vz += nz * j * wa; b.vx -= nx * j * wb; b.vz -= nz * j * wb; const tw = (q, f, s) => clamp(f, -2.4, 2.4) * (Math.cos(q.h) * nx - Math.sin(q.h) * nz) * j * .05 * s; a.spin += clamp(tw(a, fa, wa), -1.5, 1.5); b.spin -= clamp(tw(b, fb, wb), -1.5, 1.5); HIT.x = o.cx; HIT.z = o.cz; HIT.nx = nx; HIT.nz = nz; return -vn;
 }

@@ -1,5 +1,5 @@
 # رنگ و جنس تازه برای مدل موتورها: سایه‌ی گوشه‌ها، متریال هر قطعه، نقاشی بدنه، لاستیک و دیسک. خروجی: out_<id>.json برای pack2.mjs
-from bk import *; import liv, importlib, zlib
+from bk import *; import liv, importlib, zlib; from gear import gear
 HX=lambda h: tuple(lin(h))
 def ao(P,N,mesh,rays=48,dist=.55,seed=0):
     """سهم آسمان هر نقطه؛ هر دو روی پوسته سنجیده می‌شود و روشن‌تر می‌ماند"""
@@ -131,5 +131,6 @@ def run(id,cfg):
         stat[kind]=stat.get(kind,0)+len(k)
     for p in L:
         if p.mat=='glassy': O(p.own,'glassy').add(p.P,p.N,np.array(HX('#2a3036')) if cfg.get('smoke',1) else p.C,(.06,.15,0,.42),None,p.I)
+    gear(O,nodes,id,HX)
     if 'extra' in cfg: cfg['extra'](O,hub,dict(ring=ring,disc=disc,HX=HX))
     json.dump(dict(id=id,nodes=nodes,tx=cfg.get('tx'),prims=[o.js() for o in outs.values()]),open(D+f'out_{id}.json','w')); print(id,'hub',{k:v.round(3).tolist() for k,v in hub.items()},stat,'prims',[(o.own,o.kind,sum(len(q) for q in o.I),o.n) for o in outs.values()])

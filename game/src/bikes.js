@@ -4,6 +4,7 @@ import { loadCar } from './carkit.js';
 import { MOTO, courier } from './moto.js';
 import { clamp, damp, lerp, smooth } from './util.js';
 import { boost } from './bikemod.js';
+import { liftOf, lieOf } from './mount.js';
 const S = 'https://sketchfab.com/3d-models/none-', by = (author, title, url) => ({ author, title, url }), HAND = { author: 'Iran 021', title: 'Hand-built scooter' };
 const CRF = by('Jacobdesigns', '(FREE) Honda CRF 450', S + 'c80f0e732e844580af412958c9d67315'), YZ = by('tevy.dev', 'Dirt bike (CC0)', 'https://tevy.dev/models/dirt-bike'), NJ = by('Jonrss', 'Kawashaki ninja h2', 'https://sketchfab.com/3d-models/kawashaki-ninja-h2-73eebe213a3043d1a1eb277c8ce05b5f'), CB = by('ᗩᒪE᙭. Kᗩ.', 'Honda CB 750 F Super Sport 1970', S + 'f121301624174b179ca4d50158797b03'), BK = by('Silyboy', 'GSX-R 750', S + '3e05cd872ef0458ca3d6b0770bb03622');
 // a: شتاب، top: متر بر ثانیه، g: سرعت پایان هر دنده، lean: بیشترین خوابیدن، kick: هندل، snd: صدای موتور، off: چسبندگی در خاک
@@ -74,29 +75,35 @@ export function rig(car) {
   const m = car.c.mk, g = n => car.model.getObjectByName(n), st = g('steer'), body = g('body'), ob = (p, x, y, z) => { const o = new T.Object3D(); o.position.set(x, y, z); p.add(o); return o; }, old = car.bike, st0 = m.st0 || 0, gr = x => { const o = new T.Object3D(); o.position.set(x * m.grip[0], m.grip[1], m.grip[2]).sub(st.position).applyAxisAngle(AX, -st0); st.add(o); return o; }, wf = g('wheel_fl'), wr = g('wheel_rl');
   if (m.stx && st && !st.userData.sx) { st.userData.sx = 1; for (const q of [st, car.lod?.getObjectByName('steer')]) if (q) q.position.x += m.stx; }
   if (st0) for (const r of [car.model, car.lod]) if (r) straight(r, st0);
-  car.bike = { moto: 1, m, body, steer: st, crank: new T.Object3D(), pedal: { L: ob(body, m.peg[0], m.peg[1], m.peg[2]), R: ob(body, -m.peg[0], m.peg[1], m.peg[2]) }, grip: { L: gr(1), R: gr(-1) }, seat: ob(body, ...m.seat), ...(m.p2 && { seat2: ob(body, 0, m.p2[0], m.p2[1]), peg2: { L: ob(body, .2, m.p2[2], m.p2[3]), R: ob(body, -.2, m.p2[2], m.p2[3]) } }), wf, wr, fy: wf.position.y, fz: wf.position.z, ry: wr.position.y, rz: wr.position.z, lid: g('lid'), ks: g('kstand'), stand: old?.stand || 0, rid: old?.rid || 0, open: old?.open || 0, kick: 0, tuck: 0 };
+  car.bike = { moto: 1, m, body, steer: st, crank: new T.Object3D(), pedal: { L: ob(body, m.peg[0], m.peg[1], m.peg[2]), R: ob(body, -m.peg[0], m.peg[1], m.peg[2]) }, grip: { L: gr(1), R: gr(-1) }, seat: ob(body, ...m.seat), ...(m.p2 && { seat2: ob(body, 0, m.p2[0], m.p2[1]), peg2: { L: ob(body, .2, m.p2[2], m.p2[3]), R: ob(body, -.2, m.p2[2], m.p2[3]) } }), wf, wr, fy: wf.position.y, fz: wf.position.z, ry: wr.position.y, rz: wr.position.z, lid: g('lid'), ks: g('kstand'), lev: g('kicker'), stand: old?.stand || 0, rid: old?.rid || 0, open: old?.open || 0, kick: 0, tuck: 0 };
+  { const b = car.bike, p = b.ks?.position; if (p) { const t = new T.Vector3(.155, (p.x + .155) * .1614 - p.y, .05); b.tang = ob(b.ks, t.x * .72 + .034, t.y * .72 + .004, t.z * .72); b.ksQ = new T.Quaternion().setFromUnitVectors(t.clone().normalize(), new T.Vector3(.12, -.13, -1).normalize()); } if (b.lev) b.ped = ob(b.lev, -.1, .197, -.028); }
   if (old?.ch) { old.ch.m.removeFromParent(); old.ch.m.geometry.dispose(); } if (CH[car.c.id]) car.bike.ch = chainOf(car.bike, CH[car.c.id]);
   // گره‌های نسخه‌ی دور هم همراه بچرخند
-  if (car.lod) { const q = n => car.lod.getObjectByName(n), f = q('wheel_fl'), r = q('wheel_rl'); car.bike.lo = { body: q('body'), steer: q('steer'), wf: f, wr: r }; }
+  if (car.lod) { const q = n => car.lod.getObjectByName(n), f = q('wheel_fl'), r = q('wheel_rl'); car.bike.lo = { body: q('body'), steer: q('steer'), wf: f, wr: r, ks: q('kstand') }; }
 }
+// افتادن موتور روی زمین: side ۱ یعنی به چپ؛ v سرعت خوابیدن
+export const topple = (o, side, v = 1.2) => { o.dn = { a: clamp(-(o.root.rotation.z || 0), -1.2, 1.2) || side * .05, v: side * v, s: side, t: 0 }; if (o.bike) { o.bike.stand = 0; o.bike.kk = 1; } };
+function lying(o, dt) { const D = o.dn, L = lieOf(o.bike.m); D.t += dt; if (Math.abs(D.a) < L || D.v * D.s < 0) { D.v += Math.sin(D.a) * 9.5 * dt; D.a += D.v * dt; } if (Math.abs(D.a) >= L && D.v * D.s > 0) { D.a = L * D.s; if (Math.abs(D.v) > .9) { D.thud = Math.abs(D.v); D.v *= -.2; } else D.v = 0; } if (D.a * D.s < 0 && Math.abs(D.a) > .5) D.s = Math.sign(D.a); }
 export function animate(car, dt) {
   const b = car.bike, m = b.m, v = car.vf, av = Math.abs(v), rid = b.rid > 0, e = k => dt ? 1 - Math.exp(-k * dt) : 1; if (rid && dt) b.rid--; if (!rid && dt && !car.net && car.wy) car.wy = Math.abs(car.wy) < .01 ? 0 : damp(car.wy, 0, 8, dt);
-  const st = rid && av < 1.1 && !car.air ? 1 : 0; b.stand += (st - b.stand) * e(st ? 7 : 5);
+  const M = b.man, st = rid && av < 1.1 && !car.air ? 1 : 0; if (M) b.stand = M.st; else b.stand += (st - b.stand) * e(st ? 7 : 5);
   if (!car.own) { const t = clamp(Math.atan(v * v * Math.tan(car.steer) / 9.8 / car.base), -m.lean, m.lean); car.lean = (car.lean || 0) + (t - (car.lean || 0)) * e(7); if (!rid || !dt) { car.ff = car.rr = 0; if (!car.net) car.wy = 0; } else { const a = clamp((v - (car.pv0 ?? v)) / dt, -12, 12); car.ff = damp(car.ff || 0, -a * .0035 * m.sus, 9, dt); car.rr = damp(car.rr || 0, a * .003 * m.sus, 9, dt); } car.pv0 = v; }
-  const park = rid || av > .3 ? 0 : 1, lean = tilt(car.lean || 0) * (1 - b.stand) + b.stand * m.sl + park * .16, cs = car.own ? car.cs || 0 : 0; b.pk = (b.pk || 0) + (park - (b.pk || 0)) * e(5);
+  if (car.dn && !M && dt) lying(car, dt); const park = rid || av > .3 && !car.dn ? 0 : 1, lean = M ? M.lean : car.dn ? car.dn.a : tilt(car.lean || 0) * (1 - b.stand) + b.stand * m.sl + park * .16 + (b.kl || 0), cs = car.own ? car.cs || 0 : 0; b.pk = M ? M.pk : (b.pk || 0) + (park - (b.pk || 0)) * e(5);
   const bar = clamp(car.steer * .9 - cs, -.62, .62) + b.pk * .42, ff = car.ff || 0, rr = car.rr || 0, w = -(car.wy || 0), s = Math.sin(w), c = Math.cos(w);
   for (const q of b.lo ? [b, b.lo] : [b]) { if (!q.steer) continue; q.steer.quaternion.setFromAxisAngle(AX, bar + (m.st0 || 0)); q.wf.rotation.x = q.wr.rotation.x = car.dist / m.wr % 6.2832; if (car.lock1) q.wr.rotation.x = car.lkA ??= q.wr.rotation.x; else car.lkA = undefined; q.body.rotation.x = w + (ff - rr) / m.wb; q.body.position.set(0, b.rz * s + b.ry * (1 - c) - (ff + rr) / 2, b.rz - b.rz * c - b.ry * s); q.wf.position.y = b.fy + ff; q.wr.position.y = b.ry + rr; }
   if (b.ch && car.near !== false && (car.root.visible || b.ch.s === 9)) turn(b.ch, b, (car.lock1 ? b.ch.lk ??= car.dist : (b.ch.lk = undefined, car.dist)) / m.wr * b.ch.C.r, rr + (ff + rr) / 2);
-  const k = b.pk > .5 ? 0 : 1.5; if (b.ks) { b.kk = (b.kk ?? k) + (k - (b.kk ?? k)) * e(8); b.ks.rotation.x = b.kk; } if (b.lid) { b.lv = (b.lv || 0) + (b.open - (b.lv || 0)) * e(9); b.lid.rotation.x = 1.25 * b.lv; }
+  const k = b.pk > .5 && !car.dn ? 0 : 1; if (b.ks) { b.kk = M ? M.ks : (b.kk ?? k) + (k - (b.kk ?? k)) * e(8); b.ks.quaternion.identity().slerp(b.ksQ, b.kk); if (b.lo?.ks) b.lo.ks.quaternion.copy(b.ks.quaternion); } if (b.lev) b.lev.rotation.x = -(car.c.id === 'honda200' || car.c.id === 'moto' ? 1.4 : 1.62) * (b.ka || 0); if (b.lid) { b.lv = (b.lv || 0) + (b.open - (b.lv || 0)) * e(9); b.lid.rotation.x = 1.25 * b.lv; }
   b.tuck = damp(b.tuck || 0, (m.tuck || 0) * smooth(16, 40, av), 3, dt || 1); b.phi = tilt(car.lean || 0);
   // مچ دست راست با گاز می‌چرخد: گاز که می‌دهی مچ پایین می‌آید، موقع دنده عوض کردن و ترمز برمی‌گردد
-  { const a = dt ? (v - (b.v0 ?? v)) / dt : 0; b.v0 = v; b.ac = damp(b.ac || 0, a, 6, dt || 1); const t = !rid ? 0 : car.own && !car.net ? (car.th || 0) * (car.shT > 0 ? .3 : 1) : clamp(b.ac * .16 + av * .012, 0, 1); b.tw = damp(b.tw || 0, t, t > (b.tw || 0) ? 9 : 15, dt || 1); }
-  return -lean;
+  { const a = dt ? (v - (b.v0 ?? v)) / dt : 0; b.v0 = v; b.ac = damp(b.ac || 0, a, 6, dt || 1); const t = b.blip > 0 ? .9 * Math.sin(Math.PI * Math.min(1, b.blip * 1.6)) : !rid ? 0 : car.own && !car.net ? (car.th || 0) * (car.shT > 0 ? .3 : 1) : clamp(b.ac * .16 + av * .012, 0, 1); b.tw = damp(b.tw || 0, t, t > (b.tw || 0) ? 9 : 15, dt || 1); }
+  if (car.dn) car.root.position.y += liftOf(car, lean); return -lean;
 }
 
 // ───── فیزیک: خوابیدن، دنده، ترمز، فنر و تک‌چرخ ─────
 const G = 9.8;
 export function step(o, dt, W, I) {
+  // افتاده: روی پهلو سُر می‌خورد، می‌چرخد و می‌ایستد
+  if (o.dn) { const v = Math.hypot(o.vx, o.vz), road = W.onRoad(o.x, o.z, o.y), d = Math.min(v, (road ? 5.4 : 7.6) * dt); if (v > .01) { o.vx -= o.vx / v * d; o.vz -= o.vz / v * d; } if (v < .1) o.vx = o.vz = 0; o.spin = damp(o.spin || 0, 0, v > 1 ? .9 : 5, dt); if (Math.abs(o.spin) < .03) o.spin = 0; o.h += o.spin * dt; const x0 = o.x, z0 = o.z; o.x += o.vx * dt; o.z += o.vz * dt; o.sweep(W, x0, z0); o.hit = o.collide(W, .2); o.wedge(W); o.vf = 0; o.dist += v * dt * .3; o.th = 0; o.steer = damp(o.steer, .5 * o.dn.s, 6, dt); o.pitch = o.roll = 0; o.wy = o.wv = 0; o.slide = v; return; }
   const m = boost(o), { brake = 0, turn = 0, hand = 0, sk = 0, dead = 0, wh = 0 } = I, gas = brake > .1 && o.vf > .5 ? 0 : I.gas || 0; let s = Math.sin(o.h), c = Math.cos(o.h), vf = o.vx * s + o.vz * c, vl = o.vx * c - o.vz * s; const v0 = vf; o.own ||= 1;
   const road = W.onRoad(o.x, o.z, o.y) || W.ground(o.x, o.z, o.y) < .3 && !W.onDirt?.(o.x, o.z), mu = (road ? 1.08 : m.off * .92) * (1 + .06 * sk), v = Math.abs(vf);
   // گاز و دنده
@@ -117,7 +124,7 @@ export function step(o, dt, W, I) {
   const lift = o.air ? 0 : al > 6.6 && o.gr1 < 2 ? clamp((al - 6.6) * .045, 0, .17) : al < -10.8 && av > 5 && Math.abs(o.lean) < .2 && road ? clamp((al + 10.8) * .03, -.05, 0) : 0; if (wh && !o.air && av > 2.2 && !brake) { o.wh = (o.wh || 0) + dt; o.wv = (o.wv || 0) + ((o.wy || 0) > .5 ? 1.15 : 2.6 * (.75 + m.a * .03)) * dt * (1 + .35 * (o.wy || 0)); o.wv = Math.min(o.wv, .3 + (o.wy || 0) * .55); } else if ((o.wy || 0) > .2) { o.wv = (o.wv || 0) - (brake ? 9 : 3.4) * dt; o.wh = (o.wh || 0) + dt; } else { if (o.wh > 1.1 && !wh) o.whD = o.wh; o.wh = 0; o.wv = (o.wv || 0) + ((lift - (o.wy || 0)) * 26 - (o.wv || 0) * 8.5) * dt; } if ((o.wy || 0) > 1.12) { o.flip = 1; o.wh = 0; } o.wy = Math.max(o.wy + o.wv * dt || 0, -.06); if (Math.abs(o.wy) < 1e-4) o.wy = 0;
   // دور موتور برای صدا و نشانگر
   const id = m.idle ??= .13, want = m.cvt ? lerp(id, .82, smooth(0, .25, o.th)) * (o.th > .05 ? 1 : 1) + r * .14 * (o.th > .05 ? 1 : 3) : Math.max(id + (o.th > .05 && av < 3 ? .34 * o.th : 0), r); o.rp = damp(o.rp ?? id, o.shT && gas ? want * .82 : want + (o.spinR ? .12 : 0), 13, dt);
-  let hit = 0; for (const [x, z, R, q] of o.circles()) { const p = W.push(x, z, R, o.y + .3); if (p) { const b = o.bump(p[0], p[1], q, .12); if (b > hit) { hit = b; const l = Math.hypot(p[0], p[1]) || 1; o.hx = x - p[0] / l * R; o.hz = z - p[1] / l * R; o.hnx = p[0] / l; o.hnz = p[1] / l; } } } o.hit = hit; o.wedge(W); if (hit > 1) { o.lv += (Math.random() - .5) * hit * .25; o.wv -= hit * .04; }
+  o.pvx = o.vx; o.pvz = o.vz; const hit = o.collide(W, .12); o.hit = hit; o.wedge(W); if (hit > 1) { o.lv += (Math.random() - .5) * hit * .25; o.wv -= hit * .04; }
   o.pitch = o.roll = 0;
 }
 // دست‌انداز: ضربه‌ی چرخ جلو و عقب به فنر خودش

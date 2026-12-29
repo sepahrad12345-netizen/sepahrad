@@ -4,32 +4,15 @@ import * as T from 'three';
 import { spin } from './gait.js';
 import { solveGrip } from './grip.js';
 import { clamp, lerp, smooth } from './util.js';
-const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = v3(0, 1, 0), pq = new T.Quaternion(), mt = new T.Matrix4(), X1 = v3(1, 0, 0), wp = b => b.getWorldPosition(v3()), wq = b => b.getWorldQuaternion(new T.Quaternion());
-const put = (b, w) => { b.parent.getWorldQuaternion(pq); b.quaternion.copy(pq.invert()).multiply(w); b.updateWorldMatrix(false, true); };
-// پایه از دو جهت: x طول استخوان
-const boneQ = (x, z) => { const X = x.clone().normalize(), Z = z.clone().addScaledVector(X, -z.dot(X)).normalize(); return new T.Quaternion().setFromRotationMatrix(mt.makeBasis(X, v3().crossVectors(Z, X), Z)); };
+import { v3, UP, wp, wq, put, boneQ, limb, hand, palm } from './limbs.js';
+const mt = new T.Matrix4();
 // کلت: لوله رو به d، پشت گلنگدن رو به u
 const gunQ = (d, u) => { const D = d.clone().normalize(), U = u.clone().addScaledVector(D, -u.dot(D)).normalize(); return new T.Quaternion().setFromRotationMatrix(mt.makeBasis(v3().crossVectors(U, D), U, D)); };
-// دو استخوان با لولای درست: a شانه یا ران، b آرنج یا زانو، c مچ؛ pole سمتی که آرنج یا زانو می‌زند بیرون
-export function limb(a, b, c, goal, pole) {
-  const A = wp(a), l1 = A.distanceTo(wp(b)), l2 = wp(b).distanceTo(wp(c)), D = goal.clone().sub(A), d = clamp(D.length(), Math.abs(l1 - l2) + .01, (l1 + l2) * .9985); D.normalize();
-  const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), P = pole.clone().addScaledVector(D, -pole.dot(D)).normalize(), K = A.clone().addScaledVector(D, x).addScaledVector(P, h), G = A.clone().addScaledVector(D, d), z = v3().crossVectors(D, P);
-  put(a, boneQ(K.clone().sub(A), z)); put(b, boneQ(G.sub(K), z));
-}
-// پیچش دست حول ساعد: نصفش را خود ساعد می‌گیرد تا مچ مثل آب‌نبات نپیچد
-function hand(B, c, w, share = .5) {
-  const F = B[c + 'Forearm'], H = B[c + 'Hand'], r = wq(F).invert().multiply(w), rest = c === 'R' ? 1.24 : -1.24; let t = 2 * Math.atan2(r.x, r.w) - rest; t = Math.atan2(Math.sin(t), Math.cos(t)); F.quaternion.multiply(pq.setFromAxisAngle(X1, clamp(t, -1.5, 1.5) * share)); F.updateWorldMatrix(false, true); put(H, w);
-}
 // حالت انگشت‌ها دور دسته یک بار برای هر شخصیت حل می‌شود
 function gripOf(rd, g, gun, fw) {
   if (rd.gripC) return rd.gripC; const B = rd.B, L = [], sv = rd.saved, p0 = gun.position.clone(), q0 = gun.quaternion.clone(); for (const c of ['L', 'R']) for (const n of ['UpperArm', 'Forearm', 'Hand']) L.push([B[c + n], B[c + n].quaternion.clone()]); for (const f of rd.fingers().all) L.push([f, f.quaternion.clone()]);
   rd.saved = []; gun.position.copy(wp(B.Neck)).addScaledVector(fw, .4).addScaledVector(UP, -.03); gun.quaternion.copy(gunQ(fw, UP)); let C; try { C = solveGrip(rd, g, gun); C.iq = C.R.q.clone().invert(); } catch { C = { bad: 1 }; }
   for (const [b, q] of L) b.quaternion.copy(q); rd.saved = sv; gun.position.copy(p0); gun.quaternion.copy(q0); g.updateWorldMatrix(true, true); return rd.gripC = C;
-}
-// جهت کف دست: df مچ به سمت انگشت‌ها، pn رو به بیرون کف دست
-function palm(rd, c, df, pn) {
-  const K = rd.palmC ||= {}; let i = K[c]; const H = rd.B[c + 'Hand']; if (!i) { const F = rd.fingers()[c], at = n => F.find(o => o.userData.fk[0] === n && !o.userData.fk[1]), m = at(2) || at(1), a = at(1), b = at(4) || at(3); if (!m || !a || !b) return null; const o = wp(H), x = wp(m).sub(o).normalize(), s = wp(b).sub(wp(a)), n = v3().crossVectors(x, s).multiplyScalar(c === 'R' ? 1 : -1); i = K[c] = wq(H).invert().multiply(boneQ(x, n)).invert(); }
-  return boneQ(df, pn).multiply(i);
 }
 // پاها و لگن برای ایستادن پشت اسلحه: o: { yaw, drop, L و R: [جلو، پهلو، زاویه‌ی نوک پا] }
 function stand(rd, g, right, fw, a, o) {

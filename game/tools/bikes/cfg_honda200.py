@@ -2,6 +2,7 @@ from build2 import *; import zlib
 CHR=dict(c=HX('#d3d6d9'),r=.1,m=1.)
 def rule(q):
     k,i,c,e=q['key'],q['id'],q['cen'],q['ext']; h=(zlib.crc32(str(i).encode())%1000)/1000; J=lambda hx,a=.1: np.array(HX(hx))*(1+(h-.5)*2*a); own=q['own']; s=srgb(q['C'].mean(0)); lum=s.mean(); sat=s.max()-s.min(); A=q['area']; M=q['M'][0]
+    if own=='kstand': return None # جک تازه در gear.py ساخته می‌شود
     if M[2]>.5: return dict(kind='paint',r=.22)
     if own.startswith('wheel'):
         if M[0]>.9 and A>.2: return dict(kind='tyre',reps=6)

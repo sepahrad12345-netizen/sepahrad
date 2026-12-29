@@ -11,7 +11,7 @@ export function makeSfx(getAc, on) {
     bank, warm() { if (ac()) { have('fx'); have('city'); } },
     play(n, vol = 1, delay = 0) {
       const a = ac(), L = FOLEY[n]; if (!a || !L || vol < .02) return; bus(a); const wav = have('fx'); if (!wav) return; let i = Math.random() * L.length | 0; if (L.length > 1 && i === was[n]) i = (i + 1) % L.length; was[n] = i;
-      const [t0, len] = L[i], s = a.createBufferSource(), g = a.createGain(), t = a.currentTime + delay, r = /^(ring|tone|bell|ok|no)$/.test(n) ? 1 : .95 + Math.random() * .1; s.buffer = wav; s.playbackRate.value = r; g.gain.setValueAtTime(vol * (V[n] || .75), t); g.gain.setTargetAtTime(0, t + len / r * .96, .012); s.connect(g).connect(out); s.start(t, t0, len + .04);
+      const [t0, len] = L[i], s = a.createBufferSource(), g = a.createGain(), t = a.currentTime + delay, r = /^(ring|tone|bell|ok|no)$/.test(n) ? 1 : .95 + Math.random() * .1; s.buffer = wav; s.playbackRate.value = r; g.gain.setValueAtTime(vol * (V[n] || .75), t); g.gain.setTargetAtTime(0, t + len / r * .96, .012); s.connect(g).connect(out); s.start(t, t0, len + .04); return { stop: (f = .05) => { try { const n = a.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, f); s.stop(n + f * 6); } catch { /* تمام شده بود */ } } };
     },
     at(n, d, vol = 1) { api.play(n, vol / (1 + d * d * .02)); },
     // قدم: جنس زمین ۰ آسفالت، ۱ پیاده‌رو، ۲ چمن و خاک، ۳ داخل
