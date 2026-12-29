@@ -7,6 +7,9 @@ import { glb } from './load.js';
 import { PL } from './platepos.js';
 // «solid»: چند متریال که در tools/join_cars.mjs یکی شده‌اند؛ خواص هر رأس در _mr است
 export function mrMat(m) { m.userData.mr = 1; m.vertexColors = true; m.roughness = m.metalness = 1; m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _mr; varying vec4 vMR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMR = _mr;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMR;').replace('#include <color_fragment>', 'diffuseColor.rgb = mix(vec3(1.), diffuseColor.rgb, vMR.z) * vColor.rgb; diffuseColor.a *= vMR.w;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMR.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMR.y;'); }; m.customProgramCacheKey = () => 'mr'; return m; }
+// بدنه‌ی موتورها: آلفای بافت می‌گوید کجا رنگ خود موتور را می‌گیرد؛ نوشته و طرح و پلاک رنگ نمی‌گیرند
+const TNT = (t, c) => `#if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)\ndiffuseColor.rgb = ${t}.rgb * vColor.rgb * mix(vec3(1.), ${c}, smoothstep(.35, .7, ${t}.a));\n#endif\n`;
+export function tintMat(m) { m.userData.tint = 1; m.userData.hook = { u: {}, vd: '', vb: '', fd: '', fm: '', fe: TNT('t', 'uC') + 'a = 1.;\n' }; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', TNT('sampledDiffuseColor', 'diffuse') + '#include <roughnessmap_fragment>'); }; m.customProgramCacheKey = () => 'tint'; return m; }
 // محور بعضی چرخ‌ها در فایل اصلی کمی کج است و موقع چرخیدن لنگ می‌زند؛ لبه‌ی دو طرف لاستیک در ۱۶ جهت سنجیده و صاف می‌شود
 const VV = new T.Vector3(); export function tilt(w) {
   w.updateWorldMatrix(true, true); const inv = w.matrixWorld.clone().invert(), M = new T.Matrix4(), P = []; w.traverse(o => { if (!o.isMesh) return; M.multiplyMatrices(inv, o.matrixWorld); const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) { VV.fromBufferAttribute(a, i).applyMatrix4(M); P.push(VV.x, VV.y, VV.z); } });
@@ -25,7 +28,7 @@ export async function loadCar(c, base = './assets/models/cars/', lod = false) {
     if (/^wheel_..$/.test(o.name)) wheels.push(o);
     if (!o.isMesh) return; const k = o.material; o.castShadow = !/^(glass|glassy|lens)$/.test(k.name); o.receiveShadow = o.castShadow;
     if (k.name === 'paint') {
-      if (!phys.has(k)) { const p = new T.MeshPhysicalMaterial({ map: k.map, normalMap: k.normalMap, roughnessMap: k.roughnessMap, metalnessMap: k.metalnessMap, metalness: k.metalness, roughness: k.roughness, clearcoat: k.map ? .9 : 1, clearcoatRoughness: k.map ? .12 : .04, side: T.DoubleSide }); p.name = 'paint'; phys.set(k, p); }
+      if (!phys.has(k)) { const p = new T.MeshPhysicalMaterial({ map: k.map, normalMap: k.normalMap, roughnessMap: k.roughnessMap, metalnessMap: k.metalnessMap, metalness: k.metalness, roughness: k.roughness, clearcoat: k.map ? .9 : 1, clearcoatRoughness: k.map ? .12 : .04, side: T.DoubleSide, vertexColors: k.vertexColors }); p.name = 'paint'; if (c.moto && k.map) tintMat(p); phys.set(k, p); }
       o.material = paint = phys.get(k); if (c.color) paint.color.set(c.color);
     }
     if (k.name === 'solid' || k.name === 'glassy') { if (!k.userData.mr) mrMat(k); if (k.name === 'solid') { paint ||= k; if (c.color) k.color.set(c.color); } }
@@ -34,7 +37,7 @@ export async function loadCar(c, base = './assets/models/cars/', lod = false) {
     if (/Tire_Cover/.test(k.name)) k.color.set(0xa3a7ab);
     for (const t of [k.map, k.normalMap]) if (t) t.anisotropy = 8;
   });
-  for (const w of wheels) { trueUp(w); w.traverse(o => { const a = o.isMesh && o.geometry.attributes.color; if (!a || o.geometry.userData.dim) return; o.geometry.userData.dim = 1; for (let i = 0; i < a.count; i++) { const r = a.getX(i), g = a.getY(i), b = a.getZ(i), l = Math.max(r, g, b); if (l > .52 && l - Math.min(r, g, b) < .16) { const k = .52 / l; a.setXYZ(i, r * k, g * k, b * k); } } }); } split(m, c, lod !== true);
+  for (const w of wheels) { trueUp(w); w.traverse(o => { const a = o.isMesh && o.geometry.attributes.color; if (!a || o.material.map || o.geometry.userData.dim) return; o.geometry.userData.dim = 1; for (let i = 0; i < a.count; i++) { const r = a.getX(i), g = a.getY(i), b = a.getZ(i), l = Math.max(r, g, b); if (l > .52 && l - Math.min(r, g, b) < .16) { const k = .52 / l; a.setXYZ(i, r * k, g * k, b * k); } } }); } split(m, c, lod !== true);
   if ((lod === true || lod === 'kit') && !m.userData.nw) { m.userData.nw = 1; newWheels(m, c); } if (lod === true) return m; m.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(m); plates(m, c, bb, lod || '');
   return { root: m, wheels, bb, setColor: x => c.color && paint?.color.set(x) };
 }

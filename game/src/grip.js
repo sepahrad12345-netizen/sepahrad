@@ -7,6 +7,7 @@ const axes = g => { const e = g.matrixWorld.elements; return [new T.Vector3(-e[0
 // بعضی اسکین‌های لول بالا یک‌دستی می‌گیرند؛ همیشه همان‌ها
 export const oneHand = (id, lv) => lv >= 40 && [...id].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7) % 5 < 2;
 const EL = { R: [.38, -1, 0], L: [-.38, -1, 0] };
+export { solve as solveGrip };
 function solve(rd, root, g) {
 const B=rd.B,Q=g.quaternion,P=g.position,V=(x,y,z)=>new T.Vector3(x,y,z),W=v=>v.clone().applyQuaternion(Q).add(P),D=v=>v.clone().applyQuaternion(Q),iq=Q.clone().invert(),L=v=>v.clone().sub(P).applyQuaternion(iq),A=axes(root),wp=b=>b.getWorldPosition(new T.Vector3());
 const ang=.236,gd=V(0,-Math.cos(ang),-Math.sin(ang)),gf=V(0,-Math.sin(ang),Math.cos(ang)),gc=V(0,-.056,-.0435);

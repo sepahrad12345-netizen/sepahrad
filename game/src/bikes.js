@@ -1,8 +1,7 @@
 // موتورسیکلت‌ها: فهرست، مشخصات واقعی، بارگذاری مدل، اسکلت سوار و فیزیک موتور
 import * as T from 'three';
 import { loadCar } from './carkit.js';
-import { MOTO, motoKit } from './moto.js';
-import { scootKit } from './scooter.js';
+import { MOTO, courier } from './moto.js';
 import { clamp, damp, lerp, smooth } from './util.js';
 import { boost } from './bikemod.js';
 const S = 'https://sketchfab.com/3d-models/none-', by = (author, title, url) => ({ author, title, url }), HAND = { author: 'Iran 021', title: 'Hand-built scooter' };
@@ -23,11 +22,11 @@ export const SPECS = {
   ninja: base({ a: 11.4, top: 79, g: [28, 40, 51, 62, 71, 79], snd: 'nj', wb: 1.455, wr: .32, W: .74, L: 2.05, seat: [0, .835, -.34], grip: [.335, .825, .328], peg: [.18, .4, -.35], hunch: 2.1, tuck: .32, fl: [0, .77, .86], rl: [0, .95, -.75] }, SPORT),
   gsx750: base({ a: 11, top: 75, g: [27.5, 39, 50, 60, 68, 75], snd: 'nj', wb: 1.42, wr: .305, W: .74, L: 2.04, seat: [0, .85, -.32], grip: [.345, .84, .385], peg: [.18, .4, -.34], hunch: 2.05, tuck: .3, fl: [0, .78, .82], rl: [0, .95, -.86] }, SPORT),
   bking: base({ a: 10.6, top: 70, g: [27, 38, 48, 57, 64, 70], snd: 'bk', wb: 1.525, wr: .335, W: .76, L: 2.1, seat: [0, .885, -.3], grip: [.305, .906, .37], peg: [.18, .42, -.3], hunch: 1.9, tuck: .28, fl: [0, .84, .9], rl: [0, 1.04, -.97] }, SPORT),
-  cb1300: base({ a: 9.4, top: 62, g: [24, 34, 44, 53, 62], lean: .78, agile: .9, snd: 'cb', wb: 1.515, wr: .355, W: .78, L: 2.2, seat: [0, .92, -.28], st0: -.52, stx: .02, grip: [.345, 1.112, .272], peg: [.2, .35, -.04], hunch: .9, tuck: .15, fl: [0, .96, .62], rl: [0, .77, -1.19] }, SPORT),
+  cb1300: base({ a: 9.4, top: 62, g: [24, 34, 44, 53, 62], lean: .78, agile: .9, snd: 'cb', wb: 1.515, wr: .355, W: .78, L: 2.2, seat: [0, .92, -.28], grip: [.345, 1.112, .272], peg: [.2, .35, -.04], hunch: .9, tuck: .15, fl: [0, .96, .62], rl: [0, .77, -1.19] }, SPORT),
   klick200: base({ a: 5.2, top: 31, g: [31], lean: .62, agile: 1.1, brake: 9.2, kick: 0, snd: 'sc', cvt: 1, sus: .9, wb: 1.25, wr: .275, W: .66, L: 1.93, seat: [0, .785, -.3], grip: [.315, .99, .222], peg: [.095, .275, .14], hunch: .25, fl: [0, .68, .56], rl: [0, .755, -.98] })
 };
 const mk = (id, name, color, credit, cls) => ({ id, group: 'moto', name, bike: 1, moto: 1, color, cls, seat: [0, SPECS[id].seat[1] - .35, SPECS[id].seat[2]], plate: [0, 0], credit });
-export const BIKES = [mk('honda200', 'Honda 200', '#8f1418', MOTO.credit, 'Khiabani'), mk('klick200', 'Klick 200', '#c9ccd0', HAND, 'Scooter'), mk('crf250', 'Honda CRF250', null, CRF, 'Kheyli Khaki'), mk('yz250', 'Yamaha YZ250', null, YZ, 'Kheyli Khaki'), mk('crf450', 'Honda CRF450', null, CRF, 'Kheyli Khaki'), mk('yz450', 'Yamaha YZ450', null, YZ, 'Kheyli Khaki'), mk('cb1300', 'Honda CB1300', '#e9e9e4', CB, 'Sangin'), mk('bking', 'Suzuki B-King', null, BK, 'Sangin'), mk('gsx750', 'Suzuki GSX-R 750', '#e9e9e4', by('nouter2077', 'suzuki gsx 750 Bike 3D model', S + '23a81cec59b24849bcc96027fd2871a7'), 'Sangin'), mk('ninja', 'Kawasaki Ninja', null, NJ, 'Sangin')];
+export const BIKES = [mk('honda200', 'Honda 200', '#8f1418', MOTO.credit, 'Khiabani'), mk('klick200', 'Klick 200', '#c9ccd0', HAND, 'Scooter'), mk('crf250', 'Honda CRF250', null, CRF, 'Kheyli Khaki'), mk('yz250', 'Yamaha YZ250', null, YZ, 'Kheyli Khaki'), mk('crf450', 'Honda CRF450', null, CRF, 'Kheyli Khaki'), mk('yz450', 'Yamaha YZ450', null, YZ, 'Kheyli Khaki'), mk('cb1300', 'Honda CB1300', '#e9e9e4', CB, 'Sangin'), mk('bking', 'Suzuki B-King', null, BK, 'Sangin'), mk('gsx750', 'Suzuki GSX-R 750', null, by('nouter2077', 'suzuki gsx 750 Bike 3D model', S + '23a81cec59b24849bcc96027fd2871a7'), 'Sangin'), mk('ninja', 'Kawasaki Ninja', null, NJ, 'Sangin')];
 // جای ترک: پشت راننده روی ادامه‌ی زین (y, z) و جاپای ترک (y, z)؛ موتور پیک جعبه دارد و ترک ندارد
 const P2 = { honda200: [.825, -.585, .36, -.4], klick200: [.835, -.7, .33, -.34], crf250: [.955, -.56, .42, -.42], crf450: [.955, -.56, .42, -.42], yz250: [.985, -.56, .43, -.42], yz450: [.985, -.56, .43, -.42], cb1300: [.935, -.7, .4, -.5], bking: [1.075, -.79, .6, -.62], ninja: [1.005, -.76, .55, -.6], gsx750: [.99, -.74, .55, -.6] }; for (const k in P2) SPECS[k].p2 = P2[k];
 for (const k in SPECS) { const m = SPECS[k]; m.top *= .9; m.g = m.g.map(v => v * .9); m.brake *= 1.12; } // همه یک کم آرام‌تر، ترمز محکم‌تر
@@ -55,7 +54,8 @@ function turn(k, b, s, dy) { // دانه‌ها جلو می‌روند و چرخ
     for (const x of [k.x + w, k.x - w]) { V(x, y0 - ty, z0 - tz); V(x, y0 + n0 * h, z0 + m0 * h); V(x, y0 - n0 * h, z0 - m0 * h); V(x, y1 + n1 * h, z1 + m1 * h); V(x, y1 - n1 * h, z1 - m1 * h); V(x, y1 + ty, z1 + tz); }
     for (const [y, z, n, m] of [[y0, z0, n0, m0], [y1, z1, n1, m1]]) for (const x of [-w, w]) { Q[j] = 0; Q[j + 1] = n; Q[j + 2] = m; V(k.x + x, y + n * .0035, z + m * .0035); } y0 = y1; z0 = z1; n0 = n1; m0 = m1; }
   g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true; }
-export async function motoKitOf(c, fix) { if (c.id === 'moto') return motoKit(fix); if (c.id === 'honda200') return motoKit(fix, 1); if (c.id === 'klick200') return scootKit(fix); const [k, l] = await Promise.all([loadCar(c, './assets/models/bikes/'), loadCar(c, './assets/models/bikes/', true)]); k.lod = l; unchain(c.id, k.root); return k; }
+const FILE = './assets/models/bikes/', file = async c => { const [k, l] = await Promise.all([loadCar(c, FILE), loadCar(c, FILE, true)]); k.lod = l; unchain(c.id, k.root); const M = {}; k.root.traverse(o => { if (o.isMesh && o.material.map) M[o.material.name] ||= o.material; }); l.traverse(o => { if (o.isMesh && M[o.material.name]) o.material = M[o.material.name]; }); /* مدل دور همان بافت مدل نزدیک را می‌گیرد */ return k; }; let HO; const hon = () => HO ||= file(BIKES.find(c => c.id === 'honda200')).catch(e => { HO = null; throw e; });
+export const motoKitOf = async (c, fix) => c.id === 'moto' ? courier(await hon(), fix) : c.id === 'honda200' ? hon() : file(c);
 
 // ───── اسکلت: جای زین، دسته‌ها و جاپا روی مدل ─────
 const AX = new T.Vector3(0, .905, -.425).normalize(), QZ = new T.Quaternion();

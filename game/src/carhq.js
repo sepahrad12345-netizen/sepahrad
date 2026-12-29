@@ -2,7 +2,7 @@
 import * as T from 'three';
 export const PB = { tex: { value: null }, pos: { value: new T.Vector3() }, k: { value: 0 } };
 const COMMON = '#include <common>\nuniform samplerCube pbT; uniform vec3 pbP; uniform float pbK; varying vec3 vPo, vPw;\nfloat ph(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}\nvec3 pbox(vec3 r){ vec3 a=(vec3(16.,9.,16.)-(vPw-pbP))/r,b=(vec3(-16.,-1.2,-16.)-(vPw-pbP))/r,m=max(a,b);float d=min(min(m.x,m.y),m.z);return (vPw-pbP)+r*d; }';
-const wire = (m, key, frag) => { const was = m.onBeforeCompile, k0 = m.userData.mr ? 'mr' : ''; m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.uniforms.pbT = PB.tex; s.uniforms.pbP = PB.pos; s.uniforms.pbK = PB.k;
+const wire = (m, key, frag) => { const was = m.onBeforeCompile, k0 = (m.userData.mr ? 'mr' : '') + (m.userData.tint ? 'tn' : ''); m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.uniforms.pbT = PB.tex; s.uniforms.pbP = PB.pos; s.uniforms.pbK = PB.k;
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPo, vPw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPo = position;').replace('#include <project_vertex>', '#include <project_vertex>\nvPw = (modelMatrix * vec4(transformed, 1.)).xyz;');
   s.fragmentShader = frag(s.fragmentShader.replace('#include <common>', COMMON)); }; m.customProgramCacheKey = () => key + k0; m.needsUpdate = true; };
 // وزن بازتاب زنده: فقط ماشین نزدیکِ دوربینِ بازتاب
