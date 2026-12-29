@@ -30,7 +30,7 @@ export function makeMarket(X) {
     const s = spot(h); if (!s) return null; const L = G[s[1]], key = Math.round(s[2]) + ',' + Math.round(s[3]); if (key !== last) { last = key; idx = Math.abs(Math.round(s[2] * 1.02) + Math.round(s[3])) % L.length; } if (cart.length >= MAX) return { t: 'Sabad pore; boro pa-ye sandogh', f: () => X.say('Sandogh kenar-e dar-e khorooji-e') };
     const g = L[(idx + turn) % L.length]; return { t: `Bardar: ${g[0]}, ${tm(g[1])}`, f: () => { cart.push(g); turn++; build(); X.snd('pop'); X.take?.(); if (cart.length === 1) X.say('Raft too sabad. Akharesh pa-ye sandogh hesab kon'); } };
   }
-  function pay() { const n = sum(); if (!cart.length) return; if (!J().spend(n)) return; const names = cart.map(g => g[0]); for (const g of cart) J().feed(g[2], g[0]); J().save(); log(`${names.join('، ')}: ${tm(n)}`, 'pay', 'Supermarket:'); clear(); X.snd('ding'); X.say('Noosh-e jan!'); X.on('eat'); }
+  function pay() { const n = sum(); if (!cart.length) return; if (!J().spend(n)) return; const names = cart.map(g => g[0]); for (const g of cart) J().feed(g[2], g[0]); J().save(); X.meal?.(cart[0][0], .6); log(`${names.join('، ')}: ${tm(n)}`, 'pay', 'Supermarket:'); clear(); X.snd('ding'); X.say('Noosh-e jan!'); X.on('eat'); }
   const v = new T.Vector3(); function update() {
     H = hall(); if (cart.length && (!H || P.car || P.ride)) { clear(); X.say('Jens-ha ro gozashti sar-e jash'); } if (!basket) return; const b = X.hand(); if (!b) return; b.getWorldPosition(v); const s = Math.sin(P.h), c = Math.cos(P.h); basket.position.set(v.x + c * .03 - s * .02, v.y - .255, v.z - s * .03 - c * .02); basket.rotation.set(Math.sin(performance.now() / 260) * .05 * Math.min(1, P.v), P.h + Math.PI / 2, 0);
   }
