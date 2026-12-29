@@ -51,3 +51,13 @@ Prepared as loops by the 350Chev project, then levelled, steadied and re-looped 
 | Yamaha Ténéré 250 enduro idle (single) | Singular_Estudio | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | [Freesound (HQ preview MP3)](https://freesound.org/people/Singular_Estudio/sounds/510231/) |
 | Car backfires, reverberant | craigsmith | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | [Freesound (HQ preview MP3)](https://freesound.org/people/craigsmith/sounds/675723/) |
 | Air (or steam) pressure release | brunoboselli | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) | [Freesound (HQ preview MP3)](https://freesound.org/people/brunoboselli/sounds/457294/) |
+
+## Fight and guns (`fight.mp3`)
+
+Cut and layered by `tools/build_fight.py`:
+
+- 37 Hits/Punches by qubodup and Independent.nu (OpenGameArt, CC0): punches, kicks, body falls
+- Free Firearm Sound Library by Ben Jaszczak (CC0): Colt 1911 shots near and far, slide, magazine, safety, hammer
+- 80 CC0 creature SFX and 80 CC0 creature SFX #2 by rubberduck (OpenGameArt, CC0): voices
+- 75 CC0 breaking/falling/hit SFX, 100 CC0 metal and wood SFX by rubberduck (OpenGameArt, CC0): shell casings, bullet hits
+- Kenney, RPG Audio and Impact Sounds (CC0): cloth, low thuds

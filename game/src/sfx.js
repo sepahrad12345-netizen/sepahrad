@@ -1,17 +1,19 @@
-import { FOLEY, BEDS } from './foley.js';
+import { FOLEY, BEDS } from './foley.js'; import { FOLEY2 } from './foley2.js';
 // صداهای بازی: همه ضبط واقعی‌اند (assets/sfx، منبع‌ها در CREDITS.md)؛ fx تک‌صداها، city صداهای پیوسته‌ی شهر، engine حلقه‌ی موتورها
 export function makeSfx(getAc, on) {
   let out, amb, hn, fl; const ac = () => { const a = on() && getAc(); return a && a.state === 'running' ? a : null; };
   const bus = a => { if (out?.context === a) return out; const c = a.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; out = a.createGain(); out.gain.value = .68; out.connect(c).connect(a.destination); return out; };
   // هر فایل یک بار خوانده می‌شود؛ اگر نت قطع بود چند ثانیه بعد دوباره
   const F = {}, bank = n => { const a = getAc(); if (!a) return Promise.reject(0); const q = F[n] ||= {}; return q.p ||= fetch(new URL(`../assets/sfx/${n}.mp3`, import.meta.url)).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => a.decodeAudioData(b)).then(b => q.b = b).catch(e => { setTimeout(() => { q.p = null; }, 6000); throw e; }); }, have = n => { if (F[n]?.b) return F[n].b; bank(n).catch(() => { }); return null; };
-  const V = { st0: .42, st2: .4, st3: .42, metal: .95, crashbig: 1.1, glass: .7, open: .55, close: .65, carstart: .6, crank: .6, shot: 1.5, thunder: .9, splash: .7, whoosh: .5, pop: .8, bell: .5, ring: .55, tone: .3, dry: .6 }, was = {};
+  // تا بسته‌ی دعوا برسد، صدای نزدیکش از بسته‌ی اصلی
+  const OLD = { pz: 'punch', px: 'punch', kk: 'punch', bk: 'block', bf: 'fall', sw: 'whoosh', g1: 'shot', g2: 'shot', gd: 'dry' };
+  const V = { pz: .8, px: 1.05, kk: 1.05, bk: .8, bf: .9, uh: .5, ef: .34, uf: .42, sw: .4, g1: 1.6, g2: .8, gr: .6, go: .6, gi: .7, gl: .7, gs: .45, gc: .45, gd: .6, cs: .3, is: .7, im: .8, id: .7, ib: .9, st0: .42, st2: .4, st3: .42, metal: .95, crashbig: 1.1, glass: .7, open: .55, close: .65, carstart: .6, crank: .6, shot: 1.5, thunder: .9, splash: .7, whoosh: .5, pop: .8, bell: .5, ring: .55, tone: .3, dry: .6 }, was = {};
   const api = {
     duck(v) { if (out && out.dk !== v) { out.dk = v; out.gain.setTargetAtTime(.68 * v, out.context.currentTime, .12); } },
-    bank, warm() { if (ac()) { have('fx'); have('city'); } },
+    bank, warm() { if (ac()) { have('fx'); have('city'); if (F.city?.b) have('fight'); } },
     play(n, vol = 1, delay = 0) {
-      const a = ac(), L = FOLEY[n]; if (!a || !L || vol < .02) return; bus(a); const wav = have('fx'); if (!wav) return; let i = Math.random() * L.length | 0; if (L.length > 1 && i === was[n]) i = (i + 1) % L.length; was[n] = i;
-      const [t0, len] = L[i], s = a.createBufferSource(), g = a.createGain(), t = a.currentTime + delay, r = /^(ring|tone|bell|ok|no)$/.test(n) ? 1 : .95 + Math.random() * .1; s.buffer = wav; s.playbackRate.value = r; g.gain.setValueAtTime(vol * (V[n] || .75), t); g.gain.setTargetAtTime(0, t + len / r * .96, .012); s.connect(g).connect(out); s.start(t, t0, len + .04); return { stop: (f = .05) => { try { const n = a.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, f); s.stop(n + f * 6); } catch { /* تمام شده بود */ } } };
+      const a = ac(), L = FOLEY2[n] || FOLEY[n]; if (!a || !L || vol < .02) return; bus(a); const wav = have(FOLEY2[n] ? 'fight' : 'fx'); if (!wav) return OLD[n] ? api.play(OLD[n], vol, delay) : undefined; let i = Math.random() * L.length | 0; if (L.length > 1 && i === was[n]) i = (i + 1) % L.length; was[n] = i;
+      const [t0, len] = L[i], s = a.createBufferSource(), g = a.createGain(), t = a.currentTime + delay, r = /^(ring|tone|bell|ok|no|g1|g2)$/.test(n) ? 1 : .94 + Math.random() * .12; s.buffer = wav; s.playbackRate.value = r; g.gain.setValueAtTime(vol * (V[n] || .75), t); g.gain.setTargetAtTime(0, t + len / r * .96, .012); s.connect(g).connect(out); s.start(t, t0, len + .04); return { stop: (f = .05) => { try { const n = a.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, f); s.stop(n + f * 6); } catch { /* تمام شده بود */ } } };
     },
     at(n, d, vol = 1) { api.play(n, vol / (1 + d * d * .02)); },
     // قدم: جنس زمین ۰ آسفالت، ۱ پیاده‌رو، ۲ چمن و خاک، ۳ داخل
