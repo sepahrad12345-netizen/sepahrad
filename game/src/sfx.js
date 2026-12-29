@@ -1,7 +1,7 @@
 import { FOLEY, BEDS } from './foley.js';
 // صداهای بازی: همه ضبط واقعی‌اند (assets/sfx، منبع‌ها در CREDITS.md)؛ fx تک‌صداها، city صداهای پیوسته‌ی شهر، engine حلقه‌ی موتورها
 export function makeSfx(getAc, on) {
-  let out, amb, hn; const ac = () => { const a = on() && getAc(); return a && a.state === 'running' ? a : null; };
+  let out, amb, hn, fl; const ac = () => { const a = on() && getAc(); return a && a.state === 'running' ? a : null; };
   const bus = a => { if (out?.context === a) return out; const c = a.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; out = a.createGain(); out.gain.value = .68; out.connect(c).connect(a.destination); return out; };
   // هر فایل یک بار خوانده می‌شود؛ اگر نت قطع بود چند ثانیه بعد دوباره
   const F = {}, bank = n => { const a = getAc(); if (!a) return Promise.reject(0); const q = F[n] ||= {}; return q.p ||= fetch(new URL(`../assets/sfx/${n}.mp3`, import.meta.url)).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => a.decodeAudioData(b)).then(b => q.b = b).catch(e => { setTimeout(() => { q.p = null; }, 6000); throw e; }); }, have = n => { if (F[n]?.b) return F[n].b; bank(n).catch(() => { }); return null; };
@@ -31,6 +31,8 @@ export function makeSfx(getAc, on) {
       S(M.sea.g, (o.sea || 0) * .9 * m); S(M.fall.g, 1.1 * Math.max(0, 1 - (o.fountain ?? 99) / 46) ** 2 * m, .4); S(M.room.g, o.inside ? .3 : 0); S(M.rain.g, Math.min(1, w * 2.2) * .5 * m * (1 - w * .6)); S(M.pour.g, w * w * .85 * m); S(M.rain.f, shut ? 1100 : 14000, .3); S(M.pour.f, shut ? 800 : 14000, .3); S(M.roof.g, o.closed ? w * .8 : 0, .3);
       S(M.tyre.g, o.drive && !o.pedal ? Math.min(.75, o.speed * .022) * (o.closed ? .8 : .5) : 0, .12); S(M.tyre.f, o.dirt ? 480 : 520 + o.speed * 16 + w * 1500, .2); S(M.tyre.r, 1.05 + Math.min(.6, o.speed * .014), .2); S(M.chain.g, o.pedal > .6 ? Math.min(.5, .12 + o.pedal * .05) : 0, .15); S(M.chain.r, .75 + Math.min(.7, (o.pedal || 0) * .07), .2);
     },
+    // جریان بنزین: موتور پمپ و صدای مایع
+    flow(k) { if (!k) { if (fl) { const t = fl.a.currentTime; fl.g.gain.setTargetAtTime(0, t, .06); fl.L.forEach(s => s.stop(t + .4)); fl = null; } return; } const a = ac(); if (!a || fl) return; const b = bus(a), t = a.currentTime, wav = have('city'), g = a.createGain(), L = []; g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(1, t, .12); g.connect(b); if (wav) { const s = a.createBufferSource(), f = a.createBiquadFilter(), v = a.createGain(), [t0, d] = BEDS.pour || BEDS.rain; s.buffer = wav; s.loop = true; s.loopStart = t0; s.loopEnd = t0 + d; s.playbackRate.value = .62; f.type = 'bandpass'; f.frequency.value = 620; f.Q.value = .8; v.gain.value = .5; s.connect(f).connect(v).connect(g); s.start(t, t0); L.push(s); } for (const [q, v0] of [[49, .05], [98, .035], [147, .012]]) { const o = a.createOscillator(), v = a.createGain(); o.type = 'triangle'; o.frequency.value = q; v.gain.value = v0; o.connect(v).connect(g); o.start(t); L.push(o); } fl = { a, g, L }; },
     // ترمز و سُر خوردن عمداً بی‌صداست
     skid() {}
   };

@@ -2,6 +2,7 @@
 import { placeAll, bakeOf, known, solidOf } from './solid.js';
 import { get as bin } from './load.js';
 import { defBits } from './detail.js';
+import { pumpGeo, isleGeo, ISLE } from './pump.js';
 import { defKit, flower } from './kit.js';
 import { parkedBike, tintBike, solidMat, BIKE_COL } from './bike.js';
 import { mrMat } from './carkit.js';
@@ -336,8 +337,17 @@ export async function createWorld(scene, M, Q, progress) {
   }
   let gasN = 0;
   function gas(x0, z0, x1, z1) {
-    flat('asphalt', x0, z0, x1, z1, 9); const cx = (x0 + x1) / 2, cz = z0 + (z1 - z0) * .56, g = G('prop', cx, cz); g.box(cx - 15, 5.2, cz - 8, cx + 15, 6.3, cz + 8, 0xf5f5f0, 1, true); g.box(cx - 15.05, 5.5, cz - 8.05, cx + 15.05, 6, cz + 8.05, 0x0e7a4a); G('neon', cx, cz).box(cx - 13, 5.12, cz - 2, cx + 13, 5.18, cz + 2, 0xfff6e0, 1, true);
-    for (const x of [-10, 0, 10]) { g.box(cx + x - .3, 0, cz - .3, cx + x + .3, 5.2, cz + .3, 0xc9ccd0); g.box(cx + x - 1, CURB, cz - 2.6, cx + x + 1, .4, cz + 2.6, 0xd9b52c); for (const s of [-1.7, 1.7]) { g.box(cx + x - .45, .4, cz + s - .35, cx + x + .45, 2.1, cz + s + .35, 0xe9e9e4); g.box(cx + x - .46, 1.4, cz + s - .3, cx + x + .46, 1.85, cz + s + .3, 0x20262a); } boxCol(cx + x - .7, cz - 2.2, cx + x + .7, cz + 2.2, 2); }
+    flat('asphalt', x0, z0, x1, z1, 9); const cx = (x0 + x1) / 2, cz = z0 + (z1 - z0) * .56, g = G('prop', cx, cz), ne = G('neon', cx, cz), mk = G('mark', cx, cz), Y0 = CURB + .02, at = (x, y, z) => new T.Matrix4().setPosition(x, y, z);
+    // سایه‌بان: لبه‌ی سبز و سفید، نوار زرد، چراغ‌های مربعی زیر سقف
+    g.box(cx - 15, 5.25, cz - 8, cx + 15, 6.35, cz + 8, 0xf5f5f0, 1, true).box(cx - 15.05, 5.5, cz - 8.05, cx + 15.05, 6.02, cz + 8.05, 0x0e7a4a).box(cx - 15.06, 5.42, cz - 8.06, cx + 15.06, 5.5, cz + 8.06, 0xe0b11e); for (const x of [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5]) for (const z of [-4.6, 0, 4.6]) { g.box(cx + x - .68, 5.2, cz + z - .68, cx + x + .68, 5.26, cz + z + .68, 0xbfc3c6, 1, true); ne.box(cx + x - .58, 5.18, cz + z - .58, cx + x + .58, 5.2, cz + z + .58, 0xfff6e0, 1, true); }
+    for (const x of [-10, 0, 10]) { const X = cx + x; g.add(isleGeo(), at(X, Y0, cz)); g.box(X - .2, Y0, cz - .2, X + .2, 5.26, cz + .2, 0xe3e5e4).box(X - .23, Y0 + ISLE, cz - .23, X + .23, 1.35, cz + .23, 0x0e7a4a).box(X - .235, 1.35, cz - .235, X + .235, 1.42, cz + .235, 0xe0b11e); for (const s of [-1.36, 1.36]) { g.add(pumpGeo(), at(X, Y0 + ISLE, cz + s)); (W.pumps ||= []).push({ x: X, y: Y0 + ISLE, z: cz + s, n: W.pumps?.length || 0 }); }
+      // کپسول آتش‌نشانی و سطل
+      g.latheAt([[.062, 0], [.07, .02], [.07, .42], [.045, .5], [.02, .52], [.02, .57]], 14, 0xc01f1c, X + .3, Y0 + ISLE, cz + .5).box(X + .28, Y0 + ISLE + .55, cz + .46, X + .32, Y0 + ISLE + .6, cz + .56, 0x17181b, 1, true).tube(X + .3, Y0 + ISLE + .54, cz + .5, X + .38, Y0 + ISLE + .2, cz + .5, .011, .011, 6, 0x17181b); g.latheAt([[.13, 0], [.17, .52], [.18, .54], [.18, .57], [.15, .57], [.14, .1], [0, .1]], 18, 0x3d6b52, X - .3, Y0 + ISLE, cz - .48);
+      // فلش و خط هر لاین
+      for (const e of [-1, 1]) { const u = X + e * 2.3; for (const f of [-1, 1]) { const v = cz + f * 6.2; mk.quad([u - .09, Y0 + .012, v + 1], [u + .09, Y0 + .012, v + 1], [u + .09, Y0 + .012, v - .35], [u - .09, Y0 + .012, v - .35], undefined, 0xe9e9e4).quad([u - .32, Y0 + .012, v - .3], [u + .32, Y0 + .012, v - .3], [u, Y0 + .012, v - 1.1], [u - .32, Y0 + .012, v - .3], undefined, 0xe9e9e4); } mk.flat(X + e * 1.02 - .05, cz - 3.4, X + e * 1.02 + .05, cz + 3.4, Y0 + .012, 1, 0xe0b11e); } }
+    // تنظیم باد، تابلوی قیمت
+    { const X = cx - 13.2, Z = z0 + 9.9; g.bbox(X - .24, Y0, Z - .2, X + .24, 1.45, Z + .2, .04, 0xd63a2c).box(X - .17, 1.05, Z + .195, X + .17, 1.32, Z + .206, 0x14171a, 1, true); for (let k = 0; k < 3; k++) g.add(new Geo().lathe([[.15, -.012], [.162, 0], [.15, .012], [.138, 0], [.15, -.012]], 20, 0x17181b), new T.Matrix4().makeRotationX(Math.PI / 2).setPosition(X, .78, Z + .215 + k * .024)); sign('Tanzim-e Bad', X, 1.62, Z + .02, 0, .9, .22, '#d63a2c', '#ffffff'); }
+    { const X = x1 - 1.7, Z = z1 - 1.5; g.bbox(X - .95, Y0, Z - .22, X + .95, .55, Z + .22, .05, 0x8d9296).box(X - .8, .5, Z - .12, X + .8, 4.5, Z + .12, 0xf1f1ed, 1, true).box(X - .84, 4.5, Z - .15, X + .84, 4.72, Z + .15, 0x0e7a4a, 1, true); for (const [t, y, h, a, b] of [['Benzin 021', 3.95, .8, '#0e7a4a', '#ffffff'], ['2400 T / Litr', 3.05, .7, '#14181c', '#ffcf3a'], ['Baz 24 Saat', 2.25, .5, '#e0b11e', '#17181b']]) for (const e of [1, -1]) sign(t, X, y, Z + e * .135, e > 0 ? 0 : Math.PI, 1.45, h, a, b); }
     bld(cx - 10, z0, cx + 10, z0 + 9, 'mid', 's', STY.mid, { fl: 0, t: 'concrete' }); sign('Pomp Benzin', cx, 5.75, cz + 8.1, 0, 7, .95, '#0e7a4a', '#ffffff'); const n = gasN++; poi('gas' + n, 'Pomp Benzin', cx + 5, cz + 2, '⛽', { label: 'Benzin', svc: 'fuel', car: 1 });
   }
   function pitch(x0, z0, x1, z1) { return;
