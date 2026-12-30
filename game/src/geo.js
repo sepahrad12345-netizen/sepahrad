@@ -48,3 +48,9 @@ export class Geo {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); g.computeBoundingSphere(); return g;
   }
 }
+// نرمال صفر روی ویندوز سفید می‌سوزد؛ از خود مثلث‌ها دوباره حساب می‌شود
+export function heal(g) {
+  const N = g?.attributes?.normal, P = g?.attributes?.position, I = g?.index; if (!N || !P) return g; const bad = new Map(); for (let i = 0; i < N.count; i++) if (!(Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) > .3)) bad.set(i, [0, 0, 0]); if (!bad.size) return g;
+  const n = I ? I.count : P.count, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(); for (let i = 0; i < n; i += 3) { const v = [0, 1, 2].map(k => I ? I.getX(i + k) : i + k); if (!v.some(k => bad.has(k))) continue; a.fromBufferAttribute(P, v[0]); b.fromBufferAttribute(P, v[1]).sub(a); c.fromBufferAttribute(P, v[2]).sub(a); b.cross(c); for (const k of v) { const q = bad.get(k); if (q) { q[0] += b.x; q[1] += b.y; q[2] += b.z; } } }
+  for (const [i, q] of bad) { const l = Math.hypot(...q); l > 1e-12 ? N.setXYZ(i, q[0] / l, q[1] / l, q[2] / l) : N.setXYZ(i, 0, 1, 0); } N.needsUpdate = true; return g;
+}

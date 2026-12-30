@@ -9,7 +9,7 @@ import { mrMat } from './carkit.js';
 import * as T from 'three';
 import { hook } from './hair.js';
 import { rng, clamp, lerp, smooth, fbm, noise2, hash2, dist, pause, air, ease } from './util.js';
-import { Geo } from './geo.js';
+import { Geo, heal } from './geo.js';
 import { caster, cityGeoG, cityMat, pick, flip, UP, G as FU } from './fast.js';
 import { picture, signTexture } from './tex.js';
 import { defineInterior, makePlaces } from './places.js';
@@ -163,7 +163,7 @@ export async function createWorld(scene, M, Q, progress) {
   const NOCAST = new Set(['cloth', 'grime', 'rsign', 'plaque', 'art', 'decal', 'ao', 'polished', 'parquet', 'wTile', 'wBrick', 'wWhite', 'wConc', 'wWalnut', 'tile', 'woodFloor', 'lampPanel', 'pane', 'neon', 'garland', 'concreteFloor', 'inwall', 'asphalt', 'mark', 'walk', 'paver', 'yard', 'grass', 'lampGlow']);
   // تکرارشونده‌ها
   const PT = {}, inst = new Map(), PC = 40;
-  const defProp = (n, geo, mat, far = 230, cast = true, near = 45, lod = null, fix = 0) => PT[n] = { fix, geo: geo.build ? geo.build() : geo, mat: mat || propMat, far, cast, near: Math.min(near, far), lod, inn: far === 60 || far === 26 ? 2 : far === 95 ? 1 : 0 };
+  const defProp = (n, geo, mat, far = 230, cast = true, near = 45, lod = null, fix = 0) => PT[n] = { fix, geo: heal(geo.build ? geo.build() : geo), mat: mat || propMat, far, cast, near: Math.min(near, far), lod, inn: far === 60 || far === 26 ? 2 : far === 95 ? 1 : 0 };
   const mt = new T.Matrix4(), qt = new T.Quaternion(), YA = new T.Vector3(0, 1, 0);
   function prop(n, x, y, z, a = 0, s = 1, col) { if (n === 'flower') { n = 'flw' + flower(col ?? 0xf3f0ea); col = undefined; } if (mute || dry || FL?.geo || n === 'pool' && Q.fast && y < 3) return; if (FL?.f) { const f = FL.f; [x, z] = FL.at(x, z); y += f.y; a += f.a; } /* گوشی نور چراغ را از نقشه‌ی نور می‌گیرد */ const k = n + '|' + Math.floor(x / PC) + ',' + Math.floor(z / PC); const l = inst.get(k) || inst.set(k, []).get(k); const sv = typeof s === 'number' ? new T.Vector3(s, s, s) : new T.Vector3(...s); l.push([new T.Matrix4().compose(new T.Vector3(x, y, z), qt.setFromAxisAngle(YA, a), sv), col]); }
   definePropTypes(defProp, M, Q); defineInterior(defProp, M, Q.fast); defBits(defProp, M); defKit(defProp, M, W_wind, M.leafMat); defStalls(defProp); defWorn(defProp, M, Q.fast); defKerb(defProp, Q.fast); { const bm = mrMat(solidMat()), g0 = parkedBike(0), g1 = parkedBike(1); BIKE_COL.forEach((c, i) => defProp('bike' + i, tintBike(g0, c), bm, 150, true, 11, tintBike(g1, c))); } W.wind = W_wind;
