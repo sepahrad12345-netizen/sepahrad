@@ -61,3 +61,35 @@ Cut and layered by `tools/build_fight.py`:
 - 80 CC0 creature SFX and 80 CC0 creature SFX #2 by rubberduck (OpenGameArt, CC0): voices
 - 75 CC0 breaking/falling/hit SFX, 100 CC0 metal and wood SFX by rubberduck (OpenGameArt, CC0): shell casings, bullet hits
 - Kenney, RPG Audio and Impact Sounds (CC0): cloth, low thuds
+
+## Everyday life (`daily.mp3`)
+
+Cut and layered by `tools/build_daily.py`. Every recording is [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/).
+
+Freesound recordings, taken from the CC0 part of the ESC-50 collection (Karol J. Piczak):
+
+| Recording | Author | Sound |
+| --- | --- | --- |
+| breath.wav | UncleSigmund | breathing |
+| drinking.wav | sagetyrtle | drinking sipping |
+| gulps.wav | SGAK | drinking sipping |
+| Soda Can Open.aif | timgormly | can opening |
+| police.wav | guitarguy1985 | siren |
+| police3.wav | guitarguy1985 | siren |
+| Breath_Woman.wav | audione | breathing |
+| SwallowingLiquid.aif | timgormly | drinking sipping |
+| Mouse Click 7.wav | BigKahuna360 | mouse click |
+| Eating Oatmeal | qubodup | drinking sipping |
+| Cough | poorenglishjuggler | coughing |
+| Opening Soda Can | MrAuralization | can opening |
+| Sip of coffee, swallow then "ah" | odditonic | drinking sipping |
+| drinking from a cup (sipping) | scottc6115 | drinking sipping |
+| Man Eating Teriyaki Noodles.wav | marcjunker | drinking sipping |
+| Essen schluerfen schmatzgen ruelpsen trinken Stuhl schieben 2.WAV | diggy | drinking sipping |
+| Essen schluerfen schmatzgen ruelpsen trinken Stuhl schieben 2.WAV | diggy | drinking sipping |
+| Essen schluerfen schmatzgen ruelpsen trinken Stuhl schieben 2.WAV | diggy | drinking sipping |
+| swallowing.wav | freakinbehemoth | drinking sipping |
+
+Also used:
+
+- 100 CC0 SFX (foley) and foley 100 v2, 75 CC0 breaking/falling/hit SFX, 100 CC0 metal and wood SFX by rubberduck (OpenGameArt, CC0): paper, dishes, switches, locks

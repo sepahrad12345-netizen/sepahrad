@@ -1,5 +1,5 @@
 // کارهای روزمره: خوردن و نوشیدن با جسم واقعی، برای خودم و بازیکن‌های دیگر
-import { Meal, mealOf } from './daily.js';
+import { Meal, MEAL, mealOf } from './daily.js';
 const low = b => /Pelvis|Thigh|Calf|Foot|Toe/.test(b), RA = b => /Bip01_R_(Clavicle|UpperArm|Forearm|Hand|Finger)/.test(b);
 // بدنِ ضبط‌شده‌ی آدمِ گوشی به‌دست: جابه‌جا کردن وزن، دست به کمر، تکان دادن سر موقع حرف زدن. دست راست را خود گوشی می‌گیرد
 export function phoneBody(o, rig, on, call, v, dt) {
@@ -9,7 +9,7 @@ export function phoneBody(o, rig, on, call, v, dt) {
 export function makeDay(X) {
   const { P, sc } = X; let m = null, w = null;
   // اول دست خالی می‌شود (کلت غلاف، گوشی توی جیب)، بعد شروع
-  const meal = (name, t = .15) => { const k = mealOf(name); if (!k || P.car || P.ride || P.air || P.swim) return false; if (X.gun()) X.holster(); w = { k, t, n: 3.5 }; return true; };
+  const meal = (name, t = .15) => { const k = Object.hasOwn(MEAL, name) ? name : mealOf(name); if (!k || P.car || P.ride || P.air || P.swim) return false; if (X.gun()) X.holster(); w = { k, t, n: 3.5 }; return true; };
   const step = dt => {
     if (w) { w.t -= dt; w.n -= dt; if (w.t <= 0 && X.free()) { m?.drop(); m = new Meal(w.k, { sc, snd: X.snd, ready: X.ready }); X.tell('e:' + w.k, m.L); w = null; } else if (w.n < 0) w = null; }
     if (!m) return; if (!X.free() || P.v > 3.3) m.stop(); if (m.pose(X.rider(), X.hero, dt)) m = null;
