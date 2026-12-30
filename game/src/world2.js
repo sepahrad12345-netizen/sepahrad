@@ -118,7 +118,7 @@ export async function createWorld(scene, M, Q, progress) {
     let px = 0, pz = 0, hit = false;
     const sn = ++SN; let l0 = null, l1 = null, l2 = null; // sn: مهر این نوبت، تا هر مانع فقط یک بار دیده شود
     for (let q = 0; q < 4; q++) { const l = nearColliders(x + (q & 1 ? r : -r), z + (q & 2 ? r : -r)); if (l === l0 || l === l1 || l === l2) continue; l2 = l1; l1 = l0; l0 = l; for (const c of l) {
-      if (c.sn === sn || c.man && !man) continue; c.sn = sn; if (c.off || y > c.y + c.h - (c.s || (c.au ? man ? .2 : -.06 : 0)) || y + 1.6 < c.y) continue;
+      if (c.sn === sn || c.man && !man || c.car && man) continue; c.sn = sn; if (c.off || y > c.y + c.h - (c.s || (c.au ? man ? .2 : -.06 : 0)) || y + 1.6 < c.y) continue;
       const X = x + px, Z = z + pz;
       if (c.r) { const dx = X - c.x, dz = Z - c.z, R = c.r + r; if (dx >= R || dx <= -R || dz >= R || dz <= -R) continue; const d = Math.sqrt(dx * dx + dz * dz), m = R - d; if (m > 0) { hit = true; px += dx / (d || 1) * m; pz += dz / (d || 1) * m; } continue; }
       const cx = clamp(X, c.x0, c.x1), cz = clamp(Z, c.z0, c.z1), dx = X - cx, dz = Z - cz; if (dx >= r || dx <= -r || dz >= r || dz <= -r) continue; const d = Math.sqrt(dx * dx + dz * dz);
@@ -132,7 +132,7 @@ export async function createWorld(scene, M, Q, progress) {
   // پرتو در برابر جعبه‌ها؛ فاصله‌ی برخورد
   function ray(ox, oy, oz, dx, dy, dz, max, all = 0) {
     let best = max; const sn = ++SN, C = PIX ? SC : HC, sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1, ix = Math.abs(dx) > 1e-9 ? C / Math.abs(dx) : 1e18, iz = Math.abs(dz) > 1e-9 ? C / Math.abs(dz) : 1e18; let a = Math.floor(ox / C), b = Math.floor(oz / C), tx = Math.abs(dx) > 1e-9 ? ((dx > 0 ? a + 1 : a) * C - ox) / dx : 1e18, tz = Math.abs(dz) > 1e-9 ? ((dz > 0 ? b + 1 : b) * C - oz) / dz : 1e18, t = 0;
-    for (let g = 0; g < 4000; g++) { const l = nearColliders((a + .5) * C, (b + .5) * C); for (const c of l) { if (c.sn === sn || c.g && !all || c.off || c.npc) continue; c.sn = sn;
+    for (let g = 0; g < 4000; g++) { const l = nearColliders((a + .5) * C, (b + .5) * C); for (const c of l) { if (c.sn === sn || c.g && !all || c.off || c.npc || c.car) continue; c.sn = sn;
       if (c.r) { if (c.r < (all ? .04 : .5)) continue; const fx = ox - c.x, fz = oz - c.z, a = dx * dx + dz * dz, b = fx * dx + fz * dz, q = b * b - a * (fx * fx + fz * fz - c.r * c.r); if (q < 0) continue; const u = (-b - Math.sqrt(q)) / a, y = oy + dy * u; if (u > 0 && u < best && y < c.y + c.h && (!all || y > c.y - .05)) best = u; continue; }
       let OX = ox, OZ = oz, DX = dx, DZ = dz, ax0 = c.x0, ax1 = c.x1, az0 = c.z0, az1 = c.z1; if (c.o) { const [a, b, k, s, hx, hz] = c.o, u = ox - a, v = oz - b; OX = u * k - v * s; OZ = u * s + v * k; DX = dx * k - dz * s; DZ = dx * s + dz * k; ax0 = -hx; ax1 = hx; az0 = -hz; az1 = hz; }
       let t0 = 0, t1 = best, ok = true; for (let q = 0; q < 3 && ok; q++) { const o = q === 0 ? OX : q === 1 ? OZ : oy, d = q === 0 ? DX : q === 1 ? DZ : dy, lo = q === 0 ? ax0 : q === 1 ? az0 : c.y, hi = q === 0 ? ax1 : q === 1 ? az1 : c.y + c.h; if (d < 1e-7 && d > -1e-7) { ok = o >= lo && o <= hi; continue; } const a = (lo - o) / d, b = (hi - o) / d; if (a < b) { if (a > t0) t0 = a; if (b < t1) t1 = b; } else { if (b > t0) t0 = b; if (a < t1) t1 = a; } ok = t0 <= t1; }
