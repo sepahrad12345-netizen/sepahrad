@@ -29,6 +29,21 @@ export function curl(rd, c, k, th = k * .6, one = null) {
 }
 // کلفتی انگشت این بدن؛ یک بار از خود مدل حساب می‌شود
 export const thick = rd => { if (rd.fr) return rd.fr; const R = [], v = v3(), L = rd.fingers().all, fs = new Set(L), sc = L[0] ? v3().setFromMatrixScale(L[0].matrixWorld).x : 1; rd.body.traverse(m => { if (!m.isSkinnedMesh) return; const S = m.skeleton, id = S.bones.map(b => fs.has(b) && b.userData.fk[0] > 0), A = m.geometry.attributes, si = A.skinIndex, sw = A.skinWeight; if (!si || !id.some(Boolean)) return; for (let i = 0; i < si.count; i++) { const k = si.getX(i); if (sw.getX(i) < .7 || !id[k]) continue; v.fromBufferAttribute(A.position, i).applyMatrix4(m.bindMatrix).applyMatrix4(S.boneInverses[k]); R.push(Math.hypot(v.y, v.z) * sc); } }); R.sort((a, b) => a - b); return rd.fr = R.length ? clamp(R[R.length * .95 | 0], .007, .032) : .012; };
+// عکسِ همین لحظه‌ی بدن در دنیا (جهت، لگن، پاها)؛ حرکت بعدی از همین‌جا نرم شروع می‌شود، نه با پرش
+export const shot = (g, B) => { if (!B?.LFoot || !B.LThigh) return null; g.updateWorldMatrix(true, true); const f = v3(0, 0, 1).transformDirection(g.matrixWorld), F = c => [wp(B[c + 'Foot']), wq(B[c + 'Foot'])]; return { h: Math.atan2(f.x, f.z), hip: wp(B.LThigh).add(wp(B.RThigh)).multiplyScalar(.5), L: F('L'), R: F('R') }; };
+// همان عکس در قاب یک حرکت: F قاب، s سمت (ضریب x)
+export const shotIn = (sh, F, s = 1) => { const I = F.clone().invert(), a = p => { const v = p.clone().applyMatrix4(I); return [v.x * s, v.y, v.z]; }, d = v3(Math.sin(sh.h), 0, Math.cos(sh.h)).transformDirection(I); return { hip: a(sh.hip), L: a(sh.L[0]), R: a(sh.R[0]), yaw: Math.atan2(d.x, d.z) }; };
+// ایستادنِ عادی همین بدن (پیش از هر خم شدن): بلندی لگن و جای پاها نسبت به لگن، در محورهای خود بدن. پایان هر حرکت به همین می‌رسد
+export const stance = (g, B) => { const o = wp(g), f = v3(0, 0, 1).transformDirection(g.matrixWorld), h = Math.atan2(f.x, f.z), c = Math.cos(h), s = Math.sin(h), k = 1 / (g.scale.x || 1), m = wp(B.LThigh).add(wp(B.RThigh)).multiplyScalar(.5), F = n => { const p = wp(B[n + 'Foot']).sub(m); return [(p.x * c - p.z * s) * k, (p.y + m.y - o.y) * k, (p.x * s + p.z * c) * k]; }; return { y: (m.y - o.y) * k, L: F('L'), R: F('R') }; };
+// آمیختن دو چرخش بدون پرش: سمت چرخیدن از فریم قبل نگه داشته می‌شود (وگرنه نزدیک ۱۸۰ درجه یکهو از آن طرف می‌پیچد)
+export function mix(M, id, a, b, h, out) {
+  if (h < .02 || h > .98) { M.delete(id); return out.copy(a).slerp(b, h); } let m = M.get(id); a = a.clone(); b = b.clone(); if (m) { if (a.dot(m.a) < 0) a.set(-a.x, -a.y, -a.z, -a.w); if (b.dot(m.b) < 0) b.set(-b.x, -b.y, -b.z, -b.w); } else M.set(id, m = { s: a.dot(b) < 0 ? -1 : 1 }); m.a = a; m.b = b;
+  const t = Math.acos(clamp(a.dot(b) * m.s, -1, 1)), n = Math.sin(t); if (n < 1e-3) return out.copy(a).slerp(b, h); const x = Math.sin((1 - h) * t) / n, y = Math.sin(h * t) / n * m.s; return out.set(a.x * x + b.x * y, a.y * x + b.y * y, a.z * x + b.z * y, a.w * x + b.w * y).normalize();
+}
+// زمین زیر هر عضو نسبت به کف وسیله (کنار جدول، پیاده‌رو و شیب): نرم دنبال می‌شود تا پا نه داخل زمین برود نه در هوا بماند
+export class Lie { constructor(f) { this.f = f; this.m = {}; } g(p, k) { return this.f && k > 0 ? clamp(this.f(p.x, p.z, p.y + .02) - p.y, -.3, .32) * k : 0; }
+  // p2: جایی که کمی بعد می‌رسد، تا پا پیش از رسیدن به جدول بالا آمده باشد
+  at(id, p, k, dt, p2, k2) { const d = p2 ? Math.max(this.g(p, k), this.g(p2, k2)) : this.g(p, k), o = this.m[id]; return this.m[id] = o === undefined ? d : o + (d - o) * (1 - Math.exp((d > o ? -40 : -12) * dt)); } }
 // انگشت‌ها روی سطح صافی به بلندی y می‌خوابند و داخلش نمی‌روند؛ r کلفتی انگشت
 export function lay(rd, c, y, keep, r = thick(rd)) {
   const F = rd.fingers()[c]; for (let n = 0; n < 5; n++) { const L = F.filter(o => o.userData.fk[0] === n).sort((a, b) => a.userData.fk[1] - b.userData.fk[1]); L.forEach((b, i) => { const a = wp(b), d = (L[i + 1] ? wp(L[i + 1]) : a.clone().addScaledVector(X1.clone().applyQuaternion(wq(b)), .024)).sub(a), l = d.length() || 1, k = clamp((y + r - a.y) / l, -1, .7); d.divideScalar(l); if (d.y >= k) return; const m = Math.sqrt(1 - k * k) / (Math.hypot(d.x, d.z) || 1); keep(b); spin(b, r1.setFromUnitVectors(d, v3(d.x * m, k, d.z * m).normalize())); }); }

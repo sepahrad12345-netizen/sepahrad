@@ -6,6 +6,7 @@ import { SEATS, place } from './seats.js';
 import { doorsOf } from './doors.js';
 import { Mount, Lift } from './mount.js';
 import { GetIn } from './getin.js';
+import { shotIn } from './limbs.js';
 const v = new T.Vector3(), w = new T.Vector3(), q = new T.Quaternion(), UP = new T.Vector3(0, 1, 0);
 // جای ایستادن کنار در، در فضای ماشین
 export function stand(o, seat, side) {
@@ -30,7 +31,7 @@ export class Board {
     if (k > 0) { const f0 = B.LFoot ? 1 : 0; this.sit(g, o, this.seat); g.scale.setScalar(lerp(1, .94, k)); g.updateWorldMatrix(true, true); if (f0) { if (o.bike) { this.rider.pose(g, o, this.seat); const ff = B[(s > 0 ? 'R' : 'L') + 'Foot']; this.fe = ff && o.cab.worldToLocal(ff.getWorldPosition(new T.Vector3())); } else this.rider.drive(g, o, S, this.seat); } P1.copy(g.position);
       const near = s > 0 ? 'R' : 'L', far = s > 0 ? 'L' : 'R', kn = o.bike ? smooth(.1, .75, k) : smooth(0, .6, k), kf = o.bike ? smooth(.55, 1, k) : smooth(.42, 1, k), kb = smooth(.12, .92, k), ka = smooth(.45, 1, k), M = new Map(); for (const [b, q0] of this.rider.saved) if (!M.has(b)) M.set(b, q0); const own = n => n && [B[n + 'Thigh'], B[n + 'Calf'], B[n + 'Foot']]; const N = own(near), F = own(far), H = ['L', 'R'].flatMap(n => [B[n + 'UpperArm'], B[n + 'Forearm'], B[n + 'Hand']]); if (k < 1) for (const [b, q0] of M) b.quaternion.slerpQuaternions(q0, b.quaternion.clone(), N.includes(b) ? kn : F.includes(b) ? kf : H.includes(b) ? ka : kb); }
     const Bz = o.bike ? new T.Vector3(s * .42, 0, P1.z) : r?.k === 'p' ? new T.Vector3(s * .55, .3, a.z) : new T.Vector3(s * ((r?.hw || o.W / 2) + .16), 0, lerp(a.z, P1.z, .85)), u = 1 - k; if (k > 0 && k < 1) { g.position.set(u * u * A.x + 2 * u * k * Bz.x + k * k * P1.x, lerp(0, P1.y, o.bike ? smooth(.2, 1, k) : r?.k === 'p' ? smooth(.1, .8, k) : smooth(.25, 1, k)), u * u * A.z + 2 * u * k * Bz.z + k * k * P1.z); } else g.position.copy(k ? P1 : A);
-    if (out && k === 0) { const m = smooth(1.35, 1.75, t); g.position.x += 0; g.rotation.set(0, yaw * lerp(.4, 1, m), 0); } else g.rotation.set(0, yaw * (1 - smooth(0, .7, k)) * (out ? .4 : 1), 0); g.updateWorldMatrix(true, true);
+    if (out && k === 0) { const m = smooth(1.35, 1.75, t); g.position.x += 0; g.rotation.set(0, yaw * lerp(.4, 1, m), 0); } else g.rotation.set(0, yaw * (1 - smooth(0, .7, k)) * (out ? .4 : 1), 0); if (!out && this.from && t < .5) { const S0 = this.s0 ||= shotIn(this.from, o.cab.matrixWorld), e = smooth(0, .45, t); g.position.x = lerp(S0.hip[0], g.position.x, e); g.position.z = lerp(S0.hip[2], g.position.z, e); g.rotation.y = S0.yaw + Math.atan2(Math.sin(g.rotation.y - S0.yaw), Math.cos(g.rotation.y - S0.yaw)) * e; } g.updateWorldMatrix(true, true);
     const e = o.cab.matrixWorld.elements, right = new T.Vector3(e[0], e[1], e[2]).normalize(), fw = new T.Vector3(e[8], e[9], e[10]).normalize(), sv = this.rider.saved, keep = n => { if (B[n] && !sv.some(x => x[0] === B[n])) sv.push([B[n], B[n].quaternion.clone()]); };
     // خم شدن زیر سقف
     const duck = Math.sin(Math.PI * k); if (duck > .02 && !o.bike && r?.k !== 'p') { for (const [n, z] of [['Spine', .3], ['Spine1', .2], ['Neck', .16]]) if (B[n]) { keep(n); spin(B[n], q.setFromAxisAngle(right, z * duck)); spin(B[n], q.setFromAxisAngle(fw, s * .1 * duck)); } }
