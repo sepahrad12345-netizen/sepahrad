@@ -3,6 +3,7 @@ import { newWheels } from './wheel.js';
 import { split } from './hubs.js';
 import { tidy } from './inside.js';
 import * as T from 'three';
+import { Geo } from './geo.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glb } from './load.js';
 import { PL } from './platepos.js';
@@ -22,6 +23,8 @@ function trueUp(w, again = 1) {
   const t = tilt(w); if (!t || t.deg < .35 || t.deg > 12 || t.fit < .8) return; const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(1, -t.b, -t.c).normalize(), new T.Vector3(1, 0, 0));
   if (w.isMesh) { w.geometry = w.geometry.clone().applyQuaternion(q); } for (const o of w.children) { o.position.applyQuaternion(q); o.quaternion.premultiply(q); } if (again) trueUp(w, 0);
 }
+// کف چوبی اتاق بار (خود مدل کف نداشت)
+let dk = null; function deck() { if (!dk) { const g = new Geo(), C = [0x7a5f3f, 0x6d5337, 0x846845, 0x735939]; for (let i = 0; i < 9; i++) g.box(-.86 + i * .1912, .7, -2.3, -.86 + (i + 1) * .1912 - .006, .738, .12, C[(i * 7) % 4], 1, true); for (const z of [-2.2, -1.3, -.4]) g.box(-.86, .737, z - .02, .86, .742, z + .02, 0x5d6368, 1); dk = [g.build(), new T.MeshStandardMaterial({ vertexColors: true, roughness: .85 })]; } const m = new T.Mesh(...dk); m.name = 'deck'; m.receiveShadow = true; return m; }
 export async function loadCar(c, base = './assets/models/cars/', lod = false) {
   const g = await glb(base + c.id + (lod === 'mid' || lod === 'near' ? '.' + lod : lod ? '.lod' : '') + '.glb'), m = g.scene, wheels = []; let paint;
   const phys = new Map();
@@ -40,6 +43,7 @@ export async function loadCar(c, base = './assets/models/cars/', lod = false) {
   });
   for (const w of wheels) { trueUp(w); w.traverse(o => { const a = o.isMesh && o.geometry.attributes.color; if (!a || o.material.map || o.geometry.userData.dim) return; o.geometry.userData.dim = 1; for (let i = 0; i < a.count; i++) { const r = a.getX(i), g = a.getY(i), b = a.getZ(i), l = Math.max(r, g, b); if (l > .52 && l - Math.min(r, g, b) < .16) { const k = .52 / l; a.setXYZ(i, r * k, g * k, b * k); } } }); } if (lod !== true) tidy(m, c.id); split(m, c, lod !== true);
   if ((lod === true || lod === 'kit') && !m.userData.nw) { m.userData.nw = 1; newWheels(m, c); } if (lod === true) return m; m.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(m); plates(m, c, bb, lod || '');
+  if (c.id === 'titan') m.add(deck());
   return { root: m, wheels, bb, setColor: x => c.color && paint?.color.set(x) };
 }
 export function plateTexture(code = ['۱۲', 'ب', '۳۴۵', '۱۱']) {
