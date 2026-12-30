@@ -4,7 +4,7 @@ import * as T from 'three';
 import { clamp, damp, smooth } from './util.js';
 import { get } from './load.js';
 import { reach as limb } from './gait.js';
-const CLIP = {}, ACT = {}, LOOP = ['Walk', 'Jog', 'Run'], isLoop = n => n === 'Walk' || n === 'Jog' || n === 'Run';
+const CLIP = {}, ACT = {}, LOOP = ['Walk', 'Jog', 'Run'], isLoop = n => n === 'Walk' || n === 'Jog' || n === 'Run' || n === 'Limp' || n === 'Hurt' || n === 'HurtR';
 export const PACE = { walk: 1.6, run: 5 };
 // بسته‌ی حرکت: سرآیند JSON و کواترنیون‌های ۱۶ بیتی
 export const unpack = b => {
@@ -22,7 +22,10 @@ export class Rig {
   aim(to, fade) { this.to = to; this.k = fade > 0 ? 3 / fade : 1e4; }
   play(n, fade = .22, clip) { this.one = null; this.v = 0; this.still(n, fade, clip); }
   still(n, fade, clip) { if (!this.acts[n] && clip) this.acts[n] = this.mx.clipAction(clip, this.root); if (!this.acts[n]) return; if (this.to[n] !== 1 || Object.keys(this.to).length > 1) { if (!this.w[n]) this.acts[n].time = 0; this.aim({ [n]: 1 }, fade); } if (!fade) { for (const k in this.w) if (k !== n) this.acts[k].stop(); this.w = { [n]: 1 }; } } // حرکت قبلی باید خاموش شود، وگرنه نصفش روی بدن می‌ماند
+  // زخمی: لنگیدن با پای تیرخورده، یا راه رفتن خسته و دویدن با دست روی شکم
+  lame(v, dt, fade) { const leg = this.hurt === 'leg', na = leg ? 'Limp' : 'Hurt', A = this.I[na], B = this.I.HurtR, u = leg ? 0 : smooth(1.7, 2.7, v), hz = v / (A.v * A.n / 30 * (1 - u) + B.v * B.n / 30 * u); this.ph = (this.ph + (this.dir || 1) * dt * Math.min(hz, 1.9) + 1) % 1; const m = smooth(.05, .4, v), to = { [na]: m * (1 - u) }; if (u) to.HurtR = m * u; if (m < 1) to.Idle = 1 - m; this.aim(to, Math.max(fade, .25)); }
   loop(v, dt, fade = .2) { // سه حرکتِ هم‌گام؛ طول گام از سرعت می‌آید
+    if (this.hurt && this.I.Limp) return this.lame(v, dt, fade);
     const [a, b, c] = this.nat, r = v < b ? this.fast ? 1 : smooth(1.9, 2.7, v) : 1 + smooth(3.3, 4.6, v), i = Math.min(1, Math.floor(r)), u = r - i, sp = [a, b, c], hz = v / ((sp[i] * this.cyc[i]) * (1 - u) + sp[i + 1] * this.cyc[i + 1] * u);
     this.ph = (this.ph + (this.dir || 1) * dt * hz + 1) % 1; const m = smooth(.05, .5, v), to = { [LOOP[i]]: m * (1 - u), [LOOP[i + 1]]: m * u }; if (m < 1) to.Idle = 1 - m; this.aim(to, fade);
   }
@@ -43,7 +46,7 @@ export class Rig {
   hop(n, f) { const o = this.one, I = this.I[n]; if (o?.k !== 'jump' || o.n !== n) { this.ease(.09); this.one = { k: 'jump', n, I, f }; this.aim({ [n]: 1 }, 0); } this.one.f = clamp(f, 0, I.n); }
   // وقتی فقط سرعت معلوم است (بازیکن‌های دیگر، نشانه گرفتن): شروع و توقف از روی تغییر سرعت فهمیده می‌شود و کلیپ با مسافت جلو می‌رود
   move(v, dt) {
-    v = Math.abs(v); const o = this.one, was = this.v, W = this.w; this.pk = Math.max(v, (this.pk || 0) - dt * 3);
+    v = Math.abs(v); if (this.hurt && this.I.Limp) { if (this.one && this.one.k !== 'turn') { this.one = null; this.ease(.25); } if (v < .12) return this.rest(dt); this.one = null; this.v = v; return this.loop(v, dt, .25); } const o = this.one, was = this.v, W = this.w; this.pk = Math.max(v, (this.pk || 0) - dt * 3);
     if (o?.k === 'end') {
       if (v > was + dt * 1.5 && v > .9) { this.back(v); return; } const c = this.slope(o.I, o.f); o.f = Math.min(o.I.n, o.f + dt * 30 * (c > .35 && v > .3 ? clamp(v / c, .7, 1.8) : 1.15)); this.v = v; if (o.f >= o.I.n - 1) { this.one = null; this.ease(.35); this.aim({ Idle: 1 }, 0); } return;
     }
@@ -61,7 +64,7 @@ export class Rig {
   free(v, dt) { this.one = null; this.v = v; this.loop(v, dt, .15); }
   // ایستادن: پاها در کمتر از یک‌چهارم ثانیه کنار هم می‌آیند
   rest(dt) {
-    const o = this.one, W = this.w; if (o?.k === 'turn' && (o.q -= dt) > 0) return; this.v = 0; this.one = null; const mv = (W.Walk || 0) + (W.Jog || 0) + (W.Run || 0);
+    const o = this.one, W = this.w; if (o?.k === 'turn' && (o.q -= dt) > 0) return; this.v = 0; this.one = null; const mv = (W.Walk || 0) + (W.Jog || 0) + (W.Run || 0) + (W.Limp || 0) + (W.Hurt || 0) + (W.HurtR || 0);
     if (mv > .05) { const q = this.ph % .5, d = (.25 - q + .5) % .5; this.ph = (this.ph + Math.min(d, dt * 1.5)) % 1; } if (this.to.Idle !== 1 || Object.keys(this.to).length > 1) this.still('Idle', this.acts.Idle && this.w.Idle ? .2 : .24);
   }
   // گذر نرم: اختلاف بدن با حرکت تازه یک‌جا برداشته و آرام صفر می‌شود؛ دو حرکت با هم قاطی نمی‌شوند، پس پا نمی‌لغزد

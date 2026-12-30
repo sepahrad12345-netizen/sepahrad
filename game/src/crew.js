@@ -86,7 +86,7 @@ export function makeTown(X) {
     const r = { dn: d.dn === 1, dr: d.dr === 1 && (X.org().live ? o.org?.o === 'ems' && o.org.d : o.lv >= DOCLV), hx: [], w: null, x: id(d.wx), rb: null }; if (Array.isArray(d.hx)) for (const a of d.hx.slice(-4)) if (Array.isArray(a) && int(a[0], 1, 2e9) && id(a[1]) && ['r', 'b', 'd', 'y', 'm', 'a', 's'].includes(a[2])) r.hx.push([a[0], a[1], a[2], a[3]]);
     if (Array.isArray(d.wd) && id(d.wd[0])) r.w = [id(d.wd[0]), d.wd[1] === 1 ? 1 : 0]; if (Array.isArray(d.rb) && int(d.rb[0], 1, 2e9) && [d.rb[1], d.rb[2]].every(v => typeof v === 'number' && Math.abs(v) < 4000)) r.rb = { q: d.rb[0], x: d.rb[1], z: d.rb[2] }; return r;
   }
-  const heal = (n, t) => { const s = S(); if (down && n > 30) { down = null; X.up(); } s.energy = Math.min(100, Math.max(s.energy, 1) + n); J().save(); X.blip(1); say(t); };
+  const heal = (n, t) => { if (n >= 75) X.healed?.(); else X.healed?.('b'); const s = S(); if (down && n > 30) { down = null; X.up(); } s.energy = Math.min(100, Math.max(s.energy, 1) + n); J().save(); X.blip(1); say(t); };
   // ───── زمین‌گیر: تا کسی کمک کند یا وقت تمام شود ─────
   function fell(why, fee) { if (down) return true; const c = X.cops(); if (P.car || P.ride || !N().online || c.jailed() || !all().some(o => D(o) < 90 && !o.town?.dn)) return false; down = { at: clock, why, fee }; S().energy = 1; rob = aid = null; X.card('Zamin-gir shodi', 'Sabr kon yeki komaket kone'); log('Doostet mitoone kenaret biad va nejatet bede. Age kasi naioomad miri bimarestan.', 'info', 'Orzhans:'); N().now?.(); return true; }
   const giveUp = () => { const d = down; if (!d) return; down = null; X.up(); X.wasted(d.why, d.fee); };
