@@ -3,21 +3,46 @@ import * as T from 'three';
 import { clamp, damp, lerp, smooth, angDiff } from './util.js';
 import { smokeMap, WIND } from './elements.js';
 import { spin } from './gait.js';
-import { v3, UP, wp, limb, palm, hand } from './limbs.js';
-const q = new T.Quaternion(), SD = .27, at = (A, f) => { const i = clamp(Math.floor(f), 0, A.length - 1), j = Math.min(A.length - 1, i + 1); return A[i] + (A[j] - A[i]) * (f - i); };
-// جای نشستن‌ها: رو به وسط آب؛ a: کدام دست [چپ، راست] روی لبه پهن می‌شود
-export const seatsOf = p => { const cz = (p.z0 + p.z1) / 2; return [{ x: p.x1 - .97, z: p.z0 + SD, h: 0, a: [1, 1] }, { x: p.x0 + SD, z: cz - .64, h: Math.PI / 2, a: [1, 0] }, { x: p.x0 + SD, z: cz + .64, h: Math.PI / 2, a: [0, 1] }, { x: p.x1 - .97, z: p.z1 - SD, h: Math.PI, a: [1, 1] }]; };
+import { v3, UP, wp, put, limb, palm, hand, lay, thick } from './limbs.js';
+const q = new T.Quaternion(), SD = .235, at = (A, f) => { const i = clamp(Math.floor(f), 0, A.length - 1), j = Math.min(A.length - 1, i + 1); return A[i] + (A[j] - A[i]) * (f - i); };
+// جای نشستن‌ها: رو به وسط آب؛ a: دست [چپ، راست]: ۰ روی پا در آب، ۱ کنار بدن روی لبه، ۲ آرنج روی لبه و مچ شل رو به آب
+export const seatsOf = p => { const cz = (p.z0 + p.z1) / 2; return [{ x: p.x1 - .97, z: p.z0 + SD, h: 0, a: [0, 2] }, { x: p.x0 + SD, z: cz - .5, h: Math.PI / 2, a: [2, 0] }, { x: p.x0 + SD, z: cz + .5, h: Math.PI / 2, a: [0, 2] }, { x: p.x1 - .97, z: p.z1 - SD, h: Math.PI, a: [2, 0] }]; };
 // بدنِ در آب؛ برای خود بازیکن و برای بقیه یکی است. st: ۱ می‌نشیند، ۲ نشسته، ۳ بلند می‌شود
 class Soak {
   constructor(rig) { this.rig = rig; this.st = 0; this.t = 0; this.w = 0; this.L = null; this.sw = 0; this.sn = 6 + Math.random() * 6; }
   go(st) { if (st === this.st) return; const A = this.rig.A; if (!A?.SitD) return; const old = this.L; this.st = st; this.t = 0; this.L = st === 1 ? this.rig.act(A.SitD, { in: .3, out: .3, hold: 1 }) : st === 2 ? this.rig.act(A.SitI, { in: .45, out: .3, loop: 1 }) : st === 3 ? this.rig.act(A.SitU, { in: .22, out: .32, hold: 1 }) : null; if (old) { old.end = 1; old.out = st ? .45 : .3; } }
+  // کفش روی کف جکوزی می‌ماند، نه زیرش؛ پاشنه و پنجه هم داخل جلوی نیمکت نمی‌روند
+  shoes(rd, p) {
+    const R = this.rig, B = R.bones, y = p.y + p.tub, g = () => y, Q = R.soles(); if (!Q) return;
+    for (const c of ['L', 'R']) {
+      const F = B[c + 'Foot'], a = wp(F), r = F.getWorldQuaternion(new T.Quaternion()), un = R.under(c, a, r, g), G = a.clone(); G.y += un; const f = wp(B[c + 'Toe0']).sub(a).setY(0).normalize(), k = Q[c], m = p.bn + .045;
+      if (a.y < p.y + p.bd + .06) for (const [o, lo, hi] of [['x', p.x0, p.x1], ['z', p.z0, p.z1]]) { const b = [G[o] - f[o] * (k.b + .012), G[o] + f[o] * (k.d + k.toe.l)], n = Math.min(...b) - lo - m, x = hi - m - Math.max(...b); if (n < 0) G[o] -= n; else if (x < 0) G[o] += x; }
+      if (G.distanceToSquared(a) > 1e-6) { const b = [B[c + 'Thigh'], B[c + 'Calf'], F]; b.forEach(k => rd.saved.push([k, k.quaternion.clone()])); const h = wp(b[0]), n = wp(b[1]); limb(...b, G, n.addScaledVector(h, -.5).addScaledVector(a, -.5).multiplyScalar(4)); put(F, r); }
+    }
+    R.toes(g, rd.saved);
+  }
   // بعد از rig.update: تنه به عقب تکیه می‌دهد، دست‌ها روی لبه، گاهی یک دست در آب می‌چرخد
   pose(rd, g, p, seat, dt, wave) {
     this.t += dt; const B = rd.B, S = seatsOf(p)[seat], on = this.st === 2 || this.st === 1 && this.t > 1.35; this.w = damp(this.w, on ? 1 : 0, on ? 2.6 : 7, dt); const w = this.w * this.w * (3 - 2 * this.w), mv = this.st === 1 || this.st === 3, hw = this.st === 1 ? smooth(.3, .85, this.t) : this.st === 2 ? 1 : this.st === 3 ? 1 - smooth(.42, .85, this.t) : 0; this.u = damp(this.u || 0, mv ? 1 : 0, mv ? 9 : 4, dt); if (w < .005 && this.u < .01 || !S || !B.LHand) return; if (on && (this.sn -= dt) < 0) { this.sn = 9 + Math.random() * 9; this.sw = 3.4; } this.sw = Math.max(0, this.sw - dt); this.c = (this.c || 0) + dt;
     g.updateWorldMatrix(true, true); const fw = v3(Math.sin(S.h), 0, Math.cos(S.h)), lf = v3(Math.cos(S.h), 0, -Math.sin(S.h)), keep = b => b && rd.saved.push([b, b.quaternion.clone()]), br = Math.sin(this.c * 1.15) * .012; if (this.u > .01 && B.Spine && B.Neck && B.Pelvis) { const d = wp(B.Neck).sub(wp(B.Pelvis)), a = Math.atan2(d.dot(fw), d.y), e = Math.max(0, a - .2) * this.u; if (e > .01) for (const [n, k] of [['Spine', .5], ['Spine1', .4], ['Neck', -.35]]) if (B[n]) { keep(B[n]); spin(B[n], q.setFromAxisAngle(lf, -e * k)); } }
     for (const [n, a] of [['Pelvis', -.13], ['Spine', -.12 + br], ['Spine1', -.1 + br], ['Neck', .15], ['Head', .08]]) if (B[n]) { keep(B[n]); spin(B[n], q.setFromAxisAngle(lf, a * w)); }
+    // کمر هر هیکلی به دیواره می‌رسد: شانه پانزده سانت جلوتر از دیواره
+    if (w > .01 && B.Spine && B.Spine1) { const m = wp(B.LUpperArm).add(wp(B.RUpperArm)).multiplyScalar(.5).sub(v3(S.x, 0, S.z)).dot(fw) + SD, e = clamp((m - .15) / .42, -.12, .18) * w; if (Math.abs(e) > .004) for (const [n, k] of [['Spine', .6], ['Spine1', .4], ['Neck', -.6]]) if (B[n]) spin(B[n], q.setFromAxisAngle(lf, -e * k)); }
     const at0 = (x, y, z) => v3(S.x, 0, S.z).addScaledVector(lf, x).addScaledVector(fw, z).setY(y), sk = smooth(0, .8, this.sw) * (1 - smooth(2.7, 3.4, this.sw)), free = S.a[0] && S.a[1] ? 1 : S.a[0] ? 1 : 0;
-    ['L', 'R'].forEach((c, i) => { const x = i ? -1 : 1, rim = S.a[i], s = i === free || !rim && S.a[free] ? sk : 0; if (!rim && s < .01) return; const b = ['UpperArm', 'Forearm', 'Hand'].map(n => B[c + n]), q0 = b.map(k => k.quaternion.clone()); b.forEach(keep); const f = this.c * 3.1, A = at0(x * .57, p.y + .03, -SD - .1), W = at0(x * (.34 + .13 * Math.sin(f)), p.wy - .015 + .012 * Math.sin(f * 2), .36 + .1 * Math.cos(f)), to = rim ? A.clone().lerp(W, s) : W; if (rim && s > 0 && s < 1) to.y += .1 * Math.sin(Math.PI * s); limb(...b, to, rim ? v3(0, -.12, 0).addScaledVector(fw, lerp(-1, -.2, s)).addScaledVector(lf, x * .55) : v3(0, -1, 0).addScaledVector(lf, x * .6)); const df = lf.clone().multiplyScalar(x * lerp(.62, .25, s)).addScaledVector(fw, lerp(.78, .9, s)).addScaledVector(UP, -.16 * (1 - s)).normalize(), h = palm(rd, c, df, UP.clone().negate()); if (h) hand(B, c, h, .5); const k = rim ? Math.max(w, hw) : w * s; b.forEach((m, j) => m.quaternion.slerpQuaternions(q0[j], m.quaternion.clone(), k)); b[0].updateWorldMatrix(false, true); if (s > .8 && Math.floor(f / 3.14) !== this.rn) { this.rn = Math.floor(f / 3.14); wave?.(wp(b[2])); } });
+    // دست‌ها روی سنگ لبه، نه داخلش: آرنج درست بالای لبه‌ی داخلی، ساعد و کف دست خوابیده روی سنگ؛ رفت و برگشت هم از بالای لبه
+    ['L', 'R'].forEach((c, i) => {
+      const x = i ? -1 : 1, rim = S.a[i], s = i === free || !rim && S.a[free] ? sk : 0, b = ['UpperArm', 'Forearm', 'Hand'].map(n => B[c + n]), H = wp(b[2]);
+      if (!rim && s < .01) { const top = p.y + p.bd + .175 + (thick(rd) - .011) * 1.6; if (this.u > .02 && H.y < top) { b.forEach(keep); limb(...b, H.setY(lerp(H.y, top, this.u)), v3(0, .2, 0).addScaledVector(lf, x).addScaledVector(fw, -.5)); } return; }
+      const Sh = wp(b[0]), l1 = Sh.distanceTo(wp(b[1])), l2 = wp(b[1]).distanceTo(H), d = Sh.clone().sub(v3(S.x, 0, S.z)), sx = d.dot(lf), sz = d.dot(fw), q0 = b.map(k => k.quaternion.clone()); b.forEach(keep);
+      const f = this.c * 3.1, W = at0(x * (.34 + .13 * Math.sin(f)), p.wy - .015 + .012 * Math.sin(f * 2), .36 + .1 * Math.cos(f)); let to = W, pole = v3(0, -1, 0).addScaledVector(lf, x * .6);
+      if (rim) { // شانه بالاتر از لبه است: بازو کمی رو به پایین، آرنج روی سنگ، ساعد شل کنارش می‌افتد
+        const dr = rim === 2, th = thick(rd) - .011, ey = p.y + .062 + th * .3, ez = -SD - (dr ? .035 : .045), X = Math.sqrt(Math.max(.004, l1 * l1 - (ey - Sh.y) ** 2 - (ez - sz) ** 2)), hy = p.y + (dr ? .056 : .046) + th * .5, hz = -SD + (dr ? .024 + th * 1.7 : -.13), X2 = Math.sqrt(Math.max(.004, l2 * l2 - (hy - ey) ** 2 - (hz - ez) ** 2)), A = at0(sx + x * (X + X2), hy, hz), E = at0(sx + x * X, ey, ez).sub(Sh.clone().lerp(A, .5)).normalize(), up = v3(0, .55, 0).addScaledVector(lf, x * .6).addScaledVector(fw, -.25).normalize(), n = smooth(p.y + .44, p.y + .24, Sh.y);
+        to = H.clone().lerp(A, hw); to.y += .17 * Math.sin(Math.PI * hw); if (hw > .5) to.y = Math.max(to.y, hy); if (s > 0) { to.lerp(W, s); to.y += .14 * Math.sin(Math.PI * s); } pole = up.lerp(E, n).lerp(pole, smooth(.5, .95, s));
+      }
+      limb(...b, to, pole); const k0 = rim ? hw : 1, h = palm(rd, c, lf.clone().multiplyScalar(x * lerp(rim === 2 ? .42 : .92, .25, s)).addScaledVector(fw, lerp(rim === 2 ? .72 : .3, .9, s)).addScaledVector(UP, rim === 2 ? -.62 * (1 - s) : 0).normalize(), UP.clone().negate()); if (h) { const r = b[2].getWorldQuaternion(new T.Quaternion()); hand(B, c, r.slerp(h, k0), .5); } if (rim === 1 && hw > .5 && s < .3) lay(rd, c, p.y, keep); if (!rim) { const k = w * s; b.forEach((m, j) => m.quaternion.slerpQuaternions(q0[j], m.quaternion.clone(), k)); b[0].updateWorldMatrix(false, true); }
+      if (s > .8 && Math.floor(f / 3.14) !== this.rn) { this.rn = Math.floor(f / 3.14); wave?.(wp(b[2])); }
+    });
+    this.shoes(rd, p);
   }
 }
 const foamTex = () => { const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); let s = 5; const R = () => (s = s * 16807 % 2147483647) / 2147483647; x.fillStyle = '#000'; x.fillRect(0, 0, n, n); x.globalCompositeOperation = 'lighter'; const wrap = f => { for (const a of [-n, 0, n]) for (const b of [-n, 0, n]) f(a, b); };
@@ -37,7 +62,7 @@ export function makeTub({ W, sc, P, slim, cam, rig, rider, hero, walkers, snd, w
   }
   function fxStep(dt, night, cold) {
     const d = Math.hypot(P.x - (p.x0 + p.x1) / 2, P.z - (p.z0 + p.z1) / 2), see = d < 46 && Math.abs(P.y - p.y) < 14; api.d = see ? d : 99; if (!see) { fx?.show(false); return; } fx ||= build(); fx.show(true); sum = (sum + dt) % 6283.1853; const busy = inn(P) || walkers().some(inn); gone = busy ? 5 : gone - dt; k = damp(k, gone > 0 ? 1 : .1, gone > 0 ? 1.7 : .8, dt); api.k = k;
-    const { U } = fx, L = 1 - .82 * night; U.t.value = sum; U.k.value = k; U.lum.value.setRGB(L * 1.42, L * 1.45, L * 1.48); U.glo.value.setRGB(.42, .78, .86).multiplyScalar(night * (slim ? 1.15 : .95)); // نور زیر آب از لای کف بیرون می‌زند U.fc.value.copy(sc.fog.color); U.fd.value = sc.fog.density; fx.pop.material.uniforms.px.value = innerHeight * Math.min(devicePixelRatio, 2) / Math.tan(cam.fov * Math.PI / 360) / 2;
+    const { U } = fx, L = 1 - .82 * night; U.t.value = sum; U.k.value = k; U.lum.value.setRGB(L * 1.42, L * 1.45, L * 1.48); U.glo.value.setRGB(.42, .78, .86).multiplyScalar(night * (slim ? 1.15 : .95)); /* نور زیر آب از لای کف بیرون می‌زند */ U.fc.value.copy(sc.fog.color); U.fd.value = sc.fog.density; fx.pop.material.uniforms.px.value = innerHeight * Math.min(devicePixelRatio, 2) / Math.tan(cam.fov * Math.PI / 360) / 2;
     fx.B.forEach((b, i) => { b.t += dt / b.d; if (b.t >= 1) { b.t = 0; b.d = .32 + Math.random() * .6; b.r = .004 + .011 * Math.random() ** 2; const e = Math.random() < .6 ? Math.random() * .5 : Math.random() * 1.1, s = Math.random() * 4 | 0, u = Math.random(); b.x = s < 2 ? lerp(p.x0 + .05, p.x1 - .05, u) : s === 2 ? p.x0 + .05 + e : p.x1 - .05 - e; b.z = s < 2 ? s ? p.z1 - .05 - e : p.z0 + .05 + e : lerp(p.z0 + .05, p.z1 - .05, u); b.h = Math.random() < .25 + .75 * k ? 1 : 0; } const s = b.h * b.r * smooth(0, .3, b.t) * (b.t > .93 ? 1.25 : 1) * (.45 + .55 * k); fx.bp[i * 3] = b.x; fx.bp[i * 3 + 1] = p.wy + .016 * k + s * .4; fx.bp[i * 3 + 2] = b.z; fx.bs[i] = s; }); fx.pop.geometry.attributes.position.needsUpdate = fx.pop.geometry.attributes.s.needsUpdate = true;
     const al = (.055 + .22 * cold + .13 * night) * (.35 + .65 * k); for (const s of fx.st) { s.t += dt / 3.4; if (s.t >= 1) { s.t = 0; s.x = lerp(p.x0 + .3, p.x1 - .3, Math.random()); s.z = lerp(p.z0 + .3, p.z1 - .3, Math.random()); } const u = s.t; s.s.position.set(s.x + u * u * WIND.x * WIND.k * 1.8, p.wy + .1 + u * 1.25, s.z + u * u * WIND.z * WIND.k * 1.8); s.s.scale.setScalar(.45 + u * 1.25); s.s.material.rotation = s.r + u; s.s.material.opacity = al * Math.min(1, u * 5) * (1 - u) ** 1.3; s.s.material.color.setScalar(lerp(.95, slim ? .42 : .2, night)); }
     if (k > .5 && wave && Math.random() < dt * 1.6) wave(null, lerp(p.x0 + .3, p.x1 - .3, Math.random()), p.wy, lerp(p.z0 + .3, p.z1 - .3, Math.random()));
@@ -50,7 +75,7 @@ export function makeTub({ W, sc, P, slim, cam, rig, rider, hero, walkers, snd, w
   }
   function leave(walk) { if (ph !== 'sit' && ph !== 'down') return; ph = 'up'; t = 0; S.go(3); base = [P.x, P.z]; api.walk = walk; snd('cloth', .3); snd('ss', .5); }
   const api = {
-    d: 99, k: 0, get on() { return !!ph && ph !== 'go'; }, get sit() { return ph === 'sit' || ph === 'down'; }, get y() { return p.y + p.tub; }, p,
+    d: 99, k: 0, get on() { return !!ph && ph !== 'go'; }, get sit() { return ph === 'sit' || ph === 'down'; }, get y() { return p.y + p.tub; }, get body() { return S; }, p,
     act() { if (!p || !near()) return null; if (ph === 'sit') return { t: 'Az jacuzzi biya biroon', f: () => leave(1) }; if (ph || !ok()) return null; return { t: inn(P) ? 'Beshin tooye ab' : 'Boro tooye jacuzzi', f: enter }; },
     // خروجی true یعنی بدن دست جکوزی است
     step(dt, push) {
@@ -61,7 +86,7 @@ export function makeTub({ W, sc, P, slim, cam, rig, rider, hero, walkers, snd, w
       else if (ph === 'up') { const D = I.SitU, f = t * 30, c = rot(at(D.x, f), at(D.z, f)); P.x = base[0] + c[0]; P.z = base[1] + c[1]; if (t > .35 && !api.sp) { api.sp = 1; snd('ss', .6); wave?.(null, P.x, p.wy, P.z, 1); } if (f >= D.n - 1) { S.go(0); ph = 0; seat = -1; api.sp = 0; if (api.walk) { const cz = (p.z0 + p.z1) / 2; auto([[p.x1 - .95, cz], [p.x1 + 1.9, cz]], () => { }); } } }
       return true;
     },
-    pose(dt) { if (S && (ph || S.w > .005)) S.pose(rider(), hero, p, own = seat >= 0 ? seat : own ?? 0, dt, wave && (v => wave(v))); },
+    pose(dt) { if (ph === 'turn') S?.shoes(rider(), p); if (S && (ph || S.w > .005)) S.pose(rider(), hero, p, own = seat >= 0 ? seat : own ?? 0, dt, wave && (v => wave(v))); },
     stop() { if (ph) { ph = 0; seat = -1; S?.go(0); api.sp = 0; } },
     update(dt, night, cold) { if (p) fxStep(dt, night, cold); },
     // برای بقیه‌ی بازیکن‌ها
