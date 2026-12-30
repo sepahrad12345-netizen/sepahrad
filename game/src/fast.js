@@ -41,7 +41,7 @@ export async function sharpen() { for (const f of ['hi_city', 'hi_rest']) await 
 
 // ───── متغیرهای مشترک همه‌ی شیدرها ─────
 const v = x => ({ value: x });
-export const G = { uL: v(new T.Vector3(0, 1, 0)), uSun: v(new T.Color()), uAmb: v(Array.from({ length: 9 }, () => new T.Vector3())), uHs: v(new T.Color()), uHg: v(new T.Color()), uLp: v(new T.Vector4()), uLc: v(new T.Color()), uBp: v(new T.Vector4()), uBd: v(new T.Vector3(0, 0, 1)), uBh: v(new Float32Array(9)), uFog: v(new T.Color()), uFd: v(0), uN: v(0), uWet: v(0), uSnow: v(0), uT: v(0), uQ: v(0), uSh: v(null), uSM: v(new T.Matrix4()), uEnv: v(null), uA: v(TX.city), uGm: v(null), uGo: v(new T.Vector4(0, 0, 0, 0)), uHp: v(new T.Vector4(0, 0, 0, 1)), uHa: v(1.8) };
+export const G = { uL: v(new T.Vector3(0, 1, 0)), uSun: v(new T.Color()), uAmb: v(Array.from({ length: 9 }, () => new T.Vector3())), uHs: v(new T.Color()), uHg: v(new T.Color()), uLp: v(new T.Vector4()), uLc: v(new T.Color()), uBp: v(new T.Vector4()), uBd: v(new T.Vector3(0, 0, 1)), uBh: v(new Float32Array(9)), uFog: v(new T.Color()), uFd: v(0), uN: v(0), uWet: v(0), uSnow: v(0), uT: v(0), uWk: v(1), uWt: v(0), uQ: v(0), uSh: v(null), uSM: v(new T.Matrix4()), uEnv: v(null), uA: v(TX.city), uGm: v(null), uGo: v(new T.Vector4(0, 0, 0, 0)), uHp: v(new T.Vector4(0, 0, 0, 1)), uHa: v(1.8) };
 // نقشه‌ی نور از بالا: قرمز = نزدیکی دیوار (سایه‌ی کنج)، سبز = نور چراغ‌های خیابان؛ یک بار ساخته می‌شود و هر پیکسل فقط یک بار می‌خواندش
 export async function groundMap(W) { await ease(W.paveAt ? groundMapG(W, 0, [-1000, -1330, 1410, 770], 1.4) : groundMapG(W, 0, [-1290, -1040, 1743.6, 764.8], 1.2)); useGround(0); }
 const GMS = []; let gmAt = -1; export const useGround = k => { if (gmAt === k || !GMS[k]) return; gmAt = k; const [t, o] = GMS[k]; G.uGm.value = t; G.uGo.value.set(...o); };
@@ -158,6 +158,9 @@ varying vec3 vHo;
 attribute vec4 _mr; varying vec4 vMR;
 #endif
  varying vec2 vU; ${'\n'}#include <common>
+#ifdef WIND
+uniform float uWk, uWt;
+#endif
 #include <color_pars_vertex>
 #include <skinning_pars_vertex>
 ${VP}
@@ -175,7 +178,7 @@ mat4 mm=modelMatrix;
 #ifdef USE_INSTANCING
 mm=modelMatrix*instanceMatrix;
 #ifdef WIND
-float ph=mm[3].x*.31+mm[3].z*.17; transformed.xz+=vec2(sin(uT*1.3+ph+position.y),cos(uT*1.1+ph))*.012*position.y;
+float ph=mm[3].x*.31+mm[3].z*.17; transformed.xz+=(vec2(sin(uWt*1.3+ph+position.y),cos(uWt*1.1+ph))+vec2(.5,.25)*uWk*.6)*.012*position.y*uWk; transformed+=vec3(sin(uWt*7.3+position.x*5.+position.y*3.),sin(uWt*8.1+position.z*6.),cos(uWt*6.7+position.z*5.))*.011*uWk;
 #endif
 #endif
 put(mm*vec4(transformed,1.),normalize(mat3(mm)*objectNormal)); 
@@ -237,7 +240,7 @@ n=normalize(n*.38+normalize(cameraPosition-vW)*.45+vec3(0.,.3,0.)); /* کارت�
 { vec3 p=dFdx(vW), q=dFdy(vW); vec2 s=dFdx(vU), r=dFdy(vU); vec3 x=cross(q,n), y=cross(n,p), A=x*s.x+y*r.x, B=x*s.y+y*r.y; float d=max(dot(A,A),dot(B,B)); float k=d==0.?0.:inversesqrt(d); vec3 m=texture(uNor,u).xyz*2.-1.; m.xy*=uKn; n=normalize(A*(m.x*k)+B*(m.y*k)+n*m.z); }
 #endif
 #ifdef WIND
-if(uSnow>.01) c=mix(c,vec3(.80,.85,.93),uSnow*.55*smoothstep(-.1,.75,n.y+c.g*.6));
+if(uSnow>.01){ mediump float sk=.5+.22*sin(vW.x*2.7+vW.y*1.9)+.18*sin(vW.z*3.1-vW.y*2.3)+.1*sin(vW.x*7.3+vW.z*6.1); c=mix(c*(1.-.3*uSnow),vec3(.78,.83,.91),uSnow*.86*smoothstep(.56,.80,sk*.62+max(n.y,0.)*.34)); }
 #endif
 mediump float d=dot(n,uL); 
 #ifdef WIND
