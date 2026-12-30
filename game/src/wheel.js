@@ -24,3 +24,12 @@ export function newWheels(m, c) {
   if (!mat) return; const k = tone[3] || 1, col = RIM[c.id] ? new T.Color(RIM[c.id]) : new T.Color(tone[0] / k || .5, tone[1] / k || .5, tone[2] / k || .52), l = Math.max(col.r, col.g, col.b); if (l > .5) col.multiplyScalar(.5 / l); if (l < .12) col.setRGB(.16, .165, .17); const G = liteWheel(c.id, '#' + col.getHexString());
   W.forEach((w, i) => { const s = C[i][0] > 0 ? 1 : -1, q = new T.Mesh(G, mat), R = C[i][1]; w.getWorldScale(v); q.scale.set(R / v.x, R / v.y, R / v.z); q.rotation.y = s > 0 ? 0 : Math.PI; q.name = 'lw'; q.castShadow = q.receiveShadow = true; w.add(q); });
 }
+// گوشی: چرخ‌های دور همه‌ی ماشین‌های یک مدل با یک فرمان کشیده می‌شوند، نه چهار فرمان برای هر ماشین. جایشان پیش از هر رسم جمع می‌شود
+export function packWheels(sc, cars) {
+  const PK = new Map(), LW = new WeakMap(), H = [], fr = new T.Frustum(), m4 = new T.Matrix4(), sp = new T.Sphere(new T.Vector3(), .55), was = sc.onBeforeRender, aft = sc.onAfterRender, MAX = 48;
+  sc.onBeforeRender = function (r, s, cam, t) { was?.call(this, r, s, cam, t); for (const p of PK.values()) p.count = 0; fr.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem);
+    for (const o of cars) { const l = o.near === false ? o.lod : o.model; if (!l || !l.visible || !l.parent || !o.root?.visible || o.root.parent !== sc) continue; let L = LW.get(l); if (!L) { L = []; l.traverse(q => { if (q.name === 'lw' && q.isMesh) L.push(q); }); LW.set(l, L); }
+      for (const q of L) { const w = q.parent; if (!q.visible || !w || !w.visible || !w.parent) continue; sp.center.setFromMatrixPosition(q.matrixWorld); if (!fr.intersectsSphere(sp)) continue; let p = PK.get(q.geometry); if (!p) { const m = q.material.clone(); m.color?.set(0xffffff); p = new T.InstancedMesh(q.geometry, m, MAX); p.name = 'lws'; p.count = 0; p.frustumCulled = false; p.matrixAutoUpdate = false; p.castShadow = p.receiveShadow = false; sc.add(p); PK.set(q.geometry, p); } if (p.count >= MAX) continue; q.matrixWorld.toArray(p.instanceMatrix.array, p.count++ * 16); q.userData.hid = 1; H.push(q); } }
+    for (const p of PK.values()) { p.visible = p.count > 0; if (p.visible) p.instanceMatrix.needsUpdate = true; } };
+  sc.onAfterRender = function (r, s, cam) { aft?.call(this, r, s, cam); for (const q of H) q.userData.hid = 0; H.length = 0; };
+}

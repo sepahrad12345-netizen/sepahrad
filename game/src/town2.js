@@ -7,11 +7,11 @@ import { ROADS, U0, side, edge, walkD, onPad, deckD, DECK, OPEN, mouth, hood } f
 import { PAD0, JOB0, SQ, FW } from './plan.js';
 import { azadi } from './landmarks.js';
 import { adorn, artMat, kiosk, billboard, wire } from './tehran.js';
-import { wornSteps } from './worn.js';
+import { wornSteps } from './worn.js'; import { kerbSteps } from './kerb.js';
 import { luna, inLuna, LU } from './luna.js'; import { tele } from './tele.js';
 
 const TAU = Math.PI * 2, CURB = .16, Y = .09;
-export function* farSteps(C) { const S = []; yield* town(C, (x, z, f, r = 0) => S.push({ x, z, f, r, main: 1 })); return [...S, ...farOld(C), ...wornSteps(C)]; }
+export function* farSteps(C) { const S = []; yield* town(C, (x, z, f, r = 0) => S.push({ x, z, f, r, main: 1 })); return [...S, ...farOld(C), ...wornSteps(C), ...kerbSteps(C)]; }
 
 const PI2 = Math.PI / 2;
 function* town(C, step) {

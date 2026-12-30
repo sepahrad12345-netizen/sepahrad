@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { Geo } from './geo.js';
 import { rng, lerp } from './util.js';
-import { posters } from './detail.js'; import { CAP } from './load.js';
+import { posters } from './detail.js'; import { goods } from './kerb.js'; import { CAP } from './load.js';
 
 const AD = 2048, uvT = (X, Y, w, h) => [(X + 1.5) / AD, 1 - (Y + h - 1.5) / AD, (X + w - 1.5) / AD, 1 - (Y + 1.5) / AD];
 const uvS = i => uvT(i % 4 * 512, (i >> 2) * 96, 512, 96), uvV = i => uvT(i * 128, 1344, 128, 384), uvK = { mag: uvT(0, 1728, 512, 320), fri: uvT(512, 1728, 256, 320), flo: uvT(768, 1728, 384, 320), fru: uvT(1152, 1728, 384, 200), h: i => uvT(1536, 1728 + i * 80, 512, 80), atm: uvT(1152, 1928, 192, 120), w: uvT(1440, 1960, 24, 24) };
@@ -65,7 +65,7 @@ export function adorn(C, R, o) {
   const { G, prop, W, tree, boxCol } = C, { x, z, w, d, K, fl, main, front, back } = o, x0 = x - w / 2, x1 = x + w / 2, z1 = z + d / 2, y0 = .16, tb = G('tab', x, z), pr = G('prop', x, z), ne = G('neon', x, z), shop = (W.fronts || []).some(f => f[4] === 's');
   const face = (a, b, c, e, zz, uv, col, k = 1) => tb.quad([a, c, zz], [b, c, zz], [b, e, zz], [a, e, zz], uv, col, k, k);
   if (shop) { // تابلوی هر دهانه: قاب فلزی، صفحه‌ی چاپی و نور خطی
-    const L = SHOPS[K === 'ghetto' ? 'old' : K === 'bazaar' ? 'bazaar' : K === 'down' || K === 'tower' || K === 'beach' ? 'chic' : 'all'], n = Math.max(1, Math.round(w / 4.9)), sw = w / n, i0 = R.int(0, L.length - 1), y = 3.08; for (let k = 0; k < n; k++) { const a = x0 + k * sw + .09, b = a + sw - .18, h = Math.min(1.02, (b - a) / 4.75), id = L[(i0 + k * 5) % L.length], u = R.range(.1, .2), fr = R.pick([0x1d2023, 0x8d9499, 0x2b2d30, 0xb9bdc0]); pr.box(a, y, z1, b, y + h, z1 + u, fr, 1, true); face(a + .05, b - .05, y + .05, y + h - .05, z1 + u + .008, uvS(id)); if (R() < .5) { pr.box(a + .3, y + h + .02, z1 + u + .1, b - .3, y + h + .07, z1 + u + .28, 0x2b2d30, 1, true); ne.box(a + .34, y + h - .005, z1 + u + .14, b - .34, y + h + .02, z1 + u + .26, 0xfff0d0, 1, true); }
+    const L = SHOPS[K === 'ghetto' ? 'old' : K === 'bazaar' ? 'bazaar' : K === 'down' || K === 'tower' || K === 'beach' ? 'chic' : 'all'], n = Math.max(1, Math.round(w / 4.9)), sw = w / n, i0 = R.int(0, L.length - 1), y = 3.08; for (let k = 0; k < n; k++) { const a = x0 + k * sw + .09, b = a + sw - .18, h = Math.min(1.02, (b - a) / 4.75), id = L[(i0 + k * 5) % L.length], u = R.range(.1, .2), fr = R.pick([0x1d2023, 0x8d9499, 0x2b2d30, 0xb9bdc0]); pr.box(a, y, z1, b, y + h, z1 + u, fr, 1, true); face(a + .05, b - .05, y + .05, y + h - .05, z1 + u + .008, uvS(id)); goods(C, id, (a + b) / 2, b - a, z1, y0, K); if (R() < .5) { pr.box(a + .3, y + h + .02, z1 + u + .1, b - .3, y + h + .07, z1 + u + .28, 0x2b2d30, 1, true); ne.box(a + .34, y + h - .005, z1 + u + .14, b - .34, y + h + .02, z1 + u + .26, 0xfff0d0, 1, true); }
       if (main && fl > 1 && R() < .34) { const s = R() < .5 ? a + .1 : b - .1, i = R.int(0, 15), Y = 4.55, H = 2.3, D = H / 3; pr.box(s - .07, Y - .05, z1 + .16, s + .07, Y + H + .05, z1 + .26 + D, 0x24272a, 1, true).box(s - .03, Y + .3, z1, s + .03, Y + .36, z1 + .2, 0x55595c).box(s - .03, Y + H - .4, z1, s + .03, Y + H - .34, z1 + .2, 0x55595c); const A = z1 + .2, B = A + D; tb.quad([s + .075, Y, B], [s + .075, Y, A], [s + .075, Y + H, A], [s + .075, Y + H, B], uvV(i)).quad([s - .075, Y, A], [s - .075, Y, B], [s - .075, Y + H, B], [s - .075, Y + H, A], uvV(i)); } }
   }
   // نبش: دیوار کناری مغازه هم تابلوی خودش را دارد
