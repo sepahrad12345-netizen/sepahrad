@@ -72,7 +72,9 @@ export const LID = {
   x5: { h: [1.158, 1.22, 2.32, .98, .82, .717], g: [-1.892, 1.64, -2.354, 1.12, .72, -2.357, .635, .738, -2.253] },
   xantia: { h: [.991, .95, 1.99, .77, .73, .638], g: [-1.16, 1.32, -2.09, 1, .6, -2.175, .565, .657, -2.164] },
   xtrail: { h: [1.4, 1.04, 2.2, .94, .742, .649], g: [-1.815, 1.55, -2.246, 1.18, .7, -2.265, .575, .667, -2.101] },
-  zamyad: { h: [1.072, 1.02, 2.2, .86, .679, .594] }
+  zamyad: { h: [1.072, 1.02, 2.2, .86, .679, .594] },
+  // b دو لنگه‌ی عقب ون: [z مرز، نیم‌پهنا، y پایین، y بالا، z پشت]
+  sprinter: { b: [-2.72, .8, .62, 2.36, -2.93] }
 };
 const Pl = (nx, ny, nz, px, py, pz) => [nx, ny, nz, -(nx * px + ny * py + nz * pz)]; // داخل: مقدار مثبت
 // صفحه‌ای که از دو نقطه‌ی (z,y) می‌گذرد؛ up: بالای خط داخل است، وگرنه پشت خط (z کمتر)
@@ -85,7 +87,14 @@ export function lidParts(id) {
   if (L.h) { const [zb, yb, zf, yf, wb, wf] = L.h, cut = [side(1, zb, wb, zf, wf), side(-1, zb, wb, zf, wf), Pl(0, 0, 1, 0, 0, zb), Pl(0, 0, -1, 0, 0, zf)]; out.push({ n: 'h', s: 0, k: 'h', lid: 1, hw: wb, sets: [[...cut, over(zb, yb, zf, yf, .13)]], edge: cut, box: [-wb, wb, Math.min(yb, yf) - .14, 9, zb, zf], piv: [0, yb - .03, zb + .01], ang: -.86, tip: [0, yf - .03, zf - .01], L: L.h, eng: L.r ? 0 : 1 }); }
   if (L.s) { const [zd, yd, zr, yr, yl, zl, w, wl] = L.s, A = [Pl(-1, 0, 0, w, 0, 0), Pl(1, 0, 0, -w, 0, 0), Pl(0, 0, -1, 0, 0, zd)], m = over(zd, yd, zr, yr, .13), U = L.w ? [[Pl(0, 0, -1, 0, 0, zd - .07), over(zd, yd, zr, yr, -.035), Pl(-1, 0, 0, 1.3, 0, 0), Pl(1, 0, 0, -1.3, 0, 0)]] : [], B = [Pl(-1, 0, 0, wl, 0, 0), Pl(1, 0, 0, -wl, 0, 0), Pl(0, 1, 0, 0, yl, 0)]; out.push({ n: 't', s: 0, k: 't', lid: 1, hw: w, sets: [[...A, m], [...B, behind(zl, yl, zr, yr, .15), m.map(v => -v)], ...U], edge: [...A, ...B], box: L.w ? [-1.3, 1.3, yl, 9, -9, zd] : [-w, w, yl, 9, -9, zd], piv: [0, yd - .04, zd + .02], ang: 1.18, tip: [0, yl + .1, zl - .01], L: L.s, eng: L.r ? 1 : 0 }); }
   if (L.g) { const [zt, yt, zg, yg, yl, zl, wt, wl] = L.g, A = [sideY(1, yg, wl, yt, wt), sideY(-1, yg, wl, yt, wt), Pl(0, 0, -1, 0, 0, zt), Pl(0, 1, 0, 0, yg, 0)], B = [Pl(-1, 0, 0, wl, 0, 0), Pl(1, 0, 0, -wl, 0, 0), Pl(0, 1, 0, 0, yl, 0)]; out.push({ n: 't', s: 0, k: 't', gate: 1, lid: 1, hw: wl, sets: [[...A, behind(zg, yg, zt, yt, .2)], [...B, Pl(0, -1, 0, 0, yg, 0), behind(zl, yl, zg, yg, .2)]], edge: [A[0], A[1], A[2], ...B], box: [-Math.max(wl, wt), Math.max(wl, wt), yl, 9, -9, zt], piv: [0, yt - .02, zt + .01], ang: Math.atan2(yt - yl, zt - zl) + Math.asin(clamp((1.96 - yt) / Math.hypot(yt - yl, zt - zl), .12, .85)), tip: [0, yl + .06, zl - .01], L: L.g, eng: 0 }); }
+  if (L.b) { const [zd, xh, y0, y1, zr] = L.b; for (const s of [1, -1]) { const S = [Pl(s, 0, 0, 0, 0, 0), Pl(-s, 0, 0, s * xh, 0, 0), Pl(0, 1, 0, 0, y0, 0), Pl(0, -1, 0, 0, y1, 0), Pl(0, 0, -1, 0, 0, zd)]; out.push({ n: 'b', s, k: 'b', lid: 1, hw: xh, sets: [S], edge: S.slice(0, 4), box: [s > 0 ? 0 : -xh, s > 0 ? xh : 0, y0, y1, -9, zd], piv: [s * xh, 0, zr + .04], ang: 1.36, tip: [0, 1.15, zr - .03], L: L.b, eng: 0 }); } }
   return out;
+}
+// اتاق بار ون: کف چوبی، دیواره‌ی فلزی، دو ردیف قفسه با بسته‌ها، سبد دم در
+function cargo(r) {
+  const g = new Geo(), [, xh, y0, y1, zr] = r.L, X = xh + .02, z0 = zr + .07, z1 = zr + 2.5, W = 0xb9bdc0, F = 0x8a6a45, R = rnd(77), fl = y0 + .03; g.quad([-X, fl, z0], [X, fl, z0], [X, fl, z1], [-X, fl, z1], undefined, F).quad([-X, y1, z0], [X, y1, z0], [X, y1, z1], [-X, y1, z1], undefined, 0xd8dadb, .8, .7).quad([-X, fl, z1], [X, fl, z1], [X, y1, z1], [-X, y1, z1], undefined, W, .5, .6); for (const s of [-1, 1]) { g.quad([s * X, fl, z0], [s * X, fl, z1], [s * X, y1, z1], [s * X, y1, z0], undefined, W, .62, .85); for (let i = 0; i < 5; i++) g.box(s * X - .02, fl, z0 + .3 + i * .48 - .03, s * X + .02, y1, z0 + .3 + i * .48 + .03, 0xa3a8ab, 1); }
+  for (const s of [-1, 1]) for (const y of [fl + .02, fl + .52, fl + 1.02]) { const a = s > 0 ? X - .36 : -X, b = s > 0 ? X : -X + .36; g.box(a, y, z0 + .62, b, y + .02, z1 - .02, 0x5b6167, 1, true); g.box(s > 0 ? a : b - .015, y, z0 + .62, s > 0 ? a + .015 : b, y + .07, z1 - .02, 0x3f454a, 1, true); for (let z = z0 + .68; z < z1 - .35;) { const w = .18 + R() * .2, h = .12 + R() * .24, d = .2 + R() * .1; if (R() < .86) g.box(s > 0 ? b - .03 - d : a + .03, y + .02, z, s > 0 ? b - .03 : a + .03 + d, y + .02 + h, z + w, [0xb48a58, 0xc49a63, 0xa97f4f, 0xe9e2d2, 0xb98f5c][R() * 5 | 0], 1, true); z += w + .02 + R() * .05; } }
+  g.box(-.62, fl, z0 + .06, -.1, fl + .16, z0 + .46, 0x2c5f9c, 1).box(-.6, fl + .02, z0 + .08, -.12, fl + .162, z0 + .44, 0x1b3c63, 1); g.box(-.05, y1 - .03, zr + 1, .05, y1 - .005, zr + 1.5, 0xfff6dc, 1, true); return g;
 }
 // ───── داخل: اتاق موتور و صندوق ─────
 let MB = null; const mat = () => MB ||= new T.MeshStandardMaterial({ vertexColors: true, roughness: .74, metalness: .08, side: T.DoubleSide });
@@ -120,7 +129,7 @@ function boot(r) {
   if (!front || wi > .3) { const X = -wi * .72; g.bbox(X - .1, fl + .004, m - .05, X + .1, fl + .09, m + .3 > zi ? zi - .02 : m + .2, .02, 0x7a1f22).box(X - .035, fl + .088, m + .02, X + .035, fl + .1, m + .08, 0x17181b, 1, true); const Y = wi * .74; g.add(new Geo().lathe([[.0, 0], [.048, .0], [.05, .02], [.05, .26], [.03, .3], [.014, .31], [.014, .34]], 16, 0x9c1d20), new T.Matrix4().makeRotationX(Math.PI / 2).setPosition(Y, fl + .055, m - .12)); const t = [[Y - .2, m - .22], [Y - .02, m - .22]]; g.tube(t[0][0], fl + .02, t[0][1], t[1][0], fl + .02, t[1][1], .009, .009, 6, 0xd8322a).tube(t[0][0], fl + .02, t[0][1], Y - .11, fl + .02, m - .07, .009, .009, 6, 0xd8322a).tube(t[1][0], fl + .02, t[1][1], Y - .11, fl + .02, m - .07, .009, .009, 6, 0xd8322a); }
   return g;
 }
-const BAY = new Map(); export function bayOf(id, r) { const k = id + r.k; let g = BAY.get(k); if (!g) { g = (r.eng ? engine(r, r.k === 't') : boot(r)).build(); BAY.set(k, g); } const m = new T.Mesh(g, mat()); m.userData.dr = 1; m.receiveShadow = true; return m; }
+const BAY = new Map(); export function bayOf(id, r) { const k = id + r.k; let g = BAY.get(k); if (!g) { g = (r.k === 'b' ? cargo(r) : r.eng ? engine(r, r.k === 't') : boot(r)).build(); BAY.set(k, g); } const m = new T.Mesh(g, mat()); m.userData.dr = 1; m.receiveShadow = true; return m; }
 // میله‌ی نگه‌دارنده‌ی کاپوت: از لبه‌ی جلو تا زیر کاپوتِ باز
 let ROD = null; export function rodOf() { ROD ||= new T.CylinderGeometry(.006, .006, 1, 8); const m = new T.Mesh(ROD, new T.MeshStandardMaterial({ color: 0xc9b23a, roughness: .4, metalness: .6 })); m.userData.dr = 1; m.visible = false; return m; }
 void clamp; void rnd;
