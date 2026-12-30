@@ -86,7 +86,7 @@ export async function createWorld(scene, M, Q, progress) {
   let POOLS = null; // آب: بلندی سطح آب در این نقطه، یا null
   W.waterAt = (x, z, y) => { const p = POOLS?.at(x, z, y); if (p) return p.wy; if (z < 740 && x < 2200 && x > -1000 || y > 3) return null; const g = ground(x, z, y); return g < SEA - .04 ? SEA : null; };
   function ground(x, z, y) {
-    const pd = W.pad; if (pd && x > pd[0] && x < pd[2] && z > pd[1] && z < pd[3]) return pd[4]; const pl = POOLS?.at(x, z, y); if (pl) return POOLS.floor(pl, x); if (y !== undefined) { const d = FM.deckAt(x, z, y); if (d !== null) return d; }
+    const pd = W.pad; if (pd && x > pd[0] && x < pd[2] && z > pd[1] && z < pd[3]) return pd[4]; const pl = POOLS?.at(x, z, y); if (pl) return POOLS.floor(pl, x, z); if (y !== undefined) { const d = FM.deckAt(x, z, y); if (d !== null) return d; }
     if (x > -164 && x < -156 && z > 748 && z < 905) return z < 752 ? lerp(terrain(x, 748), .35, (z - 748) / 4) : .35; // تخته‌ی اسکله و شیب ورودی‌اش
     if (W.sqs) for (const q of W.sqs) { const a = x - q[0], b = z - q[1]; if (a * a + b * b < q[2]) return q[3]; } // کف میدان‌ها بالاتر از زمین است
     { const t = teleGround(x, z); if (t !== null) return t; }
@@ -122,7 +122,7 @@ export async function createWorld(scene, M, Q, progress) {
     let px = 0, pz = 0, hit = false;
     const sn = ++SN; let l0 = null, l1 = null, l2 = null; // sn: مهر این نوبت، تا هر مانع فقط یک بار دیده شود
     for (let q = 0; q < 4; q++) { const l = nearColliders(x + (q & 1 ? r : -r), z + (q & 2 ? r : -r)); if (l === l0 || l === l1 || l === l2) continue; l2 = l1; l1 = l0; l0 = l; for (const c of l) {
-      if (c.sn === sn || c.man && !man || c.car && man) continue; c.sn = sn; if (c.off || y > c.y + c.h - (c.s || (c.au ? man ? .2 : -.06 : 0)) || y + 1.6 < c.y) continue;
+      if (c.sn === sn || c.man && !man || c.car && man || NS && c.slab) continue; c.sn = sn; if (c.off || y > c.y + c.h - (c.s || (c.au ? man ? .2 : -.06 : 0)) || y + 1.6 < c.y) continue;
       const X = x + px, Z = z + pz;
       if (c.r) { const dx = X - c.x, dz = Z - c.z, R = c.r + r; if (dx >= R || dx <= -R || dz >= R || dz <= -R) continue; const d = Math.sqrt(dx * dx + dz * dz), m = R - d; if (m > 0) { hit = true; px += dx / (d || 1) * m; pz += dz / (d || 1) * m; } continue; }
       const cx = clamp(X, c.x0, c.x1), cz = clamp(Z, c.z0, c.z1), dx = X - cx, dz = Z - cz; if (dx >= r || dx <= -r || dz >= r || dz <= -r) continue; const d = Math.sqrt(dx * dx + dz * dz);
@@ -132,7 +132,7 @@ export async function createWorld(scene, M, Q, progress) {
     return hit ? [px, pz] : null;
   }
   W.inBox = (c, x, z, p = 0) => { const o = c.o, a = x - o[0], b = z - o[1]; return Math.abs(a * o[2] - b * o[3]) < o[4] + p && Math.abs(a * o[3] + b * o[2]) < o[5] + p; };
-  function solidAt(x, z, r = .5) { return !!push(x, z, r); }
+  let NS = 0; function solidAt(x, z, r = .5) { NS = 1; const q = push(x, z, r); NS = 0; return !!q; } // سکوی زیر ساختمان دیوار حساب نمی‌شود
   // پرتو در برابر جعبه‌ها؛ فاصله‌ی برخورد
   function ray(ox, oy, oz, dx, dy, dz, max, all = 0) {
     let best = max; const sn = ++SN, C = PIX ? SC : HC, sx = dx > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1, ix = Math.abs(dx) > 1e-9 ? C / Math.abs(dx) : 1e18, iz = Math.abs(dz) > 1e-9 ? C / Math.abs(dz) : 1e18; let a = Math.floor(ox / C), b = Math.floor(oz / C), tx = Math.abs(dx) > 1e-9 ? ((dx > 0 ? a + 1 : a) * C - ox) / dx : 1e18, tz = Math.abs(dz) > 1e-9 ? ((dz > 0 ? b + 1 : b) * C - oz) / dz : 1e18, t = 0;
