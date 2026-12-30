@@ -89,6 +89,11 @@ Freesound recordings, taken from the CC0 part of the ESC-50 collection (Karol J.
 | Essen schluerfen schmatzgen ruelpsen trinken Stuhl schieben 2.WAV | diggy | drinking sipping |
 | Essen schluerfen schmatzgen ruelpsen trinken Stuhl schieben 2.WAV | diggy | drinking sipping |
 | swallowing.wav | freakinbehemoth | drinking sipping |
+| door hinge squeak creak o,c.aiff | kyles | door wood creaks |
+| Door Open and Close - Ortf.wav | E-Audio | door knock |
+| 120115_05 stones drop bath.WAV | toiletrolltube | water drops |
+| Water splash 2.wav | Adam_N | water drops |
+| Splashing Water.wav | rafael45 | water drops |
 
 Also used:
 

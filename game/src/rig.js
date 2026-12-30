@@ -83,7 +83,7 @@ export class Rig {
   act(clip, o = {}) { const S = this.tracks(clip), L = { clip, S, t: o.from || 0, w: 0, in: .12, out: .25, r: 1, to: clip.duration, ...o, n: 0 }; (this.lay ||= []).push(L); return L; }
   acting(dt) {
     const Y = this.lay; if (!Y?.length) return; const B = this.bones; for (let k = Y.length; k--;) { const L = Y[k]; L.t += dt * L.r; if (L.loop && L.t >= L.to) L.t %= L.to; while (L.on && L.n < L.on.length && L.t >= L.on[L.n][0]) L.on[L.n++][1](); const end = L.end || L.t >= L.to && !L.hold && !L.loop; L.w = clamp(L.w + (end ? -dt / L.out : dt / L.in), 0, 1); if (end && L.w <= 0) { Y.splice(k, 1); L.done?.(); } }
-    for (const L of Y) { const e = L.w * L.w * (3 - 2 * L.w), t = Math.min(L.t, L.to - 1e-3, L.clip.duration - 1e-3); for (const { b, p, i } of L.S) { const w = e * (L.mask ? L.mask(b.name) : 1); if (w <= 0) continue; const v = i.evaluate(t); if (p === 'position') { this.pel ||= b.position.clone(); b.position.lerp(v0.fromArray(v), w); } else { this.sav.push([b, b.quaternion.clone()]); b.quaternion.slerp(qa.fromArray(v), w); } } }
+    for (const L of Y) { const e = L.w * L.w * (3 - 2 * L.w) * (L.k ?? 1), t = Math.min(L.t, L.to - 1e-3, L.clip.duration - 1e-3); for (const { b, p, i } of L.S) { const w = e * (L.mask ? L.mask(b.name) : 1); if (w <= 0) continue; const v = i.evaluate(t); if (p === 'position') { this.pel ||= b.position.clone(); b.position.lerp(v0.fromArray(v), w); } else { this.sav.push([b, b.quaternion.clone()]); b.quaternion.slerp(qa.fromArray(v), w); } } }
   }
   update(dt) {
     for (let i = this.sav.length; i--;) this.sav[i][0].quaternion.copy(this.sav[i][1]); this.sav.length = 0;

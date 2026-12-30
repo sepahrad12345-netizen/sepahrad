@@ -1,5 +1,6 @@
 # بسته‌ی کارها: بلند شدن از زمین، دعوا و… (بعد از ورود، در پس‌زمینه می‌آید)
 from build_body import *
+from swimclip import swims
 def face(c,yend): # جهت ایستادن در پایان رو به z+
     Y=eul(np.degrees(-yend),'Y'); c['G']={n:Y@m for n,m in c['G'].items()}; p=c['pel']-c['pel'][0]*[1,0,1]; c['pel']=(Y@p[...,None])[...,0]; c['yaw']=c['yaw']-yend; return c
 def getup(name,t0,t1,g,up,mir=0):
@@ -48,5 +49,6 @@ def main():
         # دست و زندگی روزمره
         C['Drk']=cml('13_09',.75,4.5,g,'mean',3); C['PhT']=rbl('cell_phone_textmessage',4.,13.,g,24,5); C['PhC']=rbl('cell_phone_talk_01',2.7,14.7,g,24,5); C['Pic']=rbl('take_picture',.2,7.8,g,0,3); C['Not']=rbl('documents_note',3.2,8.3,g,0,3)
         C['PkB']=cml('143_11',1.45,2.75,g,'start',2); C['PtB']=cml('143_11',3.75,5.05,g,'start',2); C['PkH']=cml('143_10',.95,2.15,g,'start',2); C['Shf']=cml('115_06',1.25,2.75,g,'start',2)
+        C.update(swims(g)) # شنا: قورباغه، کرال، درجا
         out=GAME+f'assets/models/skins/acts_{g}.bin'; print(g,pack(C,out)); [print(' ',k,c['n'],i) for k,(c,i) in C.items()]
 if __name__=='__main__': main()
