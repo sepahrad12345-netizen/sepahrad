@@ -1,0 +1,12 @@
+// دست تا یک نقطه‌ی دنیا، با انگشت‌هایی که دور جسم خم می‌شوند
+import * as T from 'three';
+import { spin, reach } from './gait.js';
+const UP = new T.Vector3(0, 1, 0), q = new T.Quaternion(), wp = o => o.getWorldPosition(new T.Vector3());
+// n دست (L یا R)، to کف دست، w وزن؛ o: { dir جهت انگشت‌ها، curl خم انگشت ۰ تا ۱، lean خم شدن تنه، palm کف دست رو به کجا }
+export function armTo(rd, g, n, to, w, o = {}) {
+  const B = rd.B; if (w < .015 || !B[n + 'Hand']) return null; g.updateWorldMatrix(true, true); const e = g.matrixWorld.elements, right = new T.Vector3(-e[0], -e[1], -e[2]).normalize(), fw = new T.Vector3(e[8], e[9], e[10]).normalize(), x = n === 'R' ? 1 : -1, keep = b => b && rd.saved.push([b, b.quaternion.clone()]); if (o.lean) for (const [b, k] of [['Spine', .5], ['Spine1', .5]]) if (B[b]) { keep(B[b]); spin(B[b], q.setFromAxisAngle(right, -o.lean * k * w)); } if (o.lean && B.Neck) { keep(B.Neck); spin(B.Neck, q.setFromAxisAngle(right, o.lean * .55 * w)); }
+  for (const k of ['UpperArm', 'Forearm', 'Hand']) keep(B[n + k]); const H = B[n + 'Hand'], h = wp(H), S = wp(B[n + 'UpperArm']), F = rd.fingers()[n], at = (i, j = 0) => F.find(f => f.userData.fk[0] === i && f.userData.fk[1] === j), m = at(2) || at(1), dir = (o.dir || to.clone().sub(S)).clone().normalize(), L = m ? wp(m).distanceTo(h) : .09; reach(B[n + 'UpperArm'], B[n + 'Forearm'], H, h.lerp(to.clone().addScaledVector(dir, -L * .9), w), UP.clone().negate().addScaledVector(right, x * (o.out ?? .55)).addScaledVector(fw, -.15));
+  if (m) { const a = wp(m).sub(wp(H)).normalize(); spin(H, q.setFromUnitVectors(a, a.clone().lerp(dir, w).normalize())); const i = at(1), p = at(4) || at(3); if (o.palm && i && p) { const d2 = wp(m).sub(wp(H)).normalize(), s = wp(p).sub(wp(i)); s.addScaledVector(d2, -s.dot(d2)).normalize(); const c = new T.Vector3().crossVectors(s, d2).multiplyScalar(-x), t = o.palm.clone().addScaledVector(d2, -o.palm.dot(d2)); if (t.lengthSq() > .01) { t.normalize(); spin(H, q.setFromAxisAngle(d2, Math.atan2(new T.Vector3().crossVectors(c, t).dot(d2), c.dot(t)) * w)); } }
+    if (o.curl) { const d2 = wp(m).sub(wp(H)).normalize(), s = p && i ? wp(p).sub(wp(i)).normalize() : right, c = new T.Vector3().crossVectors(s, d2).multiplyScalar(-x).normalize(), ax = new T.Vector3().crossVectors(d2, c).normalize(); for (const f of F) { const [k, j] = f.userData.fk; keep(f); if (k) spin(f, q.setFromAxisAngle(ax, o.curl * w * [.75, 1.05, .7][j])); } } }
+  return { palm: wp(m || H), right, fw };
+}
