@@ -49,9 +49,9 @@ const foamTex = () => { const n = 256, c = document.createElement('canvas'); c.w
   for (let i = 0; i < 46; i++) { const X = R() * n, Y = R() * n, r = 26 + R() * 44, k = .1 + R() * .16; wrap((a, b) => { if (X + a + r < 0 || X + a - r > n || Y + b + r < 0 || Y + b - r > n) return; const g = x.createRadialGradient(X + a, Y + b, 0, X + a, Y + b, r); g.addColorStop(0, `rgba(0,0,255,${k})`); g.addColorStop(1, 'rgba(0,0,255,0)'); x.fillStyle = g; x.fillRect(X + a - r, Y + b - r, r * 2, r * 2); }); }
   const bub = (N, r0, r1, col) => { for (let i = 0; i < N; i++) { const X = R() * n, Y = R() * n, r = r0 + (r1 - r0) * R() ** 2; wrap((a, b) => { if (X + a + r < 0 || X + a - r > n || Y + b + r < 0 || Y + b - r > n) return; const g = x.createRadialGradient(X + a, Y + b, r * .2, X + a, Y + b, r); g.addColorStop(0, `rgba(${col},.22)`); g.addColorStop(.72, `rgba(${col},.34)`); g.addColorStop(.88, `rgba(${col},.95)`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.arc(X + a, Y + b, r, 0, 7); x.fill(); }); } }; bub(1500, 1.3, 4.6, '255,0,0'); bub(120, 4, 10, '0,255,0');
   const t = new T.CanvasTexture(c); t.colorSpace = T.NoColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t; };
-export function makeTub({ W, sc, P, slim, cam, rig, rider, hero, walkers, snd, wave, auto, ok, body }) {
+export function makeTub({ W, sc, P, slim, cam, rig, rider, hero, walkers, snd, wave, auto, ok, body, step }) {
   const p = (W.pools?.list || []).find(p => p.tub); let ph = 0, S = null, seat = -1, t = 0, own = null, k = .1, fx = null, sum = 0, gone = 0, base = [0, 0]; const far = new WeakMap();
-  const inn = o => p && o.x > p.x0 && o.x < p.x1 && o.z > p.z0 && o.z < p.z1 && Math.abs(o.y - p.y) < 1.6, near = () => p && Math.abs(P.y - p.y) < 1.4 && P.x > p.x0 - 1.9 && P.x < p.x1 + 2.5 && P.z > p.z0 - 1.9 && P.z < p.z1 + 1.9;
+  const deep = o => inn(o) && Math.abs(o.y - p.y - p.tub) < .07, inn = o => p && o.x > p.x0 && o.x < p.x1 && o.z > p.z0 && o.z < p.z1 && Math.abs(o.y - p.y) < 1.6, near = () => p && Math.abs(P.y - p.y) < 1.4 && P.x > p.x0 - 1.9 && P.x < p.x1 + 2.5 && P.z > p.z0 - 1.9 && P.z < p.z1 + 1.9;
   // ───── آب جوشان ─────
   function build() {
     const w = p.x1 - p.x0 - .01, d = p.z1 - p.z0 - .01, N = slim ? 60 : 130, U = { m: { value: foamTex() }, t: { value: 0 }, k: { value: 0 }, lum: { value: new T.Color() }, glo: { value: new T.Color() }, fc: { value: new T.Color() }, fd: { value: 0 }, rc: { value: new T.Vector4(p.x0, p.z0, p.x1, p.z1) } }, mat = o => { o.material.fast = 1; o.frustumCulled = false; sc.add(o); return o; };
@@ -86,12 +86,12 @@ export function makeTub({ W, sc, P, slim, cam, rig, rider, hero, walkers, snd, w
       else if (ph === 'up') { const D = I.SitU, f = t * 30, c = rot(at(D.x, f), at(D.z, f)); P.x = base[0] + c[0]; P.z = base[1] + c[1]; if (t > .35 && !api.sp) { api.sp = 1; snd('ss', .6); wave?.(null, P.x, p.wy, P.z, 1); } if (f >= D.n - 1) { S.go(0); ph = 0; seat = -1; api.sp = 0; if (api.walk) { const cz = (p.z0 + p.z1) / 2; auto([[p.x1 - .95, cz], [p.x1 + 1.9, cz]], () => { }); } } }
       return true;
     },
-    pose(dt) { if (ph === 'turn') S?.shoes(rider(), p); if (S && (ph || S.w > .005)) S.pose(rider(), hero, p, own = seat >= 0 ? seat : own ?? 0, dt, wave && (v => wave(v))); },
+    pose(dt) { if (p && (ph === 'turn' || !api.on && deep(P) && !step?.())) { if (S?.rig !== rig()) S = new Soak(rig()); S.shoes(rider(), p); } if (S && (ph || S.w > .005)) S.pose(rider(), hero, p, own = seat >= 0 ? seat : own ?? 0, dt, wave && (v => wave(v))); },
     stop() { if (ph) { ph = 0; seat = -1; S?.go(0); api.sp = 0; } },
     update(dt, night, cold) { if (p) fxStep(dt, night, cold); },
     // برای بقیه‌ی بازیکن‌ها
     send: () => ph && ph !== 'go' && ph !== 'turn' ? (api.was = 1, { tb: [seat, S?.st || 0] }) : api.was ? { tb: null } : {}, read(d, o) { const b = d.tb; o.tb = Array.isArray(b) && Number.isInteger(b[0]) && b[0] >= 0 && b[0] < 4 && [1, 2, 3].includes(b[1]) ? b : null; },
-    far(o, g, dt) { if (!p) return; let s = far.get(o); if (!o.tb && !s) return; if (!s || s.rig !== o.rig) far.set(o, s = new Soak(o.rig)); s.go(o.tb && inn(o) ? o.tb[1] : 0); if (o.tb) s.seat = o.tb[0]; if (s.st || s.w > .005) s.pose(o.rider, g, p, s.seat || 0, dt, wave && (v => wave(v))); else if (!o.tb) far.delete(o); }
+    far(o, g, dt) { if (!p) return; const dp = !o.tb && !o.jp && deep(o); let s = far.get(o); if (!o.tb && !s && !dp) return; if (!s || s.rig !== o.rig) far.set(o, s = new Soak(o.rig)); s.go(o.tb && inn(o) ? o.tb[1] : 0); if (o.tb) s.seat = o.tb[0]; if (s.st || s.w > .005) s.pose(o.rider, g, p, s.seat || 0, dt, wave && (v => wave(v))); else if (dp) s.shoes(o.rider, p); else if (!o.tb) far.delete(o); }
   };
   return api;
 }
