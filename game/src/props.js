@@ -5,6 +5,8 @@ import { SMALL } from './small.js';
 const U = f => new URL('../assets/' + f, import.meta.url).href;
 let R, dir = 'tex/'; export const useRenderer = (r, small) => { R = r; if (small) dir = 'texm/'; }; // هر بافت همان لحظه به کارت گرافیک می‌رود و نسخه‌ی حافظه آزاد می‌شود
 const FACE = /^tex\/(f_(brick|bronze|concrete|cream|glass|plaster|stone|stucco)(_\w+)?\.webp)$/; // نماهای تازه
+// تصویری که بعد از ورود می‌رسد: تا آن موقع بافت خالی و شفاف است
+export function lateTex(small, full, { aniso = 4 } = {}) { const c = document.createElement('canvas'); c.width = c.height = 4; const t = new T.Texture(c); t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = aniso; t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; t.userData.load = async lite => { if (t.userData.ok) return; t.userData.ok = 1; const b = await bitmap(U('tex/' + (lite ? small : full))); t.dispose(); t.image = b; t.needsUpdate = true; if (R) { R.initTexture(t); b.close?.(); } }; return t; }
 export async function texture(f, { srgb = true, max, aniso = 4, flip = true, clamp = false, init } = {}) { const t = new T.Texture(await bitmap(U(FACE.test(f) ? f : SMALL.has(f.slice(4, -5)) ? f.replace('tex/', dir) : f), max)); if (flip) { t.repeat.y = -1; t.offset.y = 1; } t.flipY = false; t.wrapS = t.wrapT = clamp ? T.ClampToEdgeWrapping : T.RepeatWrapping; t.anisotropy = aniso; if (srgb) t.colorSpace = T.SRGBColorSpace; init?.(t); t.needsUpdate = true; if (R) { const b = t.image; R.initTexture(t); if (b.close) b.close(); } return t; }
 export async function loadProps(aniso = 4, max = 4096, fast) { // fast: اول فقط مدل سبک؛ مدل کامل با full() بعد از ورود
   const o = { max, aniso, flip: false };

@@ -7,7 +7,9 @@ items/*.webp: rendered for this game from CC0 scans by Poly Haven (metal_jerryca
 
 - `home_C.webp` و `models/home.glb` (وسایل خانه): مدل‌ها از polyinterior (Henry Luo، مجوز MIT) و بافت‌های چوب، پارچه و سنگ از Poly Haven (CC0)؛ فرش‌ها، آینه‌ی خورشیدی و چراغ گرد با tools/build_home.py ساخته شده‌اند و تصویر تلویزیون از خود بازی است.
 
-w_kahgel*.webp, w_kashi.webp: original, generated for this game with numpy and PIL.
+w_kashi.webp: original, generated for this game with numpy and PIL.
+
+w_kahgel*.webp, grime*.webp: built with tools/build_kahgel.py and tools/build_grime.py from CC0 photo textures by Poly Haven (polyhaven.com): clay_block_wall, brown_mud_dry, sandy_gravel, leaves_forest_ground, damaged_plaster, cracked_concrete_wall, worn_mossy_plasterwall.
 
 - `models/props2*.glb`, `tex/props_C*`, `tex/props_D*`, `fast/more_*`, `hq/p/*.glb`: CC0 models and textures by Poly Haven (polyhaven.com): furniture, street items, plants, flowers and tree leaves. Flower colour variants and facade windows (`n/tex/f_*`) were made for this game.
 

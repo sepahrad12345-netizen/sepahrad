@@ -1,6 +1,6 @@
 // بافت‌های شهر: نماهای رندرشده و زمینِ اسکن‌شده؛ فایل‌ها با tools/pack_tex.py ساخته می‌شوند
 import * as T from 'three';
-import { texture } from './props.js';
+import { texture, lateTex } from './props.js';
 import { LAYER, STRIP, TX } from './fast.js';
 import { get } from './load.js';
 import { rng, clamp, noise2, pause } from './util.js';
@@ -41,6 +41,7 @@ export async function makeMaterials(q, an, progress) {
   all.push(Promise.all([texture('tex/t_leaf.webp', { max: q.c, aniso: 4, flip: false }), texture('tex/t_bark.webp', { max: q.c, aniso: 4, flip: false }), texture('tex/t_bark_nor.webp', { srgb: false, max: q.m, flip: false })]).then(([l, b, n]) => { m.leafT = l; m.bark = new T.MeshStandardMaterial({ map: b, normalMap: n, roughness: .95, vertexColors: true }); progress(); }));
   all.push(Promise.all([texture('tex/g_road_macro.webp', { srgb: false, max: Math.max(q.c, 1536), aniso }), texture('tex/road_decal.webp', { max: 2048, aniso, flip: false }), texture('tex/road_decal_nor.webp', { srgb: false, max: q.c, aniso: 4, flip: false })]).then(([a, d, n]) => { m.roadMacro = a; m.decal = new T.MeshStandardMaterial({ map: d, normalMap: n, normalScale: new T.Vector2(1.6, 1.6), roughness: .88, transparent: true, depthWrite: false, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); progress(); }));
   all.push(texture('tex/t_palm.webp', { max: q.c, aniso: 4, flip: false, clamp: true }).then(t => { m.palm = t; progress(); })); }
+  m.grime = new T.MeshStandardMaterial({ map: lateTex('grime_s.webp', 'grime.webp', { aniso }), roughness: .96, transparent: true, depthWrite: false, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   await Promise.all([...all, document.fonts.load('900 40px Vazirmatn', 'سلام').catch(() => {})]);
   const S = 512; if (!q.fast) {
   { const h = perPixel(S, (x, y) => { const v = 255 * (tn(x, y, 6) * .45 + tn(x, y, 14) * .33 + tn(x, y, 34) * .22); return [v, v, v]; }), n = tx(normalFrom(h, 5), false); m.water = new T.MeshStandardMaterial({ color: 0x1a4a55, roughness: .1, metalness: .35, normalMap: n, normalScale: new T.Vector2(.55, .55) }); } await pause();

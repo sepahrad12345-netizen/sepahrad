@@ -12,6 +12,8 @@ export class Geo {
   }
   // چهارضلعی رو به بالا با بافت هم‌تراز جهان: سطح‌های روی هم یکی دیده می‌شوند
   quadW(a, b, c, d, s = 3, col = 0xffffff) { const y = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) + (c[2] - a[2]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[2] - a[2]); if (y < 0) { const t = b; b = d; d = t; } const n = this.u.length; if (d[0] === a[0] && d[2] === a[2]) d = c; this.quad(a, b, c, d, undefined, col); [a, b, c, d].forEach((p, i) => { this.u[n + i * 2] = p[0] / s; this.u[n + i * 2 + 1] = -p[2] / s; }); return this; }
+  // چهارضلعی رو به بالا با uv جدا برای هر گوشه
+  quadUV(P, UV, col = 0xffffff) { const [a, b, c, d] = P, up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) + (c[2] - a[2]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[2] - a[2]) > 0, s = this.p.length / 3, q = tmp.set(col); for (let i = 0; i < 4; i++) this.v(...P[i], 0, 1, 0, UV[i][0], UV[i][1], q, 1); up ? this.i.push(s, s + 1, s + 2, s, s + 2, s + 3) : this.i.push(s, s + 2, s + 1, s, s + 3, s + 2); return this; }
   wall(ax, az, bx, bz, y0, y1, uv, col, k0 = 1, k1 = 1) { return this.quad([ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], uv, col, k0, k1); }
   flat(x0, z0, x1, z1, y, s = 1, col, k = 1) { return this.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], [x0 / s, -z1 / s, x1 / s, -z0 / s], col, k, k); }
   box(x0, y0, z0, x1, y1, z1, col = 0xffffff, s = 1, bottom = false) {

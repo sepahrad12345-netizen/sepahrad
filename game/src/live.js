@@ -5,7 +5,7 @@ import { clamp, ease, rng, hash2 } from './util.js';
 import { CAP } from './load.js';
 import { cutGeo } from './pool.js';
 import { cityGeoG, caster, uncast, groundMapG, useGround } from './fast.js';
-const OPS = ['quad', 'quadW', 'wall', 'flat', 'box', 'rbox', 'bbox', 'tube', 'lathe', 'latheAt', 'add'];
+const OPS = ['quad', 'quadW', 'quadUV', 'wall', 'flat', 'box', 'rbox', 'bbox', 'tube', 'lathe', 'latheAt', 'add'];
 class Rec { constructor() { this.o = []; } } for (const k of OPS) Rec.prototype[k] = function (...a) { this.o.push(k, a); return this; };
 const NUL = {}; for (const k of OPS) NUL[k] = () => NUL;
 const TS = 160;
