@@ -93,3 +93,9 @@ Freesound recordings, taken from the CC0 part of the ESC-50 collection (Karol J.
 Also used:
 
 - 100 CC0 SFX (foley) and foley 100 v2, 75 CC0 breaking/falling/hit SFX, 100 CC0 metal and wood SFX by rubberduck (OpenGameArt, CC0): paper, dishes, switches, locks
+
+## Shop and office voices (`v/*.mp3`)
+
+Put together by `tools/build_voice.py` from the Persian part of the [Multilingual Spoken Words Corpus](https://mlcommons.org/datasets/multilingual-spoken-words/) by MLCommons, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). That corpus is cut from [Mozilla Common Voice](https://commonvoice.mozilla.org/) recordings, which volunteers released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+Changes: words of one sentence were joined again in their own order, background noise was lowered, and loudness, tone and a little room echo were adjusted. The speakers are volunteers and have no link to this game.
