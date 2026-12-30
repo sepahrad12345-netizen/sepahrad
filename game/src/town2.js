@@ -99,7 +99,7 @@ function* town(C, step) {
     const x = ok.bx, z = ok.bz, a = Math.atan2(ok.s, ok.c), seed = R0() * 1e9 | 0, W2 = w, D2 = d, fl = Math.round(lerp(st.fl[0], st.fl[1], R0() ** 1.15)), DD = { tower: 'down', res: 'mid', bazaar: 'mid' }[K] || K, main = r.k !== 'al' && r.hw >= 6;
     step(x, z, R => { const c = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].map(([u, v]) => { const X = u * W2 / 2, Z = v * (D2 / 2 + back); return terrain(x + X * ok.c + Z * ok.s, z - X * ok.s + Z * ok.c); }), h = K === 'north' ? Math.max(...c) : Math.min(...c), y = h - U0;
       rf(x, z, a, y, () => { const f = z + D2 / 2 + back + .05, low = K === 'north' ? -4.5 : -.5, g = G(K === 'north' ? 'marble' : 'yard', x, z); g.box(x - W2 / 2 - (K === 'north' ? 3 : .02), low, z - D2 / 2 - (K === 'north' ? 3 : 1.6), x + W2 / 2 + (K === 'north' ? 3 : .02), CURB, f, K === 'north' ? 0xd9d2c4 : K === 'ghetto' ? 0xcbbda6 : 0xe4e0d8, 5); bld(x - W2 / 2, z - D2 / 2, x + W2 / 2, z + D2 / 2, DD, 's', { ...st, fl: [fl, fl] }); C.back = () => ok.c < -.5 && z > 690; adorn(C, R, { x, z, w: W2, d: D2, fl, K, main, back, id: seed, G0: 4.2, FH: 3.3, front: f }); });
-      const e = K === 'north' ? 3 : 0; X.paveAt(x + ok.s * (back / 2 + .1) , z + ok.c * (back / 2 + .1), ok.c, ok.s, W2 / 2 + e, D2 / 2 + back / 2 + e, y + CURB); }, seed);
+      const nr = K === 'north', v0 = -D2 / 2 - (nr ? 3 : 1.6), v1 = D2 / 2 + back + .05, cv = (v0 + v1) / 2; X.paveAt(x + ok.s * cv, z + ok.c * cv, ok.c, ok.s, W2 / 2 + (nr ? 3 : .02), (v1 - v0) / 2, y + CURB); }, seed);
   } }
   if (W.stadium || true) step(737, 20, () => poi('foot', 'Football', 737, 19.6, '', { svc: 'foot', label: 'Football' }), 55);
   W.lots0 = box.length; W.KI = KI;
